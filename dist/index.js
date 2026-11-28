@@ -24735,6 +24735,8 @@ var BLOCKED_REASONS = [
   "widget_dead",
   "tracker_before_consent",
   "phone_overflow",
+  // migrate verify in a browser: a slider or a part shown at one width only is not as on the old site (D-1273)
+  "parts_changed",
   // migrate scan
   "source_closed",
   // deploy
@@ -27286,7 +27288,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.63";
+var CLI_VERSION = "0.1.0-beta.64";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -31654,12 +31656,121 @@ var INSPECT = String.raw`() => {
   const consentMode = dl.some((e) => e && e[0] === 'consent' && e[1] === 'default' && e[2] && (e[2].analytics_storage === 'denied' || e[2].ad_storage === 'denied'));
   return { overlays, overflow, total, small, smallSample, faint, faintSample, consentMode };
 }`;
+var PARTS = String.raw`() => {
+  const W = innerWidth;
+  const stem = (u) => { if (!u || /^data:/.test(u)) return ''; let n = String(u).split(/[?#]/)[0].split('/').pop() || ''; try { n = decodeURIComponent(n); } catch (e) {} return n.toLowerCase().replace(/\.(avif|webp|png|jpe?g|gif|svg)$/, '').replace(/\.[a-z0-9_-]{8}$/i, '').replace(/-\d{2,4}x\d{2,4}$/, '').replace(/-(scaled|e\d{10,})$/, '').replace(/@\dx$/, ''); };
+  const bgUrl = (el) => { const m = (getComputedStyle(el).backgroundImage || '').match(/url\(["']?([^"')]+)/); return m ? m[1] : ''; };
+  const imgUrl = (i) => i.currentSrc || i.getAttribute('src') || (i.getAttribute('srcset') || i.getAttribute('data-srcset') || '').split(/[ ,]/)[0] || i.getAttribute('data-src') || '';
+  const shown = (el) => { const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== 'hidden'; };
+  const norm = (t) => t.replace(/\d/g, '#').replace(/\s+/g, ' ').trim();
+  const firstPic = (el) => { const i = el.querySelector('img'); if (i && stem(imgUrl(i))) return stem(imgUrl(i)); for (const e of [el, ...el.querySelectorAll('*')].slice(0, 60)) { const b = bgUrl(e); if (b) return stem(b); } return ''; };
+  const keyOf = (el) => firstPic(el) || norm(el.textContent || '').slice(0, 30);
+  const LIB = '.swiper, .swiper-container, .slick-slider, .splide, .flickity-enabled, .glide, .owl-carousel, .keen-slider, .elementor-slides-wrapper, [aria-roledescription=carousel]';
+  const ITEM = '.swiper-slide, .slick-slide, .splide__slide, .glide__slide, .owl-item, .keen-slider__slide, [aria-roledescription=slide], .flickity-slider > *';
+  const CLONE = /swiper-slide-duplicate|slick-cloned|--clone|(^|\s)cloned(\s|$)/;
+  const found = [];
+  for (const el of document.querySelectorAll(LIB)) {
+    if (found.some((f) => f.el.contains(el)) || !shown(el)) continue;
+    let items = [...el.querySelectorAll(ITEM)].filter((x) => !CLONE.test(String(x.className)));
+    if (items.length < 2) { const pictured = (x) => [...x.children].filter((k) => k.querySelector('img') || /url\(/.test(getComputedStyle(k).backgroundImage) || (k.textContent || '').trim().length > 10).length; const lists = [el, ...el.querySelectorAll('*')].filter((x) => pictured(x) >= 2).sort((a, b) => pictured(b) - pictured(a)); items = lists[0] ? [...lists[0].children].filter((k) => !k.matches('button, [role=button]')) : []; }
+    if (items.length >= 2) found.push({ el, kind: 'carousel', items });
+  }
+  for (const el of document.querySelectorAll('body *')) {
+    if (found.some((f) => f.el.contains(el) || el.contains(f.el))) continue;
+    const s = getComputedStyle(el);
+    if (!/(auto|scroll)/.test(s.overflowX) || el.scrollWidth <= el.clientWidth + 20 || el.children.length < 3 || el.getBoundingClientRect().width < W * 0.5) continue;
+    found.push({ el, kind: 'strip', items: [...el.children] });
+  }
+  const near = (el, sel) => { for (let e = el, n = 0; e && n < 3; e = e.parentElement, n++) { if (n && (e.getBoundingClientRect().width > el.getBoundingClientRect().width * 1.3 || found.filter((f) => e.contains(f.el)).length > 1)) break; if ([...e.querySelectorAll(sel)].some(shown)) return true; } return false; };
+  const ARROW = '[class*=prev], [class*=next], [class*=arrow], [aria-label*=prev i], [aria-label*=next i], [aria-label*=הקודם], [aria-label*=הבא]';
+  const DOTS = '[class*=pagination], [class*=dots], [class*=bullet], [role=tablist]';
+  const state = (c) => {
+    const cr = c.el.getBoundingClientRect(); let best = '', most = -1;
+    for (const it of c.items) { const r = it.getBoundingClientRect(); const w = Math.max(0, Math.min(r.right, cr.right) - Math.max(r.left, cr.left)), h = Math.max(0, Math.min(r.bottom, cr.bottom) - Math.max(r.top, cr.top)); const a = w * h * Number(getComputedStyle(it).opacity); if (a > most) { most = a; best = it.__dpKey; } }
+    const track = c.items[0].parentElement;
+    return { k: best, t: getComputedStyle(track).transform + '|' + getComputedStyle(c.el).transform, sl: c.el.scrollLeft + track.scrollLeft };
+  };
+  const view = (c) => { const cr = c.el.getBoundingClientRect(); return c.items.filter((it) => { const r = it.getBoundingClientRect(); const w = Math.min(r.right, cr.right) - Math.max(r.left, cr.left); return r.width > 2 && w >= r.width * 0.6 && Number(getComputedStyle(it).opacity) > 0.5; }).length; };
+  const carousels = [];
+  for (const c of found) {
+    const keys = [];
+    for (const it of c.items) { it.__dpKey = keyOf(it); if (it.__dpKey && !keys.includes(it.__dpKey)) keys.push(it.__dpKey); }
+    carousels.push({ kind: c.kind, items: keys.length, keys: keys.slice(0, 12), perView: view(c), arrows: near(c.el, ARROW), dots: near(c.el, DOTS) });
+  }
+  window.__dpParts = found; window.__dpState = state; window.__dpView = view;
+  // The page's sections in order: wrappers that only hold sections are opened, so a builder's nesting and a plain
+  // main > section read alike. Each section carries its headings, pictures and link words, to be matched across sites.
+  const H = innerHeight;
+  const HEAD = 'header, [role=banner], .elementor-location-header, #masthead', FOOT = 'footer, [role=contentinfo], .elementor-location-footer, #colophon';
+  const wide = (el) => { if (el.closest('script,style,noscript,svg')) return false; const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width >= W * 0.6 && r.height >= 40 && s.display !== 'none' && s.visibility !== 'hidden' && s.position !== 'fixed'; };
+  const kidsOf = (el) => [...el.children].filter(wide);
+  const blocks = [];
+  const walk = (el, depth) => {
+    const kids = kidsOf(el);
+    if (!kids.length) return;
+    if (kids.length === 1 && depth < 12) return walk(kids[0], depth + 1);
+    for (const k of kids) {
+      let e = k;
+      for (let n = 0; n < 12; n++) { const one = kidsOf(e); if (one.length === 1) e = one[0]; else break; }
+      if (depth < 10 && kidsOf(e).length >= 2 && k.getBoundingClientRect().height > H * 1.5 && !k.matches(HEAD + ', ' + FOOT)) walk(e, depth + 1);
+      else blocks.push(k);
+    }
+  };
+  walk(document.body, 0);
+  const sections = blocks.slice(0, 40).map((b) => {
+    const keys = [];
+    const add = (k) => { k = norm(k).slice(0, 40); if (k.length >= 3 && !keys.includes(k) && keys.length < 14) keys.push(k); };
+    for (const h of b.querySelectorAll('h1, h2, h3, h4')) if (shown(h)) add(h.textContent || '');
+    for (const i of [b, ...b.querySelectorAll('*')].slice(0, 400)) { const u = !(i.getClientRects().length && getComputedStyle(i).visibility !== 'hidden') ? '' : i.tagName === 'IMG' ? imgUrl(i) : bgUrl(i); if (u && stem(u) && !/^svg\+xml|^data:/.test(stem(u))) add(stem(u)); if (keys.length >= 10) break; }
+    for (const a of [...b.querySelectorAll('a, button')].slice(0, 30)) if (shown(a)) add(a.textContent || '');
+    const r = b.getBoundingClientRect();
+    const head = b.querySelector('h1, h2, h3, h4'); const label = (head && norm(head.textContent || '').slice(0, 40)) || keys.find((k) => !/\s/.test(k) && /[-_\d]/.test(k)) || keys[0] || b.tagName.toLowerCase();
+    return { label, keys, height: Math.round(r.height), heading: Boolean(head && !b.querySelector('iframe')), part: b.matches(HEAD) || b.querySelector('.elementor-location-header') ? 'header' : b.matches(FOOT) || b.querySelector('.elementor-location-footer') ? 'footer' : null };
+  }).filter((s) => s.keys.length);
+  const media = new Set(); const words = [];
+  for (const el of document.querySelectorAll('body *')) {
+    if (el.closest('script,style,noscript,svg') || !shown(el)) continue;
+    const u = el.tagName === 'IMG' ? imgUrl(el) : bgUrl(el);
+    if (u && stem(u)) media.add(stem(u));
+    const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ');
+    if (own.trim()) words.push(norm(own));
+  }
+  return { carousels, sections, states: found.map(state), media: [...media].slice(0, 400), text: words.join(' ').slice(0, 200000) };
+}`;
+var MARK = String.raw`() => { let i = 0; const out = []; for (const el of document.querySelectorAll('body *')) { if (el.__dpi === undefined) el.__dpi = i; i++; if (el.closest('script,style,noscript')) continue; const r = el.getBoundingClientRect(); if (r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== 'hidden') out.push(el.__dpi); } return out; }`;
+var ONLY = String.raw`(only) => {
+  const stem = (u) => { if (!u || /^data:/.test(u)) return ''; let n = String(u).split(/[?#]/)[0].split('/').pop() || ''; try { n = decodeURIComponent(n); } catch (e) {} return n.toLowerCase().replace(/\.(avif|webp|png|jpe?g|gif|svg)$/, '').replace(/\.[a-z0-9_-]{8}$/i, '').replace(/-\d{2,4}x\d{2,4}$/, '').replace(/-(scaled|e\d{10,})$/, '').replace(/@\dx$/, ''); };
+  const norm = (t) => t.replace(/\d/g, '#').replace(/\s+/g, ' ').trim();
+  const all = [...document.querySelectorAll('body *')];
+  const LIB = '.swiper, .swiper-container, .slick-slider, .splide, .flickity-enabled, .glide, .owl-carousel, .keen-slider, .elementor-slides-wrapper, [aria-roledescription=carousel]';
+  const overlay = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).position === 'fixed' || e.matches('[role=dialog], [aria-modal=true], dialog, .elementor-popup-modal')) return true; return false; };
+  const res = {};
+  for (const w of ['phone', 'desktop']) {
+    const set = new Set(only[w]);
+    const parts = [];
+    for (const el of all) {
+      if (!set.has(el.__dpi) || (el.parentElement && set.has(el.parentElement.__dpi)) || el.closest('script,style,noscript') || el.closest(LIB) || overlay(el)) continue;
+      const pics = new Set(); const texts = [];
+      for (const e of [el, ...el.querySelectorAll('*')]) {
+        const u = e.tagName === 'IMG' ? (e.currentSrc || e.getAttribute('src') || e.getAttribute('data-src') || '') : ((getComputedStyle(e).backgroundImage || '').match(/url\(["']?([^"')]+)/) || [])[1];
+        if (u && stem(u)) pics.add(stem(u));
+        const own = norm([...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' '));
+        if (own.length >= 8 && !texts.includes(own) && texts.length < 6) texts.push(own.slice(0, 80));
+      }
+      if (pics.size || texts.length) parts.push({ pics: [...pics].slice(0, 6), texts });
+      if (parts.length >= 30) break;
+    }
+    res[w] = parts;
+  }
+  return res;
+}`;
 var PROBER = String.raw`const fs = require('fs'), path = require('path');
 const a = process.argv.slice(2), opt = (k) => (a.find((x) => x.startsWith('--' + k + '=')) || '').split('=').slice(1).join('=');
 const [listFile, outFile] = a.filter((x) => !x.startsWith('--'));
 const bin = (process.env.PATH || '').split(path.delimiter).find((d) => fs.existsSync(path.join(d, '..', 'playwright', 'package.json')));
 const pw = require(path.join(bin, '..', 'playwright'));
 const INSPECT = fs.readFileSync(opt('inspect'), 'utf8');
+const PARTS = JSON.parse(fs.readFileSync(opt('parts'), 'utf8'));
 const TRACK = new RegExp(fs.readFileSync(opt('trackers'), 'utf8'), 'i');
 const WIDTHS = [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', width: 1440, height: 900 }];
 (async () => {
@@ -31686,7 +31797,47 @@ const WIDTHS = [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', w
         // A bot check (Cloudflare's "Just a moment") answered instead of the site: nothing on it says anything about the site.
         if (/just a moment|attention required|checking your browser|verify you are human/i.test(await page.title().catch(() => ''))) { await context.close(); throw new Error('a bot check answered instead of the site'); }
         Object.assign(row, await page.evaluate('(' + INSPECT + ')()'), { trackers: [...trackers] });
+        // The parts that move or change with the width (D-1273): scrolled once so lazy parts start, then read twice, seconds apart.
+        try {
+          await page.evaluate(async () => { for (let y = 0, n = 0; y < document.documentElement.scrollHeight && n < 25; y += innerHeight, n++) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 150)); } scrollTo(0, 0); });
+          await page.waitForTimeout(600);
+          // A slider library marks its container once it started; a slow site gets up to 10 seconds more for that.
+          await page.waitForFunction(() => ![...document.querySelectorAll('.swiper, .swiper-container, .slick-slider')].some((e) => e.getClientRects().length && !/initialized/.test(e.className)), null, { timeout: 10000 }).catch(() => {});
+          const p = await page.evaluate('(' + PARTS.parts + ')()');
+          await page.waitForTimeout(7000);
+          const later = await page.evaluate('(window.__dpParts || []).map((c) => window.__dpState(c))');
+          const judge = (c, a, b) => { if (!a || !b) return; const slid = a.t !== b.t || Math.abs(a.sl - b.sl) > 4; c.moves = slid || a.k !== b.k; c.effect = c.moves ? (slid ? 'slide' : 'fade') : null; };
+          p.carousels.forEach((c, k) => judge(c, p.states[k], later[k]));
+          // One that stayed may start only in view (a phone often does): looked at again in view, one at a time, the first six.
+          for (let k = 0; k < Math.min(6, p.carousels.length); k++) {
+            if (p.carousels[k].moves) continue;
+            await page.evaluate('(() => { const c = window.__dpParts[' + k + ']; c.el.scrollIntoView({ block: "center" }); return null; })()');
+            await page.waitForTimeout(500);
+            const s1 = await page.evaluate('(() => { const c = window.__dpParts[' + k + ']; return Object.assign(window.__dpState(c), { v: window.__dpView(c) }); })()');
+            await page.waitForTimeout(6000);
+            const s2 = await page.evaluate('window.__dpState(window.__dpParts[' + k + '])');
+            judge(p.carousels[k], s1, s2);
+            if (s1.v > 0) p.carousels[k].perView = s1.v;
+          }
+          delete p.states;
+          row.parts = p;
+        } catch {}
         await context.close();
+        // On the old site only: the same page at both widths, so what shows at one width only is exact, never a page that changed between two loads.
+        if (opt('split') && w.name === 'desktop') {
+          const t = await open(urls[i], w, null).catch(() => null);
+          if (t) {
+            try {
+              const a = await t.page.evaluate('(' + PARTS.mark + ')()');
+              await t.page.setViewportSize({ width: 390, height: 844 });
+              await t.page.waitForTimeout(1500);
+              const b = await t.page.evaluate('(' + PARTS.mark + ')()');
+              const as = new Set(a), bs = new Set(b);
+              row.widthOnly = await t.page.evaluate('(' + PARTS.only + ')(' + JSON.stringify({ desktop: a.filter((x) => !bs.has(x)), phone: b.filter((x) => !as.has(x)) }) + ')');
+            } catch {}
+            await t.context.close().catch(() => {});
+          }
+        }
         // The buttons are tried on the first page only: a banner or a pop up is the same on every page. Each on a fresh visit.
         row.dead = [];
         if (i === 0) for (const o of row.overlays.slice(0, 3)) for (const b of o.buttons) {
@@ -31714,6 +31865,109 @@ const WIDTHS = [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', w
   await browser.close();
 })().catch(() => process.exit(1));
 `;
+function oldParts(rows2, pathOf2 = (u) => new URL(u).pathname) {
+  const out2 = [];
+  for (const r of rows2) {
+    if (r.error || !r.parts) continue;
+    const desktop = rows2.find((x) => x.url === r.url && x.width === "desktop");
+    const only = desktop?.widthOnly?.[r.width];
+    out2.push({ page: pathOf2(r.url), width: r.width, carousels: r.parts.carousels, ...r.parts.sections?.length ? { sections: r.parts.sections } : {}, ...only?.length ? { widthOnly: only } : {} });
+  }
+  return out2;
+}
+var shortKey = (k) => k.length > 28 ? `${k.slice(0, 28)}...` : k;
+var sliderName = (c) => `the ${c.kind === "strip" ? "scroll strip" : "slider"} of ${c.items} (${shortKey(c.keys[0] ?? "")})`;
+function carouselChanges(o, n2) {
+  if (!n2) return ["is gone"];
+  const d = [];
+  if (o.kind === "carousel" && n2.kind === "strip") d.push("is a scroll strip on the preview");
+  if (o.moves && !n2.moves) d.push("does not move by itself");
+  if (!o.moves && n2.moves) d.push("moves by itself, the old one stays");
+  if (o.moves && n2.moves && o.effect && n2.effect && o.effect !== n2.effect) d.push(`${n2.effect === "fade" ? "fades" : "slides"}, the old one ${o.effect === "fade" ? "fades" : "slides"}`);
+  if (o.perView > 0 && n2.perView > 0 && o.perView !== n2.perView) d.push(`shows ${n2.perView} at a time, the old one ${o.perView}`);
+  if (o.arrows && !n2.arrows) d.push("has no arrows");
+  if (o.dots && !n2.dots) d.push("has no dots");
+  if (n2.items < o.items) d.push(`has ${n2.items} items, the old one ${o.items}`);
+  return d;
+}
+function partsFindings(old, preview, pathOf2 = (u) => new URL(u).pathname) {
+  const found = [];
+  for (const o of old) {
+    const n2 = preview.find((r) => !r.error && r.parts && r.width === o.width && pathOf2(r.url) === o.page)?.parts;
+    if (!n2) continue;
+    const used = /* @__PURE__ */ new Set();
+    o.carousels.forEach((c, i) => {
+      if (c.items < 2) return;
+      const overlap = n2.carousels.map((x, j2) => used.has(j2) ? -1 : x.keys.filter((k) => c.keys.includes(k)).length);
+      let j = overlap.reduce((best, v, k) => v > (overlap[best] ?? -1) ? k : best, -1);
+      if (j < 0 || (overlap[j] ?? 0) <= 0) j = n2.carousels.findIndex((x, k) => !used.has(k) && x.items === c.items);
+      if (j >= 0) used.add(j);
+      const diff = carouselChanges(c, j >= 0 ? n2.carousels[j] : void 0);
+      if (diff.length) found.push({ id: `slider:${o.page}:${o.width}:${i + 1}`, page: o.page, width: o.width, what: `${sliderName(c)} ${diff.join(", ")}` });
+    });
+    n2.carousels.forEach((x, j) => {
+      if (!used.has(j) && x.items >= 2 && x.kind === "carousel") found.push({ id: `slider-added:${o.page}:${o.width}:${j + 1}`, page: o.page, width: o.width, what: `the preview adds ${sliderName(x)}, which the old page does not show at this width` });
+    });
+    if (o.sections?.length && n2.sections?.length) for (const line of sectionChanges(o.sections, n2.sections)) found.push({ id: `sections:${o.page}:${o.width}:${found.length}`, page: o.page, width: o.width, what: line });
+    const media = new Set(n2.media);
+    const missing = (o.widthOnly ?? []).filter((p) => {
+      if (p.pics.length) return !p.pics.some((x) => media.has(x));
+      return p.texts.filter((t) => n2.text.includes(t)).length < Math.ceil(p.texts.length / 2);
+    });
+    if (missing.length) {
+      const names2 = missing.slice(0, 4).map((p) => p.pics.length ? `the picture ${p.pics[0]}` : `"${shortKey(p.texts[0] ?? "")}"`);
+      found.push({ id: `width:${o.page}:${o.width}`, page: o.page, width: o.width, what: `the old page shows ${names2.join(", ")}${missing.length > 4 ? ` and ${missing.length - 4} more` : ""} only on a ${o.width === "phone" ? "phone" : "desktop"}, and the preview does not at this width` });
+    }
+  }
+  return found;
+}
+function sectionChanges(old, now) {
+  const taken = /* @__PURE__ */ new Set();
+  const match = old.map((o) => {
+    let best = -1, most = 0;
+    now.forEach((n2, j) => {
+      if (taken.has(j)) return;
+      const shared = n2.keys.filter((k) => o.keys.includes(k)).length + (o.part && o.part === n2.part ? 2 : 0);
+      if (shared > most) {
+        most = shared;
+        best = j;
+      }
+    });
+    if (best >= 0) taken.add(best);
+    return best;
+  });
+  const lines = [];
+  const name = (s) => s.part ? `the ${s.part}` : `the section "${shortKey(s.label)}"`;
+  old.forEach((o, i) => {
+    if (match[i] < 0) lines.push(`${name(o)} is missing on the preview`);
+  });
+  now.forEach((n2, j) => {
+    if (!taken.has(j) && !n2.part) lines.push(`the preview adds ${name(n2)}, which the old page does not have`);
+  });
+  const pairs = old.map((o, i) => ({ o, j: match[i] })).filter((x) => x.j >= 0);
+  const len = pairs.map(() => 1), prev = pairs.map(() => -1);
+  for (let a = 0; a < pairs.length; a++) for (let b = 0; b < a; b++) if (pairs[b].j < pairs[a].j && len[b] + 1 > len[a]) {
+    len[a] = len[b] + 1;
+    prev[a] = b;
+  }
+  const keep2 = /* @__PURE__ */ new Set();
+  for (let a = len.indexOf(Math.max(0, ...len)); a >= 0; a = prev[a]) keep2.add(a);
+  pairs.forEach((x, a) => {
+    if (!keep2.has(a)) lines.push(`${name(x.o)} is in another place on the preview`);
+    const n2 = now[x.j];
+    if (x.o.heading && x.o.height >= 120 && (n2.height > x.o.height * 2 || n2.height < x.o.height / 2)) lines.push(`${name(x.o)} is ${n2.height > x.o.height ? "more than twice as tall" : "less than half as tall"} (${n2.height}px, the old one ${x.o.height}px)`);
+  });
+  return lines;
+}
+function partsLines(old) {
+  const lines = [];
+  for (const o of old) {
+    for (const c of o.carousels.filter((x) => x.items >= 2)) lines.push(`${o.page}  ${o.width}  ${sliderName(c)}: ${[c.moves ? c.effect === "fade" ? "fades by itself" : "slides by itself" : "stays until moved", `${c.perView} at a time`, ...c.arrows ? ["arrows"] : [], ...c.dots ? ["dots"] : []].join(", ")}`);
+    if (o.sections?.length) lines.push(`${o.page}  ${o.width}  ${o.sections.length} sections in this order: ${o.sections.map((x) => x.part ? x.part : `"${shortKey(x.label)}"`).join(", ")}`);
+    if (o.widthOnly?.length) lines.push(`${o.page}  ${o.width} only: ${o.widthOnly.slice(0, 5).map((p) => p.pics.length ? `picture ${p.pics[0]}` : `"${shortKey(p.texts[0] ?? "")}"`).join(", ")}${o.widthOnly.length > 5 ? ` and ${o.widthOnly.length - 5} more` : ""}`);
+  }
+  return lines;
+}
 var SMALL_SHARE = 0.1;
 var SMALL_MIN = 5;
 var FAINT_MIN = 3;
@@ -31740,8 +31994,8 @@ async function engine(run) {
   const channel = channelFor(browser);
   return channel ? [`--channel=${channel}`] : [`--exec=${browser}`];
 }
-var waitFor = (pages) => Math.min(15 * 6e4, 12e4 + pages * 25e3);
-async function probePages(urls, workDir, run = runNpx) {
+var waitFor = (pages) => Math.min(20 * 6e4, 12e4 + pages * 5e4);
+async function probePages(urls, workDir, run = runNpx, opts = {}) {
   if (!urls.length) return [];
   try {
     const args = await engine(run);
@@ -31752,11 +32006,13 @@ async function probePages(urls, workDir, run = runNpx) {
     const inspect = join22(workDir, "inspect.js");
     writeFileSync17(list, JSON.stringify(urls));
     writeFileSync17(inspect, INSPECT);
+    const parts2 = join22(workDir, "parts.json");
+    writeFileSync17(parts2, JSON.stringify({ parts: PARTS, mark: MARK, only: ONLY }));
     const trackers = join22(workDir, "trackers.txt");
     writeFileSync17(trackers, TRACKER_HOSTS.source);
     const script = join22(tmpdir4(), "deployai-probe.cjs");
     writeFileSync17(script, PROBER);
-    await run(["--yes", "-p", PLAYWRIGHT, "node", script, ...args, `--inspect=${inspect}`, `--trackers=${trackers}`, list, outFile], waitFor(urls.length));
+    await run(["--yes", "-p", PLAYWRIGHT, "node", script, ...args, `--inspect=${inspect}`, `--parts=${parts2}`, ...opts.split ? ["--split=1"] : [], `--trackers=${trackers}`, list, outFile], waitFor(urls.length));
     if (!existsSync19(outFile)) return null;
     return JSON.parse(readFileSync21(outFile, "utf8"));
   } catch {
@@ -31939,7 +32195,7 @@ async function migrateAuditCommand(root, opts = {}, probe = probePages) {
   const work = join24(root, MIGRATION_DIR, ".audit-work");
   let rows2;
   try {
-    rows2 = await probe(pages, work);
+    rows2 = await probe(pages, work, void 0, { split: true });
   } finally {
     rmSync6(work, { recursive: true, force: true });
   }
@@ -31949,11 +32205,18 @@ async function migrateAuditCommand(root, opts = {}, probe = probePages) {
   }
   const findings = probeFindings(rows2);
   const unread = [...new Set(rows2.filter((r) => r.error).map((r) => `${r.url}: ${r.error}`))];
-  writeJson(join24(root, AUDIT_FILE), { checkedAt: (/* @__PURE__ */ new Date()).toISOString(), pages, findings, ...unread.length ? { unread } : {} });
+  const parts2 = oldParts(rows2);
+  writeJson(join24(root, AUDIT_FILE), { checkedAt: (/* @__PURE__ */ new Date()).toISOString(), pages, findings, parts: parts2, ...unread.length ? { unread } : {} });
   for (const u of unread) say(`Not measured, ${u}`);
   if (rows2.length && unread.length === new Set(rows2.map((r) => r.url)).size) {
     say("No old page could be read in the browser, so nothing was measured: look at the old site yourself before you plan.");
     return null;
+  }
+  const kept = partsLines(parts2);
+  if (kept.length) {
+    say(`Sliders and parts that show at one width only, each kept as it is (verify checks them, also in ${AUDIT_FILE.split(sep4).join("/")} under parts):`);
+    for (const l of kept.slice(0, 40)) say(`  ${l}`);
+    say("Build each slider with the same items, as many at a time, the same fade or slide, moving by itself when the old one does, with its arrows and dots, and each one width part at its own width only (a phone picture stays the phone picture).");
   }
   if (!findings.length) {
     say(`The old site has nothing measured to fix on ${pages.length} pages: keep every page as it is.`);
@@ -33024,6 +33287,24 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
   }), probeWork).finally(() => rmSync6(probeWork, { recursive: true, force: true })) : [];
   const isVisitor = (k) => k === "widget_dead" || k === "tracker_before_consent" || k === "phone_overflow";
   const visitor = (probed ? probeFindings(probed) : []).filter((f) => isVisitor(f.kind));
+  const auditParts = isMove ? readJson3(join24(root, AUDIT_FILE))?.parts : void 0;
+  let partsLost = probed && auditParts ? partsFindings(auditParts, probed) : [];
+  if (partsLost.length && auditParts) {
+    const again = new Set(partsLost.map((f) => f.page));
+    const urls = movePages(root).map((u) => new URL(u)).filter((o) => again.has(o.pathname)).map((o) => previewPage(preview, o.pathname + o.search));
+    const second = await probePages(urls, probeWork).finally(() => rmSync6(probeWork, { recursive: true, force: true }));
+    if (second) {
+      const ids = new Set(partsFindings(auditParts, second).map((f) => f.id));
+      partsLost = partsLost.filter((f) => ids.has(f.id));
+    }
+  }
+  if (partsLost.length) {
+    out("The preview does not keep these parts of the old site:");
+    for (const f of partsLost) out(`  ${readableUrl(f.page)}  ${f.width}  ${f.what}`);
+    out("Build each slider as the old one works (the same items, as many at a time, fade or slide, moving by itself, arrows and dots), and show each part the old site shows at one width at that width only, with its own picture. Deploy again and run verify again.");
+    blockedBy("parts_changed");
+    process.exitCode = 1;
+  } else if (isMove && probed && !auditParts) out("audit.json has no sliders or one width parts yet, so they were not checked: run npx deployai@latest migrate audit, then verify again.");
   if (visitor.length) {
     out("A visitor meets this on the preview:");
     for (const f of visitor) out(`  ${readableUrl(f.page)}  ${f.width}  ${f.what}`);
