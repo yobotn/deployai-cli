@@ -26492,6 +26492,7 @@ var M = {
   en: {
     startTitle: "DeployAI start",
     startNewFolder: "This folder already has files, so the new site is in a new folder: {dir}",
+    startSameFolder: "This site already has its folder here, so the work goes on in it: {dir}. Work only there.",
     startUpdateFolder: "This folder holds other files, so the site's live code is in a new folder: {dir}. Nothing here changed.",
     nodeTooOld: "Your Node.js is version {have}, and DeployAI needs {need} or newer. Install the LTS version from nodejs.org, open a new terminal and run the command again. How: {url}",
     startDownloaded: "Downloaded the {key} sample: {n} files.",
@@ -26505,6 +26506,7 @@ var M = {
     startBefore: "Pictures of {n} old pages are in {dir}: the preview is measured against them. Open them before you build.",
     startAudit: "The old pages were measured in a browser: {n} problems a visitor meets, listed in {file}. Only these may change, everything else stays as it is.",
     startBesideCode: "The new site is in its own folder beside the files that were here ({dir}). If they are the old site's code, read them before you plan.",
+    startResumed: "The move goes on in {dir}: the scan, the before pictures and the audit from the last round stay. Run `npx deployai@latest migrate verify http://127.0.0.1:4321` to see what is left, and do not start over.",
     startAppKept: "The old site is an app its script draws in the browser, so its own files were kept in this folder exactly as they are, with no sample.",
     startAppStopped: "The old site is an app its script draws in the browser, and keeping its files stopped: {error}",
     stackDiffers: "Note: the stack chosen on the site is {chosen}, but this folder is {found}. Keep to the chosen stack, or tell the owner why it changed.",
@@ -26874,6 +26876,7 @@ var M = {
   he: {
     startTitle: "DeployAI start",
     startNewFolder: "\u05D1\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05D4\u05D6\u05D5 \u05DB\u05D1\u05E8 \u05D9\u05E9 \u05E7\u05D1\u05E6\u05D9\u05DD, \u05D0\u05D6 \u05D4\u05D0\u05EA\u05E8 \u05D4\u05D7\u05D3\u05E9 \u05D1\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05D7\u05D3\u05E9\u05D4: {dir}",
+    startSameFolder: "\u05DC\u05D0\u05EA\u05E8 \u05D4\u05D6\u05D4 \u05DB\u05D1\u05E8 \u05D9\u05E9 \u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05DB\u05D0\u05DF, \u05D0\u05D6 \u05D4\u05E2\u05D1\u05D5\u05D3\u05D4 \u05DE\u05DE\u05E9\u05D9\u05DB\u05D4 \u05D1\u05D4: {dir}. \u05E2\u05D1\u05D5\u05D3 \u05E8\u05E7 \u05E9\u05DD.",
     startUpdateFolder: "\u05D1\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05D4\u05D6\u05D5 \u05D9\u05E9 \u05E7\u05D1\u05E6\u05D9\u05DD \u05D0\u05D7\u05E8\u05D9\u05DD, \u05D0\u05D6 \u05D4\u05D5\u05E8\u05D3\u05E0\u05D5 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D3 \u05E9\u05D1\u05D0\u05D5\u05D5\u05D9\u05E8 \u05DC\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05D7\u05D3\u05E9\u05D4: {dir}. \u05DB\u05D0\u05DF \u05DC\u05D0 \u05E9\u05D9\u05E0\u05D9\u05E0\u05D5 \u05DB\u05DC\u05D5\u05DD.",
     nodeTooOld: "\u05D2\u05E8\u05E1\u05EA \u05D4\u05BENode.js \u05E9\u05DC\u05DB\u05DD \u05D4\u05D9\u05D0 {have}, \u05D5\u05BEDeployAI \u05E6\u05E8\u05D9\u05DA \u05D2\u05E8\u05E1\u05D4 {need} \u05D5\u05DE\u05E2\u05DC\u05D4. \u05DE\u05EA\u05E7\u05D9\u05E0\u05D9\u05DD \u05D0\u05EA \u05D2\u05E8\u05E1\u05EA \u05D4\u05BELTS \u05DE\u05BEnodejs.org, \u05E4\u05D5\u05EA\u05D7\u05D9\u05DD \u05D8\u05E8\u05DE\u05D9\u05E0\u05DC \u05D7\u05D3\u05E9 \u05D5\u05DE\u05E8\u05D9\u05E6\u05D9\u05DD \u05E9\u05D5\u05D1 \u05D0\u05EA \u05D4\u05E4\u05E7\u05D5\u05D3\u05D4. \u05D0\u05D9\u05DA \u05E2\u05D5\u05E9\u05D9\u05DD \u05D0\u05EA \u05D6\u05D4: {url}",
     startDownloaded: "\u05D4\u05D5\u05E8\u05D3\u05E0\u05D5 \u05D0\u05EA \u05D4\u05D3\u05D5\u05D2\u05DE\u05D4 {key}: {n} \u05E7\u05D1\u05E6\u05D9\u05DD.",
@@ -26887,6 +26890,7 @@ var M = {
     startBefore: "\u05E6\u05D9\u05DC\u05DE\u05E0\u05D5 {n} \u05D3\u05E4\u05D9\u05DD \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8 \u05D4\u05D9\u05E9\u05DF, \u05D5\u05D4\u05EA\u05DE\u05D5\u05E0\u05D5\u05EA \u05D1\u05BE{dir}: \u05D4\u05EA\u05E6\u05D5\u05D2\u05D4 \u05D4\u05DE\u05E7\u05D3\u05D9\u05DE\u05D4 \u05EA\u05D9\u05DE\u05D3\u05D3 \u05DE\u05D5\u05DC\u05DF. \u05DB\u05D3\u05D0\u05D9 \u05DC\u05E4\u05EA\u05D5\u05D7 \u05D0\u05D5\u05EA\u05DF \u05DC\u05E4\u05E0\u05D9 \u05D4\u05D1\u05E0\u05D9\u05D9\u05D4.",
     startAudit: "\u05D1\u05D3\u05E7\u05E0\u05D5 \u05D0\u05EA \u05D4\u05D3\u05E4\u05D9\u05DD \u05D4\u05D9\u05E9\u05E0\u05D9\u05DD \u05D1\u05D3\u05E4\u05D3\u05E4\u05DF \u05D5\u05DE\u05E6\u05D0\u05E0\u05D5 {n} \u05D1\u05E2\u05D9\u05D5\u05EA \u05E9\u05DE\u05E4\u05E8\u05D9\u05E2\u05D5\u05EA \u05DC\u05DE\u05D1\u05E7\u05E8\u05D9\u05DD. \u05D4\u05E8\u05E9\u05D9\u05DE\u05D4 \u05D1\u05BE{file}: \u05E8\u05E7 \u05D4\u05DF \u05D9\u05E9\u05EA\u05E0\u05D5, \u05D5\u05DB\u05DC \u05D4\u05E9\u05D0\u05E8 \u05D9\u05D9\u05E9\u05D0\u05E8 \u05DB\u05DE\u05D5 \u05E9\u05D4\u05D5\u05D0.",
     startBesideCode: "\u05D4\u05D0\u05EA\u05E8 \u05D4\u05D7\u05D3\u05E9 \u05D1\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05DE\u05E9\u05DC\u05D5, \u05DC\u05D9\u05D3 \u05D4\u05E7\u05D1\u05E6\u05D9\u05DD \u05E9\u05D4\u05D9\u05D5 \u05DB\u05D0\u05DF ({dir}). \u05D0\u05DD \u05D4\u05DD \u05D4\u05E7\u05D5\u05D3 \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8 \u05D4\u05D9\u05E9\u05DF, \u05E7\u05E8\u05D0 \u05D0\u05D5\u05EA\u05DD \u05DC\u05E4\u05E0\u05D9 \u05D4\u05EA\u05DB\u05E0\u05D5\u05DF.",
+    startResumed: "\u05D4\u05D4\u05E2\u05D1\u05E8\u05D4 \u05DE\u05DE\u05E9\u05D9\u05DB\u05D4 \u05D1-{dir}: \u05D4\u05E1\u05E8\u05D9\u05E7\u05D4, \u05EA\u05DE\u05D5\u05E0\u05D5\u05EA \u05D4\u05DC\u05E4\u05E0\u05D9 \u05D5\u05D4\u05D1\u05D3\u05D9\u05E7\u05D4 \u05DE\u05D4\u05E1\u05D1\u05D1 \u05D4\u05E7\u05D5\u05D3\u05DD \u05E0\u05E9\u05D0\u05E8\u05D5\u05EA. \u05D4\u05E8\u05E5 `npx deployai@latest migrate verify http://127.0.0.1:4321` \u05DB\u05D3\u05D9 \u05DC\u05E8\u05D0\u05D5\u05EA \u05DE\u05D4 \u05E0\u05E9\u05D0\u05E8, \u05D5\u05D0\u05DC \u05EA\u05EA\u05D7\u05D9\u05DC \u05DE\u05D4\u05D4\u05EA\u05D7\u05DC\u05D4.",
     startAppKept: "\u05D4\u05D0\u05EA\u05E8 \u05D4\u05D9\u05E9\u05DF \u05D4\u05D5\u05D0 \u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D4 \u05E9\u05D4\u05E1\u05E7\u05E8\u05D9\u05E4\u05D8 \u05E9\u05DC\u05D4 \u05DE\u05E6\u05D9\u05D9\u05E8 \u05D0\u05EA \u05D4\u05DE\u05E1\u05DA \u05D1\u05D3\u05E4\u05D3\u05E4\u05DF, \u05D5\u05DC\u05DB\u05DF \u05D4\u05E7\u05D1\u05E6\u05D9\u05DD \u05E9\u05DC\u05D4 \u05E0\u05E9\u05DE\u05E8\u05D5 \u05D1\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05D4\u05D6\u05D5 \u05D1\u05D3\u05D9\u05D5\u05E7 \u05DB\u05DE\u05D5 \u05E9\u05D4\u05DD, \u05D1\u05DC\u05D9 \u05D0\u05EA\u05E8 \u05DC\u05D3\u05D5\u05D2\u05DE\u05D4.",
     startAppStopped: "\u05D4\u05D0\u05EA\u05E8 \u05D4\u05D9\u05E9\u05DF \u05D4\u05D5\u05D0 \u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D4 \u05E9\u05D4\u05E1\u05E7\u05E8\u05D9\u05E4\u05D8 \u05E9\u05DC\u05D4 \u05DE\u05E6\u05D9\u05D9\u05E8 \u05D0\u05EA \u05D4\u05DE\u05E1\u05DA \u05D1\u05D3\u05E4\u05D3\u05E4\u05DF, \u05D5\u05E9\u05DE\u05D9\u05E8\u05EA \u05D4\u05E7\u05D1\u05E6\u05D9\u05DD \u05E9\u05DC\u05D4 \u05E0\u05E2\u05E6\u05E8\u05D4: {error}",
     stackDiffers: "\u05E9\u05D9\u05DE\u05D5 \u05DC\u05D1: \u05D4\u05E1\u05D8\u05D0\u05E7 \u05E9\u05E0\u05D1\u05D7\u05E8 \u05D1\u05D0\u05EA\u05E8 \u05D4\u05D5\u05D0 {chosen}, \u05D0\u05D1\u05DC \u05D4\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05D4\u05D6\u05D5 \u05D4\u05D9\u05D0 {found}. \u05D4\u05DE\u05E9\u05D9\u05DB\u05D5 \u05D1\u05E1\u05D8\u05D0\u05E7 \u05E9\u05E0\u05D1\u05D7\u05E8, \u05D0\u05D5 \u05D4\u05E1\u05D1\u05D9\u05E8\u05D5 \u05DC\u05D1\u05E2\u05DC \u05D4\u05D0\u05EA\u05E8 \u05DC\u05DE\u05D4 \u05D4\u05D5\u05D0 \u05D4\u05E9\u05EA\u05E0\u05D4.",
@@ -27288,7 +27292,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.64";
+var CLI_VERSION = "0.1.0-beta.65";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -34038,7 +34042,7 @@ async function requestsOpenCommand(root, ctx, path, open2) {
 
 // src/commands/start.ts
 import { spawnSync as spawnSync5 } from "child_process";
-import { existsSync as existsSync24, readdirSync as readdirSync8, writeFileSync as writeFileSync23 } from "fs";
+import { existsSync as existsSync24, readdirSync as readdirSync8, statSync as statSync4, writeFileSync as writeFileSync23 } from "fs";
 import { join as join29, relative as relative5, resolve as resolve7 } from "path";
 
 // src/commands/starter.ts
@@ -34135,6 +34139,20 @@ function otherSiteFolders(here, root, projectId) {
   }
   return found.sort();
 }
+function linkedChild(here, projectId) {
+  let best = null;
+  try {
+    for (const e3 of readdirSync8(here, { withFileTypes: true })) {
+      if (!e3.isDirectory() || e3.name.startsWith(".") || e3.name === "node_modules") continue;
+      const dir = join29(here, e3.name);
+      if (readProject(dir)?.projectId !== projectId) continue;
+      const at = statSync4(join29(dir, ".deployai")).mtimeMs;
+      if (!best || at > best.at) best = { dir, at };
+    }
+  } catch {
+  }
+  return best?.dir ?? null;
+}
 function install(root) {
   const r = spawnSync5("npm", ["install"], { cwd: root, stdio: "inherit", shell: process.platform === "win32" });
   return r.status === 0;
@@ -34185,7 +34203,9 @@ async function startCommand(cwd, ctx, id2, opts = {}) {
   const here = resolve7(cwd);
   const sameSite = Boolean(choices.projectId && readProject(here)?.projectId === choices.projectId);
   const update = kind === "update" && Boolean(choices.projectId);
-  const root = (fresh || update) && filesIn(here).length && !opts.here && !sameSite ? freeFolder(here, choices.slug ?? sample?.key ?? "site") : here;
+  const child = !sameSite && !opts.here && choices.projectId ? linkedChild(here, choices.projectId) : null;
+  const root = child ?? ((fresh || update) && filesIn(here).length && !opts.here && !sameSite ? freeFolder(here, choices.slug ?? sample?.key ?? "site") : here);
+  const resumed = kind === "migrate" && (sameSite || !!child) && existsSync24(join29(root, MIGRATION_DIR, "audit.json"));
   const done = [];
   const empty = !filesIn(root).length;
   const starter = (kind === "new" || kind === "guest") && !sample && empty;
@@ -34198,8 +34218,9 @@ async function startCommand(cwd, ctx, id2, opts = {}) {
     updateProject(root, { lang: langOf(choices.ownerLanguage), ...root !== here ? { startedFrom: here } : {} });
     const tm = messages(root);
     writeChoices(root, { ...choices.migration, startId: key2 });
-    if (root !== here) done.push(tm("startBesideCode", { dir: here }));
-    for (const url2 of choices.migration.sourceUrls) {
+    if (root !== here && !child) done.push(tm("startBesideCode", { dir: here }));
+    if (resumed) done.push(tm("startResumed", { dir: relative5(here, root) || "." }));
+    for (const url2 of resumed ? [] : choices.migration.sourceUrls) {
       try {
         const skipped = await migrateScanCommand(root, url2, { max: START_SCAN_PAGES, ctx: ctxNow });
         done.push(tm("startScanned", { url: url2, dir: MIGRATION_DIR }));
@@ -34217,7 +34238,7 @@ async function startCommand(cwd, ctx, id2, opts = {}) {
         done.push(tm("startAppStopped", { error: e3.message }));
       }
     } else app = false;
-    if (!app) {
+    if (!app && !resumed) {
       const pics = await takeBeforePictures(root);
       if (pics.shot.length) done.push(tm("startBefore", { n: String(pics.shot.length), dir: ".deployai/migration/before" }));
       for (const url2 of pics.failed) scanSteps.push({ cmd: `npx deployai@latest shot ${url2} --out .deployai/migration/before --again`, say: "This old page could not be shot at start. Run it before you build: migrate verify measures the preview against these pictures." });
@@ -34273,7 +34294,7 @@ ${choices.brief}
   if (ctxNow.config.sound === true) agentFollows([here, root]);
   out(t("startTitle"));
   out();
-  if (root !== here) out(t(update ? "startUpdateFolder" : "startNewFolder", { dir: relative5(here, root) }));
+  if (root !== here) out(t(child ? "startSameFolder" : update ? "startUpdateFolder" : "startNewFolder", { dir: relative5(here, root) }));
   for (const line of done) out(`- ${line}`);
   if (choices.projectId && signedIn) {
     const builtOn = readProject(root)?.builtOn;
@@ -34343,7 +34364,7 @@ import { mkdirSync as mkdirSync16, existsSync as existsSync26, writeFileSync as 
 
 // src/commands/addon-lanes.ts
 import { spawnSync as spawnSync6 } from "child_process";
-import { copyFileSync, existsSync as existsSync25, lstatSync as lstatSync2, mkdirSync as mkdirSync15, readdirSync as readdirSync9, rmdirSync, statSync as statSync4, unlinkSync as unlinkSync2, writeFileSync as writeFileSync24 } from "fs";
+import { copyFileSync, existsSync as existsSync25, lstatSync as lstatSync2, mkdirSync as mkdirSync15, readdirSync as readdirSync9, rmdirSync, statSync as statSync5, unlinkSync as unlinkSync2, writeFileSync as writeFileSync24 } from "fs";
 import { basename as basename3, dirname as dirname6, join as join30, resolve as resolve8 } from "path";
 var git3 = (cwd, args) => spawnSync6("git", args, { cwd, encoding: "utf8" });
 var ok = (cwd, args) => git3(cwd, args).status === 0;
@@ -34404,7 +34425,7 @@ function startWave(root, keys) {
 }
 function copyLocalFiles(from, to) {
   const dir = join30(from, DEPLOYAI_DIR);
-  const files = existsSync25(dir) ? readdirSync9(dir).map((f) => join30(DEPLOYAI_DIR, f)).filter((f) => statSync4(join30(from, f)).isFile()) : [];
+  const files = existsSync25(dir) ? readdirSync9(dir).map((f) => join30(DEPLOYAI_DIR, f)).filter((f) => statSync5(join30(from, f)).isFile()) : [];
   for (const f of [...files, ...LOCAL_FILES]) {
     if (f === join30(DEPLOYAI_DIR, "run.json")) continue;
     if (!existsSync25(join30(from, f)) || existsSync25(join30(to, f))) continue;
@@ -34855,7 +34876,7 @@ async function local(page3, strategy, deps, dir, now) {
 
 // src/commands/images.ts
 import { spawnSync as spawnSync7 } from "child_process";
-import { existsSync as existsSync27, mkdirSync as mkdirSync18, readdirSync as readdirSync10, statSync as statSync5, writeFileSync as writeFileSync27 } from "fs";
+import { existsSync as existsSync27, mkdirSync as mkdirSync18, readdirSync as readdirSync10, statSync as statSync6, writeFileSync as writeFileSync27 } from "fs";
 import { createRequire } from "module";
 import { homedir as homedir5 } from "os";
 import { extname, join as join33, relative as relative6, resolve as resolve10 } from "path";
@@ -34867,7 +34888,7 @@ function imagesIn(dir) {
   const walk2 = (d) => {
     for (const name of readdirSync10(d)) {
       const p = join33(d, name);
-      const st = statSync5(p);
+      const st = statSync6(p);
       if (st.isDirectory()) {
         if (!SKIP_DIRS2.has(name)) walk2(p);
       } else if (/\.(jpe?g|png)$/i.test(name)) found.push(p);
@@ -34905,10 +34926,10 @@ async function imagesCommand(root, folder, sharp = loadSharp) {
   let skipped = 0;
   let saved = 0;
   for (const file2 of files) {
-    const size = statSync5(file2).size;
+    const size = statSync6(file2).size;
     const meta3 = await make(file2).metadata();
     const outputs = outputsFor(file2, meta3.width);
-    if (outputs.every((o) => existsSync27(o.file) && statSync5(o.file).mtimeMs >= statSync5(file2).mtimeMs)) {
+    if (outputs.every((o) => existsSync27(o.file) && statSync6(o.file).mtimeMs >= statSync6(file2).mtimeMs)) {
       skipped++;
       continue;
     }
@@ -35068,7 +35089,7 @@ async function integrationsCommand(ctx, name, opts = {}) {
 
 // src/commands/brand.ts
 import { spawn as spawn5 } from "child_process";
-import { copyFileSync as copyFileSync2, existsSync as existsSync29, mkdirSync as mkdirSync20, mkdtempSync as mkdtempSync3, readdirSync as readdirSync11, readFileSync as readFileSync27, rmSync as rmSync9, statSync as statSync6, writeFileSync as writeFileSync29 } from "fs";
+import { copyFileSync as copyFileSync2, existsSync as existsSync29, mkdirSync as mkdirSync20, mkdtempSync as mkdtempSync3, readdirSync as readdirSync11, readFileSync as readFileSync27, rmSync as rmSync9, statSync as statSync7, writeFileSync as writeFileSync29 } from "fs";
 import { createServer } from "http";
 import { tmpdir as tmpdir7 } from "os";
 import { basename as basename4, dirname as dirname9, extname as extname2, join as join34, relative as relative7, sep as sep6 } from "path";
@@ -35178,7 +35199,7 @@ function walk(dir, found = []) {
     const p = join34(dir, n2);
     let isDir = false;
     try {
-      isDir = statSync6(p).isDirectory();
+      isDir = statSync7(p).isDirectory();
     } catch {
       continue;
     }
@@ -35582,7 +35603,7 @@ function walkAll(dir) {
       if (found.length >= WALK_CAP) return;
       const p = join34(d, n2);
       try {
-        if (statSync6(p).isDirectory()) {
+        if (statSync7(p).isDirectory()) {
           if (!SKIP_DIRS3.has(n2) || n2 === ".deployai") go(p);
         } else found.push(p);
       } catch {
