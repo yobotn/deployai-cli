@@ -27292,7 +27292,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.65";
+var CLI_VERSION = "0.1.0-beta.66";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -31636,7 +31636,14 @@ var INSPECT = String.raw`() => {
     if (!consent && !(dialog && share > 0.05) && share < 0.2) continue;
     const buttons = [...el.querySelectorAll('button,a,[role=button],input[type=button],input[type=submit]')].filter((b) => shown(b) && DISMISS.test(label(b)) && !(b.tagName === 'A' && /^https?:/.test(b.getAttribute('href') || '') && !/#/.test(b.getAttribute('href'))));
     if (!buttons.length) continue;
-    overlays.push({ kind: consent ? 'consent' : 'popup', sel: path(el), buttons: buttons.slice(0, 3).map((b) => ({ sel: path(b), label: label(b) })) });
+    // Its shape, to hold a copy's pop up to the old one (bali-studio 2026-11-29: the first pop up came back badly).
+    const inner = [...el.querySelectorAll('*')].filter(shown).map((e) => e.getBoundingClientRect()).filter((b) => b.width < W * 0.98 || b.height < H * 0.98);
+    const box = inner.length ? inner.reduce((a, b) => (b.width * b.height > a.width * a.height ? b : a)) : r;
+    const fields = [...el.querySelectorAll('input:not([type=hidden]):not([type=submit]):not([type=button]), textarea, select')].filter(shown).length;
+    const picture = [...el.querySelectorAll('img')].some((i) => shown(i) && i.getBoundingClientRect().width > 60) || [...el.querySelectorAll('*')].some((e) => /url\(/.test(getComputedStyle(e).backgroundImage) && e.getBoundingClientRect().width > 60);
+    const head = el.querySelector('h1, h2, h3, h4, strong');
+    const actions = [...el.querySelectorAll('button, [role=button], input[type=submit], a')].filter((b) => shown(b) && !DISMISS.test(label(b))).map(label).filter(Boolean).slice(0, 4);
+    overlays.push({ kind: consent ? 'consent' : 'popup', sel: path(el), buttons: buttons.slice(0, 3).map((b) => ({ sel: path(b), label: label(b) })), shape: { fields, picture, width: Math.round(Math.min(box.width, W)), height: Math.round(Math.min(box.height, H)), title: head ? (head.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40) : '', actions } });
   }
   let overflow = null;
   if (document.documentElement.scrollWidth > W + 4) {
@@ -31729,7 +31736,27 @@ var PARTS = String.raw`() => {
     for (const a of [...b.querySelectorAll('a, button')].slice(0, 30)) if (shown(a)) add(a.textContent || '');
     const r = b.getBoundingClientRect();
     const head = b.querySelector('h1, h2, h3, h4'); const label = (head && norm(head.textContent || '').slice(0, 40)) || keys.find((k) => !/\s/.test(k) && /[-_\d]/.test(k)) || keys[0] || b.tagName.toLowerCase();
-    return { label, keys, height: Math.round(r.height), heading: Boolean(head && !b.querySelector('iframe')), part: b.matches(HEAD) || b.querySelector('.elementor-location-header') ? 'header' : b.matches(FOOT) || b.querySelector('.elementor-location-footer') ? 'footer' : null };
+    const part = b.matches(HEAD) || b.querySelector('.elementor-location-header') ? 'header' : b.matches(FOOT) || b.querySelector('.elementor-location-footer') ? 'footer' : null;
+    // A header's rows (its links grouped by line), where its logo sits, and a footer's columns (bali-studio 2026-11-29:
+    // two header rows came back as one big row, and nothing measured it).
+    const layout = {};
+    if (part) {
+      // Links only, not the logo: a tall logo between two rows is no row of its own.
+      const links = [...b.querySelectorAll('a, button, input[type=search]')].filter((a) => shown(a) && a.getBoundingClientRect().height < 60 && !a.querySelector('img[src*=logo i], [class*=logo]')).map((a) => a.getBoundingClientRect()).sort((x, y) => (x.top + x.height / 2) - (y.top + y.height / 2));
+      const rows = [];
+      for (const x of links) { const m = x.top + x.height / 2; const last = rows[rows.length - 1]; if (last && m - last.m <= 14) last.items.push(x); else rows.push({ m, items: [x] }); }
+      if (part === 'header') {
+        layout.rows = rows.length;
+        // Each row: how many links, and how much of the header's width they span (a menu across the page or packed in the middle).
+        layout.lines = rows.slice(0, 4).map((w) => ({ links: w.items.length, span: Math.round(100 * (Math.max(...w.items.map((x) => x.right)) - Math.min(...w.items.map((x) => x.left))) / Math.max(1, r.width)) }));
+        const logo = [...b.querySelectorAll('img, svg')].find((i) => shown(i) && i.closest('a[href="/"], [class*=logo], [class*=brand]'));
+        if (logo) { const c = logo.getBoundingClientRect(); const x = (c.left + c.width / 2 - r.left) / Math.max(1, r.width); layout.logo = x < 0.35 ? 'left' : x > 0.65 ? 'right' : 'center'; layout.logoSize = Math.round(Math.max(c.width, c.height)); }
+      } else {
+        const lefts = [...b.querySelectorAll('ul, ol, h2, h3, h4, h5, h6')].filter(shown).map((e) => e.getBoundingClientRect()).filter((x) => x.width < r.width * 0.6).map((x) => Math.round(x.left / 40));
+        if (lefts.length) layout.cols = new Set(lefts).size;
+      }
+    }
+    return { label, keys, height: Math.round(r.height), heading: Boolean(head && !b.querySelector('iframe')), part, ...layout };
   }).filter((s) => s.keys.length);
   const media = new Set(); const words = [];
   for (const el of document.querySelectorAll('body *')) {
@@ -31800,6 +31827,8 @@ const WIDTHS = [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', w
         const { context, page } = await open(urls[i], w, trackers);
         // A bot check (Cloudflare's "Just a moment") answered instead of the site: nothing on it says anything about the site.
         if (/just a moment|attention required|checking your browser|verify you are human/i.test(await page.title().catch(() => ''))) { await context.close(); throw new Error('a bot check answered instead of the site'); }
+        // A pop up often opens seconds after load (bali-studio.com: 8 seconds): on the first page, up to 12 seconds for one.
+        if (i === 0) await page.waitForFunction(() => [...document.querySelectorAll('[role=dialog], [aria-modal=true], dialog, .elementor-popup-modal, .dialog-lightbox-widget')].some((e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 150 && r.height > 100 && s.display !== 'none' && s.visibility !== 'hidden' && Number(s.opacity) > 0.5; }), null, { timeout: 12000 }).catch(() => {});
         Object.assign(row, await page.evaluate('(' + INSPECT + ')()'), { trackers: [...trackers] });
         // The parts that move or change with the width (D-1273): scrolled once so lazy parts start, then read twice, seconds apart.
         try {
@@ -31875,7 +31904,8 @@ function oldParts(rows2, pathOf2 = (u) => new URL(u).pathname) {
     if (r.error || !r.parts) continue;
     const desktop = rows2.find((x) => x.url === r.url && x.width === "desktop");
     const only = desktop?.widthOnly?.[r.width];
-    out2.push({ page: pathOf2(r.url), width: r.width, carousels: r.parts.carousels, ...r.parts.sections?.length ? { sections: r.parts.sections } : {}, ...only?.length ? { widthOnly: only } : {} });
+    const popups = (r.overlays ?? []).filter((o) => o.kind === "popup" && o.shape).map((o) => o.shape);
+    out2.push({ page: pathOf2(r.url), width: r.width, carousels: r.parts.carousels, ...r.parts.sections?.length ? { sections: r.parts.sections } : {}, ...only?.length ? { widthOnly: only } : {}, ...popups.length ? { popups } : {} });
   }
   return out2;
 }
@@ -31897,8 +31927,13 @@ function carouselChanges(o, n2) {
 function partsFindings(old, preview, pathOf2 = (u) => new URL(u).pathname) {
   const found = [];
   for (const o of old) {
-    const n2 = preview.find((r) => !r.error && r.parts && r.width === o.width && pathOf2(r.url) === o.page)?.parts;
+    const row2 = preview.find((r) => !r.error && r.parts && r.width === o.width && pathOf2(r.url) === o.page);
+    const n2 = row2?.parts;
     if (!n2) continue;
+    const nowPops = (row2.overlays ?? []).filter((x) => x.kind === "popup" && x.shape).map((x) => x.shape);
+    (o.popups ?? []).forEach((p, i) => {
+      for (const line of popupChanges(p, nowPops[i])) found.push({ id: `popup:${o.page}:${o.width}:${i + 1}`, page: o.page, width: o.width, what: line });
+    });
     const used = /* @__PURE__ */ new Set();
     o.carousels.forEach((c, i) => {
       if (c.items < 2) return;
@@ -31959,15 +31994,46 @@ function sectionChanges(old, now) {
   pairs.forEach((x, a) => {
     if (!keep2.has(a)) lines.push(`${name(x.o)} is in another place on the preview`);
     const n2 = now[x.j];
+    if (x.o.part === "header" && n2.part === "header") {
+      if (x.o.rows && n2.rows && x.o.rows !== n2.rows) lines.push(`the header has ${n2.rows} ${n2.rows === 1 ? "row" : "rows"} of links, the old one ${x.o.rows}`);
+      else (x.o.lines ?? []).forEach((l, k) => {
+        const m = n2.lines?.[k];
+        if (!m) return;
+        if (Math.abs(l.links - m.links) >= 2) lines.push(`the header's row ${k + 1} has ${m.links} links, the old one ${l.links}`);
+        if (Math.abs(l.span - m.span) >= 20) lines.push(`the header's row ${k + 1} spans ${m.span}% of the width, the old one ${l.span}%`);
+      });
+      if (x.o.logo && n2.logo && x.o.logo !== n2.logo) lines.push(`the header's logo is on the ${n2.logo}, the old one on the ${x.o.logo}`);
+      if (x.o.logoSize && n2.logoSize && (n2.logoSize > x.o.logoSize * 1.2 || n2.logoSize < x.o.logoSize / 1.2)) lines.push(`the header's logo is ${n2.logoSize}px, the old one ${x.o.logoSize}px`);
+      if (x.o.height >= 40 && (n2.height > x.o.height * 1.35 || n2.height < x.o.height / 1.35)) lines.push(`the header is ${n2.height}px tall, the old one ${x.o.height}px`);
+    }
+    if (x.o.part === "footer" && n2.part === "footer") {
+      if (x.o.cols && x.o.cols !== (n2.cols ?? 0)) lines.push(`the footer has ${n2.cols ?? 0} columns, the old one ${x.o.cols}`);
+      if (x.o.height >= 80 && (n2.height > x.o.height * 1.6 || n2.height < x.o.height / 1.6)) lines.push(`the footer is ${n2.height}px tall, the old one ${x.o.height}px`);
+    }
     if (x.o.heading && x.o.height >= 120 && (n2.height > x.o.height * 2 || n2.height < x.o.height / 2)) lines.push(`${name(x.o)} is ${n2.height > x.o.height ? "more than twice as tall" : "less than half as tall"} (${n2.height}px, the old one ${x.o.height}px)`);
   });
   return lines;
+}
+function popupChanges(o, n2) {
+  const name = `the pop up${o.title ? ` "${shortKey(o.title)}"` : ""}`;
+  if (!n2) return [`${name} does not open on the preview the way it opens on the old site`];
+  const d = [];
+  if (o.title && n2.title && o.title !== n2.title) d.push(`is titled "${shortKey(n2.title)}"`);
+  if (o.fields !== n2.fields) d.push(`has ${n2.fields} fields, the old one ${o.fields}`);
+  if (o.picture && !n2.picture) d.push("has no picture");
+  if (n2.width > o.width * 1.3 || n2.width < o.width / 1.3 || n2.height > o.height * 1.3 || n2.height < o.height / 1.3) d.push(`is ${n2.width}x${n2.height}px, the old one ${o.width}x${o.height}px`);
+  const lost = o.actions.filter((a) => !n2.actions.some((b) => b.toLowerCase() === a.toLowerCase()));
+  if (lost.length) d.push(`lost the ${lost.length === 1 ? "button" : "buttons"} ${lost.map((a) => `"${shortKey(a)}"`).join(", ")}`);
+  return d.length ? [`${name} ${d.join(", ")}`] : [];
 }
 function partsLines(old) {
   const lines = [];
   for (const o of old) {
     for (const c of o.carousels.filter((x) => x.items >= 2)) lines.push(`${o.page}  ${o.width}  ${sliderName(c)}: ${[c.moves ? c.effect === "fade" ? "fades by itself" : "slides by itself" : "stays until moved", `${c.perView} at a time`, ...c.arrows ? ["arrows"] : [], ...c.dots ? ["dots"] : []].join(", ")}`);
     if (o.sections?.length) lines.push(`${o.page}  ${o.width}  ${o.sections.length} sections in this order: ${o.sections.map((x) => x.part ? x.part : `"${shortKey(x.label)}"`).join(", ")}`);
+    for (const h of (o.sections ?? []).filter((x) => x.part === "header" && x.rows)) lines.push(`${o.page}  ${o.width}  header: ${h.rows} ${h.rows === 1 ? "row" : "rows"} of links${h.lines?.length ? ` (${h.lines.map((l) => `${l.links} links across ${l.span}%`).join(", ")})` : ""}, ${h.height}px tall${h.logo ? `, logo ${h.logoSize ? `${h.logoSize}px ` : ""}on the ${h.logo}` : ""}`);
+    for (const f of (o.sections ?? []).filter((x) => x.part === "footer" && x.cols)) lines.push(`${o.page}  ${o.width}  footer: ${f.cols} columns, ${f.height}px tall`);
+    for (const p of o.popups ?? []) lines.push(`${o.page}  ${o.width}  pop up${p.title ? ` "${shortKey(p.title)}"` : ""}: ${p.fields} fields, ${p.width}x${p.height}px${p.picture ? ", a picture" : ""}${p.actions.length ? `, buttons ${p.actions.map((a) => `"${shortKey(a)}"`).join(", ")}` : ""}`);
     if (o.widthOnly?.length) lines.push(`${o.page}  ${o.width} only: ${o.widthOnly.slice(0, 5).map((p) => p.pics.length ? `picture ${p.pics[0]}` : `"${shortKey(p.texts[0] ?? "")}"`).join(", ")}${o.widthOnly.length > 5 ? ` and ${o.widthOnly.length - 5} more` : ""}`);
   }
   return lines;
