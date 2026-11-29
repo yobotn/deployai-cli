@@ -27298,7 +27298,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.70";
+var CLI_VERSION = "0.1.0-beta.71";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -31726,6 +31726,9 @@ var PARTS = String.raw`() => {
   // A logo is the element or one of its three nearest parents named so, or the link home. Never further up: WordPress puts
   // wp-custom-logo on the body, which made every picture a logo (bali-studio 2026-11-29).
   const isLogo = (el) => { if (el.closest('a[href="/"]')) return true; for (let e = el, n = 0; e && n < 3; e = e.parentElement, n++) if (/logo|brand/i.test(String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className || ''))) return true; return false; };
+  // What a header link is (D-1288), from its address, names and words; null for a plain link.
+  const KINDS = [['search', /search|חיפוש|[?&]s=/i], ['cart', /cart|basket|bag|checkout|עגלה|סל(\s|$)/i], ['wishlist', /wishlist|favou?rite|heart|מועדפ/i], ['account', /account|login|log-in|sign-?in|user|profile|my-?account|חשבון|התחבר/i], ['phone', /^tel:/i], ['whatsapp', /wa\.me|whatsapp/i], ['social', /facebook|instagram|tiktok|youtube|linkedin|twitter|x\.com\//i], ['menu', /menu-toggle|hamburger|burger|mobile-menu|nav-toggle|offcanvas/i]];
+  const kindOf = (a) => { if (a.matches('input[type=search]') || a.querySelector('input[type=search]')) return 'search'; const said = [a.getAttribute('href') || '', String(a.className && a.className.baseVal !== undefined ? a.className.baseVal : a.className || ''), a.id, a.getAttribute('aria-label') || '', a.getAttribute('title') || '', String((a.querySelector('svg, i, [class*=icon]') || {}).className || '')].join(' '); for (const [k, re] of KINDS) if (re.test(said) || (k !== 'phone' && k !== 'whatsapp' && re.test((a.textContent || '').trim().slice(0, 30)))) return k; return null; };
   const LIB = '.swiper, .swiper-container, .slick-slider, .splide, .flickity-enabled, .glide, .owl-carousel, .keen-slider, .elementor-slides-wrapper, [aria-roledescription=carousel]';
   const ITEM = '.swiper-slide, .slick-slide, .splide__slide, .glide__slide, .owl-item, .keen-slider__slide, [aria-roledescription=slide], .flickity-slider > *';
   const CLONE = /swiper-slide-duplicate|slick-cloned|--clone|(^|\s)cloned(\s|$)/;
@@ -31787,7 +31790,8 @@ var PARTS = String.raw`() => {
     const add = (k) => { k = norm(k).slice(0, 40); if (k.length >= 3 && !keys.includes(k) && keys.length < 14) keys.push(k); };
     for (const h of b.querySelectorAll('h1, h2, h3, h4')) if (shown(h)) add(h.textContent || '');
     for (const i of [b, ...b.querySelectorAll('*')].slice(0, 400)) { const u = !(i.getClientRects().length && getComputedStyle(i).visibility !== 'hidden') ? '' : i.tagName === 'IMG' ? imgUrl(i) : bgUrl(i); if (u && stem(u) && !/^svg\+xml|^data:/.test(stem(u))) add(stem(u)); if (keys.length >= 10) break; }
-    for (const a of [...b.querySelectorAll('a, button')].slice(0, 30)) if (shown(a)) add(a.textContent || '');
+    // Shown links first, then the first 30: a mega menu's hidden links came first and left the header with no words (D-1288).
+    for (const a of [...b.querySelectorAll('a, button')].filter(shown).slice(0, 30)) add(a.textContent || '');
     const r = b.getBoundingClientRect();
     const head = b.querySelector('h1, h2, h3, h4'); const label = (head && norm(head.textContent || '').slice(0, 40)) || keys.find((k) => !/\s/.test(k) && /[-_\d]/.test(k)) || keys[0] || b.tagName.toLowerCase();
     const part = b.matches(HEAD) || b.querySelector('.elementor-location-header') ? 'header' : b.matches(FOOT) || b.querySelector('.elementor-location-footer') ? 'footer' : null;
@@ -31796,13 +31800,18 @@ var PARTS = String.raw`() => {
     const layout = {};
     if (part) {
       // Links only, not the logo: a tall logo between two rows is no row of its own.
-      const links = [...b.querySelectorAll('a, button, input[type=search]')].filter((a) => shown(a) && a.getBoundingClientRect().height < 60 && !a.querySelector('img[src*=logo i], [class*=logo]')).map((a) => a.getBoundingClientRect()).sort((x, y) => (x.top + x.height / 2) - (y.top + y.height / 2));
+      // Each link with what it is (D-1288): a cart, an account, a search and the like, so a row is held by what it holds,
+      // not only by its count (bali-studio's shop row came back as other links of the same number).
+      // Also an icon a visitor clicks that is no link (D-1288): bali-studio's search and menu are divs with a pointer, so the
+      // old phone row counted 3 and the copy's real buttons 6, and the agent once turned buttons into divs to match.
+      const clickable = [...b.querySelectorAll('a, button, input[type=search], [role=button], [onclick], div, span')].filter((e) => e.matches('a, button, input[type=search], [role=button], [onclick]') || (e.querySelector('svg, i') && !e.querySelector('a, button, div div') && !e.closest('a, button') && getComputedStyle(e).cursor === 'pointer' && e.getBoundingClientRect().width < 80));
+      const links = clickable.filter((a) => !clickable.some((o) => o !== a && o.contains(a) && o.matches('div, span'))).filter((a) => shown(a) && a.getBoundingClientRect().height < 60 && !a.querySelector('img[src*=logo i], [class*=logo]')).map((a) => Object.assign(a.getBoundingClientRect().toJSON(), { kind: kindOf(a) })).sort((x, y) => (x.top + x.height / 2) - (y.top + y.height / 2));
       const rows = [];
       for (const x of links) { const m = x.top + x.height / 2; const last = rows[rows.length - 1]; if (last && m - last.m <= 14) last.items.push(x); else rows.push({ m, items: [x] }); }
       if (part === 'header') {
         layout.rows = rows.length;
         // Each row: how many links, and how much of the header's width they span (a menu across the page or packed in the middle).
-        layout.lines = rows.slice(0, 4).map((w) => ({ links: w.items.length, span: Math.round(100 * (Math.max(...w.items.map((x) => x.right)) - Math.min(...w.items.map((x) => x.left))) / Math.max(1, r.width)) }));
+        layout.lines = rows.slice(0, 4).map((w) => { const kinds = [...new Set(w.items.map((x) => x.kind).filter(Boolean))]; return { links: w.items.length, span: Math.round(100 * (Math.max(...w.items.map((x) => x.right)) - Math.min(...w.items.map((x) => x.left))) / Math.max(1, r.width)), ...(kinds.length ? { kinds } : {}) }; });
         const logo = [...b.querySelectorAll('img, svg')].find((i) => shown(i) && isLogo(i));
         if (logo) { const c = logo.getBoundingClientRect(); const x = (c.left + c.width / 2 - r.left) / Math.max(1, r.width); layout.logo = x < 0.35 ? 'left' : x > 0.65 ? 'right' : 'center'; layout.logoSize = Math.round(Math.max(c.width, c.height)); }
       } else {
@@ -31811,7 +31820,9 @@ var PARTS = String.raw`() => {
       }
     }
     return { label, keys, height: Math.round(r.height), heading: Boolean(head && !b.querySelector('iframe')), part, ...layout };
-  }).filter((s) => s.keys.length);
+  // A header or footer stays with no words: bali-studio's header was measured (two rows) and then dropped here, so verify
+  // had no old header to hold the copy to (D-1288).
+  }).filter((s) => s.keys.length || s.part);
   const media = new Set(); const words = [];
   for (const el of document.querySelectorAll('body *')) {
     if (el.closest('script,style,noscript,svg') || !shown(el)) continue;
@@ -32058,6 +32069,8 @@ function partsFindings(old, preview, pathOf2 = (u) => new URL(u).pathname) {
   }
   return found;
 }
+var listWords = (w) => w.length < 2 ? w.join("") : `${w.slice(0, -1).join(", ")} and ${w[w.length - 1]}`;
+var rowWords = (l) => `${l.kinds?.length ? `holds ${listWords(l.kinds)} ` : ""}(${l.links} ${l.links === 1 ? "link" : "links"} across ${l.span}%)`;
 function sectionChanges(old, now) {
   const taken = /* @__PURE__ */ new Set();
   const match = old.map((o) => {
@@ -32093,10 +32106,12 @@ function sectionChanges(old, now) {
     if (!keep2.has(a)) lines.push(`${name(x.o)} is in another place on the preview`);
     const n2 = now[x.j];
     if (x.o.part === "header" && n2.part === "header") {
-      if (x.o.rows && n2.rows && x.o.rows !== n2.rows) lines.push(`the header has ${n2.rows} ${n2.rows === 1 ? "row" : "rows"} of links, the old one ${x.o.rows}`);
+      if (x.o.rows && n2.rows && x.o.rows !== n2.rows) lines.push(`the header has ${n2.rows} ${n2.rows === 1 ? "row" : "rows"} of links, the old one ${x.o.rows}${x.o.lines?.length ? `: ${x.o.lines.map((l, k) => `row ${k + 1} ${rowWords(l)}`).join(", ")}. Build every row` : ""}`);
       else (x.o.lines ?? []).forEach((l, k) => {
         const m = n2.lines?.[k];
         if (!m) return;
+        const lost = (l.kinds ?? []).filter((w) => !(m.kinds ?? []).includes(w));
+        if (lost.length) lines.push(`the header's row ${k + 1} has no ${listWords(lost)}, which the old one has there`);
         if (Math.abs(l.links - m.links) >= 2) lines.push(`the header's row ${k + 1} has ${m.links} links, the old one ${l.links}`);
         if (Math.abs(l.span - m.span) >= 20) lines.push(`the header's row ${k + 1} spans ${m.span}% of the width, the old one ${l.span}%`);
       });
@@ -32162,7 +32177,7 @@ function partsLines(old) {
   for (const o of old) {
     for (const c of o.carousels.filter((x) => x.items >= 2)) lines.push(`${o.page}  ${o.width}  ${sliderName(c)}: ${[c.moves ? c.effect === "fade" ? "fades by itself" : "slides by itself" : "stays until moved", `${c.perView} at a time`, ...c.arrows ? ["arrows"] : [], ...c.dots ? ["dots"] : []].join(", ")}`);
     if (o.sections?.length) lines.push(`${o.page}  ${o.width}  ${o.sections.length} sections in this order: ${o.sections.map((x) => x.part ? x.part : `"${shortKey(x.label)}"`).join(", ")}`);
-    for (const h of (o.sections ?? []).filter((x) => x.part === "header" && x.rows)) lines.push(`${o.page}  ${o.width}  header: ${h.rows} ${h.rows === 1 ? "row" : "rows"} of links${h.lines?.length ? ` (${h.lines.map((l) => `${l.links} links across ${l.span}%`).join(", ")})` : ""}, ${h.height}px tall${h.logo ? `, logo ${h.logoSize ? `${h.logoSize}px ` : ""}on the ${h.logo}` : ""}`);
+    for (const h of (o.sections ?? []).filter((x) => x.part === "header" && x.rows)) lines.push(`${o.page}  ${o.width}  header: ${h.rows} ${h.rows === 1 ? "row" : "rows"} of links${h.lines?.length ? ` (${h.lines.map((l, k) => `row ${k + 1} ${rowWords(l)}`).join(", ")})` : ""}, ${h.height}px tall${h.logo ? `, logo ${h.logoSize ? `${h.logoSize}px ` : ""}on the ${h.logo}` : ""}`);
     const ty = o.type ? Object.keys(TYPE_NAMES).filter((k) => o.type[k]).map((k) => `${TYPE_NAMES[k]} ${o.type[k].size}px ${o.type[k].family} ${o.type[k].weight}`) : [];
     if (ty.length) lines.push(`${o.page}  ${o.width}  type: ${ty.join(", ")}`);
     if (o.icons?.length) lines.push(`${o.page}  ${o.width}  ${o.icons.length} icons: ${o.icons.filter((k) => !k.startsWith("svg:")).slice(0, 8).join(", ") || "drawn in the page"}`);
