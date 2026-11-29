@@ -26500,6 +26500,7 @@ var M = {
     startUpdateFolder: "This folder holds other files, so the site's live code is in a new folder: {dir}. Nothing here changed.",
     nodeTooOld: "Your Node.js is version {have}, and DeployAI needs {need} or newer. Install the LTS version from nodejs.org, open a new terminal and run the command again. How: {url}",
     startDownloaded: "Downloaded the {key} sample: {n} files.",
+    startFrame: "Wrote an empty frame, with no sample: {n} files. Only the old site goes in it.",
     startInstalled: "Installed its packages (npm install).",
     startBrief: "Wrote the owner's details to {file} (kept out of git and never uploaded).",
     startLinked: 'Linked this folder to the site "{name}".',
@@ -26884,6 +26885,7 @@ var M = {
     startUpdateFolder: "\u05D1\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05D4\u05D6\u05D5 \u05D9\u05E9 \u05E7\u05D1\u05E6\u05D9\u05DD \u05D0\u05D7\u05E8\u05D9\u05DD, \u05D0\u05D6 \u05D4\u05D5\u05E8\u05D3\u05E0\u05D5 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D3 \u05E9\u05D1\u05D0\u05D5\u05D5\u05D9\u05E8 \u05DC\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05D7\u05D3\u05E9\u05D4: {dir}. \u05DB\u05D0\u05DF \u05DC\u05D0 \u05E9\u05D9\u05E0\u05D9\u05E0\u05D5 \u05DB\u05DC\u05D5\u05DD.",
     nodeTooOld: "\u05D2\u05E8\u05E1\u05EA \u05D4\u05BENode.js \u05E9\u05DC\u05DB\u05DD \u05D4\u05D9\u05D0 {have}, \u05D5\u05BEDeployAI \u05E6\u05E8\u05D9\u05DA \u05D2\u05E8\u05E1\u05D4 {need} \u05D5\u05DE\u05E2\u05DC\u05D4. \u05DE\u05EA\u05E7\u05D9\u05E0\u05D9\u05DD \u05D0\u05EA \u05D2\u05E8\u05E1\u05EA \u05D4\u05BELTS \u05DE\u05BEnodejs.org, \u05E4\u05D5\u05EA\u05D7\u05D9\u05DD \u05D8\u05E8\u05DE\u05D9\u05E0\u05DC \u05D7\u05D3\u05E9 \u05D5\u05DE\u05E8\u05D9\u05E6\u05D9\u05DD \u05E9\u05D5\u05D1 \u05D0\u05EA \u05D4\u05E4\u05E7\u05D5\u05D3\u05D4. \u05D0\u05D9\u05DA \u05E2\u05D5\u05E9\u05D9\u05DD \u05D0\u05EA \u05D6\u05D4: {url}",
     startDownloaded: "\u05D4\u05D5\u05E8\u05D3\u05E0\u05D5 \u05D0\u05EA \u05D4\u05D3\u05D5\u05D2\u05DE\u05D4 {key}: {n} \u05E7\u05D1\u05E6\u05D9\u05DD.",
+    startFrame: "\u05DB\u05EA\u05D1\u05E0\u05D5 \u05DE\u05E1\u05D2\u05E8\u05EA \u05E8\u05D9\u05E7\u05D4, \u05D1\u05DC\u05D9 \u05D3\u05D5\u05D2\u05DE\u05D4: {n} \u05E7\u05D1\u05E6\u05D9\u05DD. \u05E8\u05E7 \u05D4\u05D0\u05EA\u05E8 \u05D4\u05D9\u05E9\u05DF \u05E0\u05DB\u05E0\u05E1 \u05D0\u05DC\u05D9\u05D4.",
     startInstalled: "\u05D4\u05EA\u05E7\u05E0\u05D5 \u05D0\u05EA \u05D4\u05D7\u05D1\u05D9\u05DC\u05D5\u05EA \u05E9\u05DC\u05D4 (npm install).",
     startBrief: "\u05DB\u05EA\u05D1\u05E0\u05D5 \u05D0\u05EA \u05D4\u05E4\u05E8\u05D8\u05D9\u05DD \u05E9\u05DC \u05D1\u05E2\u05DC \u05D4\u05D0\u05EA\u05E8 \u05D1\u05BE{file} (\u05D4\u05E7\u05D5\u05D1\u05E5 \u05DC\u05D0 \u05E0\u05DB\u05E0\u05E1 \u05DC\u05BEgit \u05D5\u05DC\u05D0 \u05E2\u05D5\u05DC\u05D4 \u05DC\u05D0\u05EA\u05E8).",
     startLinked: '\u05D7\u05D9\u05D1\u05E8\u05E0\u05D5 \u05D0\u05EA \u05D4\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05DC\u05D0\u05EA\u05E8 "{name}".',
@@ -27296,7 +27298,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.68";
+var CLI_VERSION = "0.1.0-beta.69";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -29236,6 +29238,31 @@ async function askWhere(cwd, key2, count) {
   } finally {
     rl.close();
   }
+}
+var FRAME_VERSIONS = { astro: "7.4.12", adapter: "14.4.8" };
+function writeMoveFrame(root, slug) {
+  mkdirSync5(join11(root, "src", "pages"), { recursive: true });
+  const name = slug.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "") || "site";
+  const files = {
+    "package.json": `${JSON.stringify({ name, private: true, type: "module", scripts: { dev: "astro dev", build: "astro build", preview: "astro preview" }, dependencies: { astro: FRAME_VERSIONS.astro, "@astrojs/cloudflare": FRAME_VERSIONS.adapter } }, null, 2)}
+`,
+    "astro.config.mjs": 'import { defineConfig } from "astro/config";\nimport cloudflare from "@astrojs/cloudflare";\n\nexport default defineConfig({ adapter: cloudflare() });\n',
+    "wrangler.jsonc": `{
+  "name": "${name}"
+}
+`,
+    "src/env.d.ts": '/// <reference types="astro/client" />\n',
+    ".gitignore": "node_modules\ndist\n.astro\n.wrangler\n"
+  };
+  let n2 = 0;
+  for (const [rel2, text4] of Object.entries(files)) {
+    const file2 = join11(root, rel2);
+    if (existsSync10(file2)) continue;
+    mkdirSync5(dirname2(file2), { recursive: true });
+    writeFileSync8(file2, text4);
+    n2++;
+  }
+  return n2;
 }
 async function downloadSample(ctx, key2, root) {
   mkdirSync5(root, { recursive: true });
@@ -31651,9 +31678,14 @@ var INSPECT = String.raw`() => {
     const box = inner.length ? inner.reduce((a, b) => (b.width * b.height > a.width * a.height ? b : a)) : r;
     const fields = [...el.querySelectorAll('input:not([type=hidden]):not([type=submit]):not([type=button]), textarea, select')].filter(shown).length;
     const picture = [...el.querySelectorAll('img')].some((i) => shown(i) && i.getBoundingClientRect().width > 60) || [...el.querySelectorAll('*')].some((e) => /url\(/.test(getComputedStyle(e).backgroundImage) && e.getBoundingClientRect().width > 60);
+    // Which picture (bali-studio 2026-11-29): the old pop up's photo was a background in a style file, and the copy showed a
+    // small text banner from the same pop up instead, which still counted as "a picture". The largest one is named by its file.
+    const pics = [...[...el.querySelectorAll('img')].filter(shown).map((i) => ({ u: i.currentSrc || i.src, b: i.getBoundingClientRect() })), ...[...el.querySelectorAll('*')].filter(shown).map((e) => ({ u: (getComputedStyle(e).backgroundImage.match(/url\(["']?([^"')]+)/) || [])[1] || '', b: e.getBoundingClientRect() })).filter((x) => x.u && !x.u.startsWith('data:'))].filter((x) => x.b.width > 60);
+    const big = pics.sort((a, b) => b.b.width * b.b.height - a.b.width * a.b.height)[0];
+    const pic = big ? (big.u.split('?')[0].split('/').pop() || '').replace(/\.[a-z0-9]+$/i, '').replace(/-(\d+x\d+|scaled)$/i, '').toLowerCase() : '';
     const head = el.querySelector('h1, h2, h3, h4, strong');
     const actions = [...el.querySelectorAll('button, [role=button], input[type=submit], a')].filter((b) => shown(b) && !DISMISS.test(label(b))).map(label).filter(Boolean).slice(0, 4);
-    overlays.push({ kind: consent ? 'consent' : 'popup', sel: path(el), buttons: buttons.slice(0, 3).map((b) => ({ sel: path(b), label: label(b) })), shape: { fields, picture, width: Math.round(Math.min(box.width, W)), height: Math.round(Math.min(box.height, H)), title: head ? (head.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40) : '', actions } });
+    overlays.push({ kind: consent ? 'consent' : 'popup', sel: path(el), buttons: buttons.slice(0, 3).map((b) => ({ sel: path(b), label: label(b) })), shape: { fields, picture, width: Math.round(Math.min(box.width, W)), height: Math.round(Math.min(box.height, H)), ...(pic ? { pic } : {}), title: head ? (head.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40) : '', actions } });
   }
   let overflow = null;
   if (document.documentElement.scrollWidth > W + 4) {
@@ -32114,6 +32146,7 @@ function popupChanges(o, n2) {
   if (o.title && n2.title && o.title !== n2.title) d.push(`is titled "${shortKey(n2.title)}"`);
   if (o.fields !== n2.fields) d.push(`has ${n2.fields} fields, the old one ${o.fields}`);
   if (o.picture && !n2.picture) d.push("has no picture");
+  else if (o.pic && n2.pic && o.pic !== n2.pic) d.push(`shows the picture ${n2.pic}, the old one ${o.pic} (the old pop up's largest picture, maybe a background in its style file)`);
   if (n2.width > o.width * 1.3 || n2.width < o.width / 1.3 || n2.height > o.height * 1.3 || n2.height < o.height / 1.3) d.push(`is ${n2.width}x${n2.height}px, the old one ${o.width}x${o.height}px`);
   const lost = o.actions.filter((a) => !n2.actions.some((b) => b.toLowerCase() === a.toLowerCase()));
   if (lost.length) d.push(`lost the ${lost.length === 1 ? "button" : "buttons"} ${lost.map((a) => `"${shortKey(a)}"`).join(", ")}`);
@@ -32130,7 +32163,7 @@ function partsLines(old) {
     if (o.icons?.length) lines.push(`${o.page}  ${o.width}  ${o.icons.length} icons: ${o.icons.filter((k) => !k.startsWith("svg:")).slice(0, 8).join(", ") || "drawn in the page"}`);
     if (o.reviews) lines.push(`${o.page}  ${o.width}  reviews${o.reviews.vendor ? ` from ${o.reviews.vendor}` : ""}, ${o.reviews.height}px tall`);
     for (const f of (o.sections ?? []).filter((x) => x.part === "footer" && x.cols)) lines.push(`${o.page}  ${o.width}  footer: ${f.cols} columns, ${f.height}px tall`);
-    for (const p of o.popups ?? []) lines.push(`${o.page}  ${o.width}  pop up${p.title ? ` "${shortKey(p.title)}"` : ""}: ${p.fields} fields, ${p.width}x${p.height}px${p.picture ? ", a picture" : ""}${p.actions.length ? `, buttons ${p.actions.map((a) => `"${shortKey(a)}"`).join(", ")}` : ""}`);
+    for (const p of o.popups ?? []) lines.push(`${o.page}  ${o.width}  pop up${p.title ? ` "${shortKey(p.title)}"` : ""}: ${p.fields} fields, ${p.width}x${p.height}px${p.picture ? p.pic ? `, the picture ${p.pic}` : ", a picture" : ""}${p.actions.length ? `, buttons ${p.actions.map((a) => `"${shortKey(a)}"`).join(", ")}` : ""}`);
     if (o.widthOnly?.length) lines.push(`${o.page}  ${o.width} only: ${o.widthOnly.slice(0, 5).map((p) => p.pics.length ? `picture ${p.pics[0]}` : `"${shortKey(p.texts[0] ?? "")}"`).join(", ")}${o.widthOnly.length > 5 ? ` and ${o.widthOnly.length - 5} more` : ""}`);
   }
   return lines;
@@ -34287,6 +34320,13 @@ function writeStarter(root, name, lang, stack) {
 }
 
 // src/commands/start.ts
+var hostSlug = (url2) => {
+  try {
+    return new URL(url2 ?? "").hostname.replace(/^www\./, "").split(".")[0] || "site";
+  } catch {
+    return "site";
+  }
+};
 var REASONS = { start_not_found: "startNotFound", start_expired: "startExpired", start_used_up: "startUsedUp" };
 var reason = (code) => messages(process.cwd())(REASONS[code] ?? "startNotFound");
 async function fetchStart(ctx, id2) {
@@ -34445,7 +34485,14 @@ async function startCommand(cwd, ctx, id2, opts = {}) {
   }
   updateProject(root, { lang: langOf(choices.ownerLanguage), ...root !== here ? { startedFrom: here } : {} });
   const t = messages(root);
-  if (sample && !sameSite && !app) {
+  if (kind === "migrate" && !sameSite && !app && !resumed) {
+    const written = writeMoveFrame(root, choices.slug ?? hostSlug(choices.migration?.sourceUrls[0]));
+    done.push(t("startFrame", { n: written }));
+    if (existsSync24(join29(root, "package.json"))) {
+      if (opts.install !== false && install(root)) done.push(t("startInstalled"));
+      else steps.unshift({ cmd: "npm install", say: "Installs the frame's packages." });
+    }
+  } else if (sample && !sameSite && !app && kind !== "migrate") {
     const written = await downloadSample(ctxNow, sample.key, root);
     done.push(t("startDownloaded", { key: sample.key, n: written }));
     if (existsSync24(join29(root, "package.json"))) {
