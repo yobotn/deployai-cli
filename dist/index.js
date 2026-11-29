@@ -27298,7 +27298,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.71";
+var CLI_VERSION = "0.1.0-beta.72";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -31720,6 +31720,22 @@ var PARTS = String.raw`() => {
   const bgUrl = (el) => { const m = (getComputedStyle(el).backgroundImage || '').match(/url\(["']?([^"')]+)/); return m ? m[1] : ''; };
   const imgUrl = (i) => i.currentSrc || i.getAttribute('src') || (i.getAttribute('srcset') || i.getAttribute('data-srcset') || '').split(/[ ,]/)[0] || i.getAttribute('data-src') || '';
   const shown = (el) => { const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== 'hidden'; };
+  // Seen by a visitor, not only in the page (D-1289): inside the screen's width, not see-through, and the top thing at its
+  // middle. WordPress themes keep off-canvas menus, faded copies and covered rows in the header; the browser draws the page,
+  // so it answers what is on screen exactly, where reading a screenshot back would guess.
+  const seen = (el) => {
+    if (!shown(el)) return false;
+    const r = el.getBoundingClientRect();
+    if (r.right <= 0 || r.left >= innerWidth) return false;
+    for (let e = el; e && e !== document.body; e = e.parentElement) if (parseFloat(getComputedStyle(e).opacity) < 0.1) return false;
+    const x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = r.top + r.height / 2;
+    if (y < 0 || y >= innerHeight) return true;
+    const hit = document.elementFromPoint(x, y);
+    if (!hit || hit === el || el.contains(hit) || hit.contains(el)) return true;
+    // A pop up, cookie bar or other layer over the page is no cover: the probe reads the page before closing them.
+    for (let e = hit; e && e !== document.body; e = e.parentElement) { if (e.contains(el)) break; const p = getComputedStyle(e).position; if (p === 'fixed' || e.matches('[role=dialog], [aria-modal=true], dialog, .elementor-popup-modal')) return true; }
+    return false;
+  };
   const norm = (t) => t.replace(/\d/g, '#').replace(/\s+/g, ' ').trim();
   const firstPic = (el) => { const i = el.querySelector('img'); if (i && stem(imgUrl(i))) return stem(imgUrl(i)); for (const e of [el, ...el.querySelectorAll('*')].slice(0, 60)) { const b = bgUrl(e); if (b) return stem(b); } return ''; };
   const keyOf = (el) => firstPic(el) || norm(el.textContent || '').slice(0, 30);
@@ -31805,7 +31821,7 @@ var PARTS = String.raw`() => {
       // Also an icon a visitor clicks that is no link (D-1288): bali-studio's search and menu are divs with a pointer, so the
       // old phone row counted 3 and the copy's real buttons 6, and the agent once turned buttons into divs to match.
       const clickable = [...b.querySelectorAll('a, button, input[type=search], [role=button], [onclick], div, span')].filter((e) => e.matches('a, button, input[type=search], [role=button], [onclick]') || (e.querySelector('svg, i') && !e.querySelector('a, button, div div') && !e.closest('a, button') && getComputedStyle(e).cursor === 'pointer' && e.getBoundingClientRect().width < 80));
-      const links = clickable.filter((a) => !clickable.some((o) => o !== a && o.contains(a) && o.matches('div, span'))).filter((a) => shown(a) && a.getBoundingClientRect().height < 60 && !a.querySelector('img[src*=logo i], [class*=logo]')).map((a) => Object.assign(a.getBoundingClientRect().toJSON(), { kind: kindOf(a) })).sort((x, y) => (x.top + x.height / 2) - (y.top + y.height / 2));
+      const links = clickable.filter((a) => !clickable.some((o) => o !== a && o.contains(a) && o.matches('div, span'))).filter((a) => seen(a) && a.getBoundingClientRect().height < 60 && !a.querySelector('img[src*=logo i], [class*=logo]')).map((a) => Object.assign(a.getBoundingClientRect().toJSON(), { kind: kindOf(a) })).sort((x, y) => (x.top + x.height / 2) - (y.top + y.height / 2));
       const rows = [];
       for (const x of links) { const m = x.top + x.height / 2; const last = rows[rows.length - 1]; if (last && m - last.m <= 14) last.items.push(x); else rows.push({ m, items: [x] }); }
       if (part === 'header') {
