@@ -27298,7 +27298,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.69";
+var CLI_VERSION = "0.1.0-beta.70";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -30190,11 +30190,16 @@ const pw = require(path.join(bin, '..', 'playwright'));
   // backdrop are hidden on the old site and the preview alike, so they never count as a difference. A fixed header stays.
   const bare = () => !opt('again') ? null : page.evaluate(() => {
     const W = innerWidth, H = innerHeight, CONSENT = /cookie|עוגיות|קוקיז|consent|הסכמה/i;
+    // A floating widget (D-1286): an accessibility toolbar or a chat bubble, open or slid off screen, which the full page
+    // picture can still catch. bali-studio's enable.co.il toolbar showed open in the old picture and cost a run 60 steps.
+    const WIDGET = /enable[.]co[.]il|enable-toolbar|nagish|userway|accessibe|acsb|equalweb|negishut|accessibility-?(widget|toolbar|button)|pojo-a11y|tawk|intercom|crisp|tidio|zendesk|livechat|joinchat|wa-?(float|widget|button)|whatsapp-?(float|widget|button)/i;
+    const tag = (el) => [el.id, typeof el.className === 'string' ? el.className : '', el.getAttribute('src') || '', el.getAttribute('data-src') || ''].join(' ');
     let n = 0;
     for (const el of Array.from(document.querySelectorAll('body *'))) {
       const s = getComputedStyle(el);
       if (s.position !== 'fixed' || s.display === 'none' || s.visibility === 'hidden') continue;
       if (el.matches('header, nav, [role=banner]') || el.querySelector('nav')) continue;
+      if (WIDGET.test(tag(el)) || Array.from(el.querySelectorAll('[id], [class], iframe, script')).slice(0, 40).some((c) => WIDGET.test(tag(c)))) { el.style.setProperty('display', 'none', 'important'); n++; continue; }
       const r = el.getBoundingClientRect();
       const share = Math.max(0, Math.min(r.right, W) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, H) - Math.max(r.top, 0)) / (W * H);
       if (share <= 0) continue;
