@@ -21780,7 +21780,7 @@ var ARCH_NODES = [
   { id: "mcp", kind: "external", zone: "services", label: "MCP for AI tools (/api/mcp)", summary: "ChatGPT \u05D5\u05BEClaude \u05DE\u05EA\u05D7\u05D1\u05E8\u05D9\u05DD \u05D1\u05DC\u05D9 \u05D8\u05E8\u05DE\u05D9\u05E0\u05DC: OAuth \u05E2\u05DD \u05D0\u05D9\u05E9\u05D5\u05E8 \u05D1\u05D3\u05E4\u05D3\u05E4\u05DF, \u05D5\u05D0\u05D6 \u05DB\u05DC\u05D9\u05DD \u05DC\u05E8\u05E9\u05D9\u05DE\u05EA \u05D4\u05D0\u05EA\u05E8\u05D9\u05DD, \u05D1\u05D3\u05D9\u05E7\u05D4, \u05D4\u05E2\u05DC\u05D0\u05EA \u05D2\u05E8\u05E1\u05D4 \u05DC\u05EA\u05E6\u05D5\u05D2\u05D4 \u05DE\u05E7\u05D3\u05D9\u05DE\u05D4, \u05D4\u05E8\u05E6\u05EA \u05EA\u05D5\u05E1\u05E4\u05D9\u05DD \u05E9\u05D4\u05D0\u05EA\u05E8 \u05E7\u05E0\u05D4 (\u05D4\u05E7\u05E0\u05D9\u05D9\u05D4 \u05E8\u05E7 \u05D1\u05D0\u05EA\u05E8), \u05D5\u05D4\u05E2\u05DC\u05D0\u05D4 \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8 \u05E8\u05E7 \u05E2\u05DD \u05D4\u05E8\u05E9\u05D0\u05D4 \u05D5\u05D0\u05D9\u05E9\u05D5\u05E8. \u05E2\u05DD \u05D4\u05E8\u05E9\u05D0\u05D5\u05EA \u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA, \u05DB\u05DC\u05D9 \u05DC\u05DB\u05DC \u05E4\u05E2\u05D5\u05DC\u05D4 \u05E9\u05DC \u05D4\u05BEAPI \u05DC\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA.", summaryEn: "ChatGPT and Claude connect without a terminal: OAuth with a browser consent, then tools to list sites, check, upload a version to a preview, run add-ons the site owns (buying stays on the site), and go live only with the permission and a yes. With the app permissions, a tool for each Apps API operation.", code: ["apps/web/src/app/api/mcp/route.ts", "apps/web/src/server/mcp-tools.ts", "apps/web/src/server/mcp-apps.ts", "apps/web/src/server/auth.ts"], decisions: ["D-302", "D-1160"] },
   { id: "apps-api", kind: "external", zone: "services", label: "Apps API (/api/v1/apps)", summary: "\u05E1\u05E7\u05E8\u05D9\u05E4\u05D8\u05D9\u05DD \u05D5\u05E1\u05D5\u05DB\u05E0\u05D9 AI \u05DE\u05E0\u05D4\u05DC\u05D9\u05DD \u05D0\u05EA \u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA \u05E9\u05DC \u05D1\u05E2\u05DC \u05D4\u05D0\u05EA\u05E8 \u05E2\u05DD \u05DE\u05E4\u05EA\u05D7 API \u05E9\u05DC \u05D4\u05D7\u05E9\u05D1\u05D5\u05DF (dak_): \u05E8\u05E7 \u05D4\u05E4\u05E2\u05D5\u05DC\u05D5\u05EA \u05E9\u05DB\u05DC \u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D4 \u05DE\u05EA\u05D9\u05E8\u05D4, \u05DC\u05E4\u05D9 \u05D4\u05D4\u05E8\u05E9\u05D0\u05D4 \u05D5\u05DC\u05E4\u05D9 \u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA \u05E9\u05E0\u05D1\u05D7\u05E8\u05D5, 60 \u05D1\u05E7\u05E9\u05D5\u05EA \u05D1\u05D3\u05E7\u05D4 \u05DC\u05DE\u05E4\u05EA\u05D7. \u05D4\u05DE\u05E4\u05EA\u05D7 \u05DE\u05D5\u05E6\u05D2 \u05E4\u05E2\u05DD \u05D0\u05D7\u05EA \u05D5\u05E0\u05E9\u05DE\u05E8 \u05E8\u05E7 \u05DB\u05D8\u05D1\u05D9\u05E2\u05D4.", summaryEn: "Scripts and AI agents manage the apps of an owner with an account API key (dak_): only the operations each app lists, by the scope and apps of the key, 60 requests a minute per key. The key shows once and only its hash is kept.", code: ["apps/web/src/server/app-api.ts", "apps/web/src/server/api-keys.ts", "packages/shared/src/app-api.ts"], decisions: ["D-1118", "D-1160"] },
   { id: "npm", kind: "external", zone: "services", label: "npm registry", summary: "\u05DE\u05E4\u05D9\u05E5 \u05D0\u05EA \u05D4\u05BECLI, \u05D5\u05DE\u05DE\u05E0\u05D5 \u05D4\u05D1\u05E0\u05D9\u05D9\u05D4 \u05DE\u05EA\u05E7\u05D9\u05E0\u05D4 \u05EA\u05DC\u05D5\u05D9\u05D5\u05EA.", summaryEn: "Distributes the CLI, and the build installs dependencies from it." },
-  { id: "google-sheets", kind: "external", zone: "services", label: "Google Sheets (leads)", summary: "\u05D4\u05D2\u05D9\u05DC\u05D9\u05D5\u05DF \u05E9\u05D8\u05E4\u05E1\u05D9 \u05D4\u05DE\u05D5\u05D3\u05E2\u05D5\u05EA \u05D1\u05E4\u05D9\u05D9\u05E1\u05D1\u05D5\u05E7 \u05DE\u05DE\u05DC\u05D0\u05D9\u05DD: \u05E0\u05E7\u05E8\u05D0 \u05DB\u05DC 5 \u05D3\u05E7\u05D5\u05EA \u05DC\u05E7\u05E8\u05D9\u05D0\u05D4 \u05D1\u05DC\u05D1\u05D3, \u05D5\u05DB\u05DC \u05E9\u05D5\u05E8\u05D4 \u05D7\u05D3\u05E9\u05D4 \u05D4\u05D5\u05E4\u05DB\u05EA \u05DC\u05DC\u05D9\u05D3.", summaryEn: "The sheet the Facebook ad forms fill: read every 5 minutes, read only, and each new row becomes a lead.", env: ["GOOGLE_SHEETS_KEY"], decisions: ["D-1262"] },
+  { id: "google-sheets", kind: "external", zone: "services", label: "Google Sheets (leads)", summary: "\u05D4\u05D2\u05D9\u05DC\u05D9\u05D5\u05DF \u05E9\u05D8\u05E4\u05E1\u05D9 \u05D4\u05DE\u05D5\u05D3\u05E2\u05D5\u05EA \u05D1\u05E4\u05D9\u05D9\u05E1\u05D1\u05D5\u05E7 \u05DE\u05DE\u05DC\u05D0\u05D9\u05DD: \u05E1\u05E7\u05E8\u05D9\u05E4\u05D8 Apps Script \u05D1\u05EA\u05D5\u05DB\u05D5 \u05E9\u05D5\u05DC\u05D7 \u05DC\u05E0\u05D5 \u05D0\u05EA \u05D4\u05E9\u05D5\u05E8\u05D5\u05EA \u05DB\u05DC 5 \u05D3\u05E7\u05D5\u05EA, \u05D5\u05DB\u05DC \u05E9\u05D5\u05E8\u05D4 \u05D7\u05D3\u05E9\u05D4 \u05D4\u05D5\u05E4\u05DB\u05EA \u05DC\u05DC\u05D9\u05D3. \u05E9\u05D5\u05DD \u05D3\u05D1\u05E8 \u05DC\u05D0 \u05DE\u05E9\u05D5\u05EA\u05E3 \u05D0\u05D9\u05EA\u05E0\u05D5.", summaryEn: "The sheet the Facebook ad forms fill: an Apps Script inside it sends us its rows every 5 minutes, and each new row becomes a lead. Nothing is shared with us.", decisions: ["D-1262", "D-1290"] },
   { id: "pagespeed", kind: "external", zone: "services", label: "Google PageSpeed Insights", summary: "\u05D1\u05D3\u05D9\u05E7\u05D5\u05EA \u05D4\u05DE\u05D4\u05D9\u05E8\u05D5\u05EA, \u05D4\u05E0\u05D2\u05D9\u05E9\u05D5\u05EA \u05D5\u05D4\u05BESEO \u05D4\u05D7\u05D9\u05E0\u05DE\u05D9\u05D5\u05EA: Lighthouse \u05D1\u05DE\u05E2\u05D1\u05D3\u05D4 \u05E9\u05DC \u05D2\u05D5\u05D2\u05DC (\u05DB\u05D5\u05DC\u05DC \u05E1\u05D5\u05DB\u05E0\u05D9 AI) \u05D5\u05E0\u05EA\u05D5\u05E0\u05D9 \u05DE\u05D1\u05E7\u05E8\u05D9\u05DD \u05D0\u05DE\u05D9\u05EA\u05D9\u05D9\u05DD.", summaryEn: "The free speed, accessibility and SEO tests: Lighthouse run at Google (AI agents included) plus real visitor data.", env: ["PAGESPEED_API_KEY"], decisions: ["D-199", "D-222"] },
   { id: "turnstile", kind: "external", zone: "services", label: "CF Turnstile", summary: '\u05D1\u05D3\u05D9\u05E7\u05EA "\u05D4\u05D0\u05DD \u05D0\u05EA\u05DD \u05D1\u05E0\u05D9 \u05D0\u05D3\u05DD" \u05D1\u05D8\u05E4\u05E1\u05D9 \u05D4\u05DB\u05DC\u05D9\u05DD \u05D4\u05D7\u05D9\u05E0\u05DE\u05D9\u05D9\u05DD, \u05D1\u05DC\u05D9 \u05E4\u05D0\u05D6\u05DC\u05D9\u05DD \u05DC\u05E8\u05D5\u05D1 \u05D4\u05DE\u05D1\u05E7\u05E8\u05D9\u05DD.', summaryEn: 'The "are you human" check on the free tool forms, with no puzzle for most visitors.', env: ["TURNSTILE_SITE_KEY", "TURNSTILE_SECRET"], decisions: ["D-199"] },
   // Cloudflare
@@ -21842,7 +21842,7 @@ var ARCH_EDGES = [
   { id: "app-uptime-web", from: "app-uptime", to: "web", kind: "http", label: "alert email, my sites" },
   { id: "cfapi-app-uptime", from: "cfapi", to: "app-uptime", kind: "deploy", label: "upload app bundle" },
   { id: "dispatcher-app-uptime", from: dispatchBindingId("DISPATCHER"), to: "app-uptime", kind: "http", label: "dispatch" },
-  { id: "worker-google-sheets", from: "worker", to: "google-sheets", kind: "api", label: "new leads" },
+  { id: "google-sheets-web", from: "google-sheets", to: "web", kind: "api", label: "/api/leads/sheet" },
   { id: "worker-pagespeed", from: "worker", to: "pagespeed", kind: "api", label: "speed, a11y, SEO" },
   { id: "web-turnstile", from: "web", to: "turnstile", kind: "api", label: "tool form check" },
   { id: "build-npm", from: "build", to: "npm", kind: "http", label: "install" },
@@ -24491,7 +24491,6 @@ var ENV_KEYS = {
   GOOGLE_RESELLER_KEY: { scope: "own", section: "email", about: "Sells Google Workspace mailboxes (D-547, D-896, D-897; with it set, an order on Domains, Mailboxes is a real purchase at Google; off production without it a simulated Google answers): the service account JSON, only its type, project, client email, client id, private key and token address, of our reseller project, delegated to GOOGLE_RESELLER_ADMIN. The laptop uses the reseller sandbox, the server the real account." },
   GOOGLE_RESELLER_ADMIN: { scope: "own", section: "email", about: "The reseller admin user the service account acts as (D-547)." },
   GOOGLE_RESELLER_ACCOUNT: { scope: "own", section: "email", about: "Our reseller account id in Google Cloud Channel (C0...), the account every customer and subscription is made under (D-896)." },
-  GOOGLE_SHEETS_KEY: { scope: "own", section: "tools", about: "Reads leads from a Google Sheet (D-1262): the JSON key of a service account with read only Sheets access, which each leads sheet is shared with as a Viewer. A separate one per environment, never the reseller key. Off production without it a sample sheet answers." },
   ZOHO_PARTNER_CLIENT_ID: { scope: "own", section: "email", about: "Sells Zoho Mail mailboxes (D-547; not connected until the partner account exists): the API client of our Zoho partner account." },
   ZOHO_PARTNER_CLIENT_SECRET: { scope: "own", section: "email", about: "Its secret (D-547)." },
   ZOHO_PARTNER_REFRESH_TOKEN: { scope: "own", section: "email", about: "The long lived token the partner API calls are signed with (D-547)." },
@@ -27298,7 +27297,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.72";
+var CLI_VERSION = "0.1.0-beta.73";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -31744,7 +31743,36 @@ var PARTS = String.raw`() => {
   const isLogo = (el) => { if (el.closest('a[href="/"]')) return true; for (let e = el, n = 0; e && n < 3; e = e.parentElement, n++) if (/logo|brand/i.test(String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className || ''))) return true; return false; };
   // What a header link is (D-1288), from its address, names and words; null for a plain link.
   const KINDS = [['search', /search|חיפוש|[?&]s=/i], ['cart', /cart|basket|bag|checkout|עגלה|סל(\s|$)/i], ['wishlist', /wishlist|favou?rite|heart|מועדפ/i], ['account', /account|login|log-in|sign-?in|user|profile|my-?account|חשבון|התחבר/i], ['phone', /^tel:/i], ['whatsapp', /wa\.me|whatsapp/i], ['social', /facebook|instagram|tiktok|youtube|linkedin|twitter|x\.com\//i], ['menu', /menu-toggle|hamburger|burger|mobile-menu|nav-toggle|offcanvas/i]];
-  const kindOf = (a) => { if (a.matches('input[type=search]') || a.querySelector('input[type=search]')) return 'search'; const said = [a.getAttribute('href') || '', String(a.className && a.className.baseVal !== undefined ? a.className.baseVal : a.className || ''), a.id, a.getAttribute('aria-label') || '', a.getAttribute('title') || '', String((a.querySelector('svg, i, [class*=icon]') || {}).className || '')].join(' '); for (const [k, re] of KINDS) if (re.test(said) || (k !== 'phone' && k !== 'whatsapp' && re.test((a.textContent || '').trim().slice(0, 30)))) return k; return null; };
+  // A search box a visitor types in is not a search icon that opens one (bali-studio 2026-11-29: the old header's search box
+  // came back as an icon, and both counted as search).
+  const BOX = 'input[type=search], input[name=s], input[placeholder*=חיפוש], input[placeholder*=חפש], input[placeholder*=search i]';
+  const kindOf = (a) => { if (a.matches(BOX) || [...a.querySelectorAll(BOX)].some(shown)) return 'search box'; const said = [a.getAttribute('href') || '', String(a.className && a.className.baseVal !== undefined ? a.className.baseVal : a.className || ''), a.id, a.getAttribute('aria-label') || '', a.getAttribute('title') || '', String((a.querySelector('svg, i, [class*=icon]') || {}).className || '')].join(' '); for (const [k, re] of KINDS) if (re.test(said) || (k !== 'phone' && k !== 'whatsapp' && re.test((a.textContent || '').trim().slice(0, 30)))) return k; return null; };
+  // A header link's own words, when it has some: icons and fields have none.
+  const wordOf = (a) => { if (a.matches('input')) return ''; const t = (a.textContent || '').replace(/\s+/g, ' ').trim(); return t.length >= 2 && t.length <= 24 && /[^\d\s#₪$.,]/.test(t) ? t : ''; };
+  const rgb = (c) => { const m = String(c).match(/[\d.]+/g); return m && m.length >= 3 ? { r: +m[0], g: +m[1], b: +m[2], a: m.length > 3 ? +m[3] : 1 } : null; };
+  const hex = (c) => '#' + [c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+  const bgUnder = (el) => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c && c.a > 0.5) return c; } return { r: 255, g: 255, b: 255, a: 1 }; };
+  // The lowest line a visitor sees across the header's lower half: a border, a shadow or a thin full width bar, and not one that
+  // differs from the background behind it by less than a hint (a 1px #f0f0f0 on white is no line to the eye).
+  const lineUnder = (b, r) => {
+    let best = null;
+    // Every element, not the first few hundred: a mega menu holds thousands before the row with the line (bali-studio).
+    for (const e of [b, ...b.querySelectorAll('*')]) {
+      const er = e.getBoundingClientRect();
+      // The lower half, not only the bottom edge: bali-studio's header box runs 48px past the row that draws its line.
+      if (er.width < W * 0.8 || er.bottom < r.top + r.height * 0.5 || er.bottom > r.bottom + 12) continue;
+      const s = getComputedStyle(e);
+      let px = 0, c = null;
+      if (s.borderBottomStyle !== 'none' && parseFloat(s.borderBottomWidth) > 0) { px = parseFloat(s.borderBottomWidth); c = rgb(s.borderBottomColor); }
+      else if (er.height > 0 && er.height <= 6 && !e.children.length) { px = er.height; c = rgb(s.backgroundColor); }
+      else if (s.boxShadow && s.boxShadow !== 'none' && e === b) { const sh = s.boxShadow.match(/rgba?\([^)]*\)/); px = 1; c = sh ? rgb(sh[0]) : null; }
+      if (!c || c.a < 0.15 || !px) continue;
+      const bg = bgUnder(e.parentElement || e);
+      if (Math.abs(c.r - bg.r) + Math.abs(c.g - bg.g) + Math.abs(c.b - bg.b) < 60) continue;
+      if (!best || er.bottom > best.at + 2 || (Math.abs(er.bottom - best.at) <= 2 && px > best.px)) best = { px: Math.round(px), color: hex(c), at: er.bottom };
+    }
+    return best ? { px: best.px, color: best.color } : null;
+  };
   const LIB = '.swiper, .swiper-container, .slick-slider, .splide, .flickity-enabled, .glide, .owl-carousel, .keen-slider, .elementor-slides-wrapper, [aria-roledescription=carousel]';
   const ITEM = '.swiper-slide, .slick-slide, .splide__slide, .glide__slide, .owl-item, .keen-slider__slide, [aria-roledescription=slide], .flickity-slider > *';
   const CLONE = /swiper-slide-duplicate|slick-cloned|--clone|(^|\s)cloned(\s|$)/;
@@ -31820,14 +31848,19 @@ var PARTS = String.raw`() => {
       // not only by its count (bali-studio's shop row came back as other links of the same number).
       // Also an icon a visitor clicks that is no link (D-1288): bali-studio's search and menu are divs with a pointer, so the
       // old phone row counted 3 and the copy's real buttons 6, and the agent once turned buttons into divs to match.
-      const clickable = [...b.querySelectorAll('a, button, input[type=search], [role=button], [onclick], div, span')].filter((e) => e.matches('a, button, input[type=search], [role=button], [onclick]') || (e.querySelector('svg, i') && !e.querySelector('a, button, div div') && !e.closest('a, button') && getComputedStyle(e).cursor === 'pointer' && e.getBoundingClientRect().width < 80));
-      const links = clickable.filter((a) => !clickable.some((o) => o !== a && o.contains(a) && o.matches('div, span'))).filter((a) => seen(a) && a.getBoundingClientRect().height < 60 && !a.querySelector('img[src*=logo i], [class*=logo]')).map((a) => Object.assign(a.getBoundingClientRect().toJSON(), { kind: kindOf(a) })).sort((x, y) => (x.top + x.height / 2) - (y.top + y.height / 2));
+      const clickable = [...b.querySelectorAll('a, button, ' + BOX + ', [role=button], [onclick], div, span')].filter((e) => e.matches('a, button, ' + BOX + ', [role=button], [onclick]') || (e.querySelector('svg, i') && !e.querySelector('a, button, div div') && !e.closest('a, button') && getComputedStyle(e).cursor === 'pointer' && e.getBoundingClientRect().width < 80));
+      const links = clickable.filter((a) => !clickable.some((o) => o !== a && o.contains(a) && o.matches('div, span'))).filter((a) => seen(a) && a.getBoundingClientRect().height < 60 && !a.querySelector('img[src*=logo i], [class*=logo]')).map((a) => Object.assign(a.getBoundingClientRect().toJSON(), { kind: kindOf(a), word: wordOf(a) })).sort((x, y) => (x.top + x.height / 2) - (y.top + y.height / 2));
       const rows = [];
       for (const x of links) { const m = x.top + x.height / 2; const last = rows[rows.length - 1]; if (last && m - last.m <= 14) last.items.push(x); else rows.push({ m, items: [x] }); }
       if (part === 'header') {
         layout.rows = rows.length;
         // Each row: how many links, and how much of the header's width they span (a menu across the page or packed in the middle).
-        layout.lines = rows.slice(0, 4).map((w) => { const kinds = [...new Set(w.items.map((x) => x.kind).filter(Boolean))]; return { links: w.items.length, span: Math.round(100 * (Math.max(...w.items.map((x) => x.right)) - Math.min(...w.items.map((x) => x.left))) / Math.max(1, r.width)), ...(kinds.length ? { kinds } : {}) }; });
+        // Each row also from left to right, every item by what it is or its words, so a link or icon in another place shows
+        // (bali-studio 2026-11-29: "צור קשר" moved to the menu row and the icons came in another order, with the same kinds).
+        layout.lines = rows.slice(0, 4).map((w) => { const kinds = [...new Set(w.items.map((x) => x.kind).filter(Boolean))]; const lr = [...w.items].sort((p, q) => p.left - q.left); const order = lr.map((x) => x.kind || x.word).filter((v, k, all) => v && all.indexOf(v) === k).slice(0, 16); const words = lr.filter((x) => !x.kind).map((x) => x.word).filter(Boolean).slice(0, 16); return { links: w.items.length, span: Math.round(100 * (Math.max(...w.items.map((x) => x.right)) - Math.min(...w.items.map((x) => x.left))) / Math.max(1, r.width)), ...(kinds.length ? { kinds } : {}), ...(order.length ? { order } : {}), ...(words.length ? { words } : {}) }; });
+        // The line under the header (bali-studio 2026-11-29: a 3px line came back as a 1px near white one, so it was gone).
+        const under = lineUnder(b, r);
+        if (under) layout.line = under;
         const logo = [...b.querySelectorAll('img, svg')].find((i) => shown(i) && isLogo(i));
         if (logo) { const c = logo.getBoundingClientRect(); const x = (c.left + c.width / 2 - r.left) / Math.max(1, r.width); layout.logo = x < 0.35 ? 'left' : x > 0.65 ? 'right' : 'center'; layout.logoSize = Math.round(Math.max(c.width, c.height)); }
       } else {
@@ -31835,17 +31868,32 @@ var PARTS = String.raw`() => {
         if (lefts.length) layout.cols = new Set(lefts).size;
       }
     }
-    return { label, keys, height: Math.round(r.height), heading: Boolean(head && !b.querySelector('iframe')), part, ...layout };
+    // Content cut off inside the section (bali-studio 2026-11-29: the reviews box showed 200px of its 528px, the rest hidden):
+    // a wide box that hides what does not fit, holds words, and is much taller inside than it shows. Sliders hide sideways, not
+    // down, and one review's clamped text with Read more is narrow, so neither counts.
+    let cut = null;
+    if (!part) for (const e of [...b.querySelectorAll('*')].slice(0, 1500)) {
+      const s = getComputedStyle(e);
+      if (!/hidden|clip/.test(s.overflowY) || e.clientHeight < 80 || e.clientWidth < W * 0.4 || e.scrollHeight < e.clientHeight + 40 || e.closest(LIB) || e.matches(ITEM) || !shown(e) || (e.textContent || '').trim().length < 20) continue;
+      if (!cut || e.scrollHeight - e.clientHeight > cut.inside - cut.shows) cut = { shows: e.clientHeight, inside: e.scrollHeight };
+    }
+    const embed = Boolean(b.querySelector('iframe, [class*=ti-widget], [class*=elfsight], [class*=trustindex]'));
+    return { label, keys, height: Math.round(r.height), heading: Boolean(head && !b.querySelector('iframe')), embed, part, ...(cut ? { cut } : {}), ...layout };
   // A header or footer stays with no words: bali-studio's header was measured (two rows) and then dropped here, so verify
   // had no old header to hold the copy to (D-1288).
   }).filter((s) => s.keys.length || s.part);
-  const media = new Set(); const words = [];
+  const media = new Set(); const words = []; const big = new Set(); const sizes = []; const seenText = {};
+  const layer = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).position === 'fixed' || e.matches('[role=dialog], [aria-modal=true], dialog, .elementor-popup-modal')) return true; return false; };
   for (const el of document.querySelectorAll('body *')) {
     if (el.closest('script,style,noscript,svg') || !shown(el)) continue;
     const u = el.tagName === 'IMG' ? imgUrl(el) : bgUrl(el);
-    if (u && stem(u)) media.add(stem(u));
+    if (u && stem(u)) { media.add(stem(u)); if (el.getBoundingClientRect().width >= 200) big.add(stem(u)); }
     const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ');
     if (own.trim()) words.push(norm(own));
+    // Each text's size, keyed by its words and how many times they came before (bali-studio 2026-11-29: the section titles
+    // were 20px for 35px and the top bar 13px for 20px, while the middle size of each kind of text matched).
+    const t = own.replace(/\s+/g, ' ').trim();
+    if (t.length >= 2 && t.length <= 60 && /[^\d\s#₪$.,:%-]/.test(t) && sizes.length < 400 && !layer(el)) { const n = (seenText[t] = (seenText[t] || 0) + 1); sizes.push([n > 1 ? t + ' #' + n : t, Math.round(parseFloat(getComputedStyle(el).fontSize))]); }
   }
   // The type, the icons and the reviews (bali-studio 2026-11-29: other text sizes, redrawn icons, the reviews left out).
   // Type: the middle size, the first font and the weight of each kind of text.
@@ -31886,7 +31934,7 @@ var PARTS = String.raw`() => {
   const revHeight = Math.round(Math.max(0, ...revTop.map((x) => x.getBoundingClientRect().height)));
   let vendor = ''; try { vendor = vendorSrc ? new URL(vendorSrc, location.href).hostname.replace(/^www\./, '') : ''; } catch (e) {}
   const reviews = vendor || revHeight >= 80 ? { vendor, height: revHeight } : null;
-  return { carousels, sections, states: found.map(state), media: [...media].slice(0, 400), text: words.join(' ').slice(0, 200000), type, icons, ...(reviews ? { reviews } : {}) };
+  return { carousels, sections, states: found.map(state), media: [...media].slice(0, 400), big: [...big].slice(0, 200), sizes, text: words.join(' ').slice(0, 200000), type, icons, ...(reviews ? { reviews } : {}) };
 }`;
 var MARK = String.raw`() => { let i = 0; const out = []; for (const el of document.querySelectorAll('body *')) { if (el.__dpi === undefined) el.__dpi = i; i++; if (el.closest('script,style,noscript')) continue; const r = el.getBoundingClientRect(); if (r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== 'hidden') out.push(el.__dpi); } return out; }`;
 var ONLY = String.raw`(only) => {
@@ -32025,7 +32073,7 @@ function oldParts(rows2, pathOf2 = (u) => new URL(u).pathname) {
     const desktop = rows2.find((x) => x.url === r.url && x.width === "desktop");
     const only = desktop?.widthOnly?.[r.width];
     const popups = (r.overlays ?? []).filter((o) => o.kind === "popup" && o.shape).map((o) => o.shape);
-    out2.push({ page: pathOf2(r.url), width: r.width, carousels: r.parts.carousels, ...r.parts.sections?.length ? { sections: r.parts.sections } : {}, ...only?.length ? { widthOnly: only } : {}, ...popups.length ? { popups } : {}, ...r.parts.type && Object.keys(r.parts.type).length ? { type: r.parts.type } : {}, ...r.parts.icons?.length ? { icons: r.parts.icons } : {}, ...r.parts.reviews ? { reviews: r.parts.reviews } : {} });
+    out2.push({ page: pathOf2(r.url), width: r.width, carousels: r.parts.carousels, ...r.parts.sections?.length ? { sections: r.parts.sections } : {}, ...only?.length ? { widthOnly: only } : {}, ...popups.length ? { popups } : {}, ...r.parts.type && Object.keys(r.parts.type).length ? { type: r.parts.type } : {}, ...r.parts.sizes?.length ? { sizes: r.parts.sizes } : {}, ...r.parts.icons?.length ? { icons: r.parts.icons } : {}, ...r.parts.reviews ? { reviews: r.parts.reviews } : {} });
   }
   return out2;
 }
@@ -32069,8 +32117,14 @@ function partsFindings(old, preview, pathOf2 = (u) => new URL(u).pathname) {
     n2.carousels.forEach((x, j) => {
       if (!used.has(j) && x.items >= 2 && x.kind === "carousel") found.push({ id: `slider-added:${o.page}:${o.width}:${j + 1}`, page: o.page, width: o.width, what: `the preview adds ${sliderName(x)}, which the old page does not show at this width` });
     });
-    if (o.sections?.length && n2.sections?.length) for (const line of sectionChanges(o.sections, n2.sections)) found.push({ id: `sections:${o.page}:${o.width}:${found.length}`, page: o.page, width: o.width, what: line });
-    if (o.type && n2.type) for (const line of typeChanges(o.type, n2.type)) found.push({ id: `type:${o.page}:${o.width}:${found.length}`, page: o.page, width: o.width, what: line });
+    const said = (line) => line.replace(/\d+/g, "#").slice(0, 120);
+    if (o.sections?.length && n2.sections?.length) for (const line of sectionChanges(o.sections, n2.sections)) found.push({ id: `sections:${o.page}:${o.width}:${said(line)}`, page: o.page, width: o.width, what: line });
+    if (o.type && n2.type) for (const line of typeChanges(o.type, n2.type)) found.push({ id: `type:${o.page}:${o.width}:${said(line)}`, page: o.page, width: o.width, what: line });
+    if (o.sizes?.length && n2.sizes?.length) for (const line of sizeChanges(o.sizes, n2.sizes)) found.push({ id: `sizes:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
+    const otherOnly = old.find((x) => x.page === o.page && x.width !== o.width)?.widthOnly ?? [];
+    const bigNow = new Set(n2.big ?? []);
+    const extra = n2.big ? otherOnly.filter((p) => p.pics.some((x) => bigNow.has(x))) : [];
+    if (extra.length) found.push({ id: `width-extra:${o.page}:${o.width}`, page: o.page, width: o.width, what: `the preview shows ${extra.slice(0, 4).map((p) => `the picture ${p.pics.find((x) => bigNow.has(x))}`).join(", ")} on a ${o.width === "phone" ? "phone" : "desktop"}, which the old page shows only on a ${o.width === "phone" ? "desktop" : "phone"}. Hide it at this width` });
     if (o.icons?.length && n2.icons) for (const line of iconChanges(o.icons, n2.icons)) found.push({ id: `icons:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
     for (const line of reviewChanges(o.reviews, n2.reviews)) found.push({ id: `reviews:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
     const media = new Set(n2.media);
@@ -32086,13 +32140,13 @@ function partsFindings(old, preview, pathOf2 = (u) => new URL(u).pathname) {
   return found;
 }
 var listWords = (w) => w.length < 2 ? w.join("") : `${w.slice(0, -1).join(", ")} and ${w[w.length - 1]}`;
-var rowWords = (l) => `${l.kinds?.length ? `holds ${listWords(l.kinds)} ` : ""}(${l.links} ${l.links === 1 ? "link" : "links"} across ${l.span}%)`;
+var rowWords = (l) => `${l.order?.length ? `holds from left to right ${listWords(l.order.map(shortKey))} ` : l.kinds?.length ? `holds ${listWords(l.kinds)} ` : ""}(${l.links} ${l.links === 1 ? "link" : "links"} across ${l.span}%)`;
 function sectionChanges(old, now) {
   const taken = /* @__PURE__ */ new Set();
   const match = old.map((o) => {
     let best = -1, most = 0;
     now.forEach((n2, j) => {
-      if (taken.has(j)) return;
+      if (taken.has(j) || (o.part ?? null) !== (n2.part ?? null)) return;
       const shared = n2.keys.filter((k) => o.keys.includes(k)).length + (o.part && o.part === n2.part ? 2 : 0);
       if (shared > most) {
         most = shared;
@@ -32130,7 +32184,18 @@ function sectionChanges(old, now) {
         if (lost.length) lines.push(`the header's row ${k + 1} has no ${listWords(lost)}, which the old one has there`);
         if (Math.abs(l.links - m.links) >= 2) lines.push(`the header's row ${k + 1} has ${m.links} links, the old one ${l.links}`);
         if (Math.abs(l.span - m.span) >= 20) lines.push(`the header's row ${k + 1} spans ${m.span}% of the width, the old one ${l.span}%`);
+        for (const w of l.words ?? []) {
+          if ((m.words ?? []).includes(w)) continue;
+          const at = (n2.lines ?? []).findIndex((x2) => (x2.words ?? []).includes(w));
+          lines.push(at >= 0 ? `"${shortKey(w)}" is in the header's row ${at + 1}, the old one has it in row ${k + 1}` : `the header's row ${k + 1} has no "${shortKey(w)}", which the old one has there`);
+        }
+        const both = (l.order ?? []).filter((v) => (m.order ?? []).includes(v));
+        const mine = (m.order ?? []).filter((v) => both.includes(v));
+        if (both.length >= 2 && both.join("|") !== mine.join("|")) lines.push(`the header's row ${k + 1} has, from left to right, ${listWords(mine.map(shortKey))}; the old one ${listWords(both.map(shortKey))}. Keep each in its place`);
       });
+      if (x.o.line && !n2.line) lines.push(`the header has no line under it; the old one has a ${x.o.line.px}px ${x.o.line.color} line`);
+      else if (x.o.line && n2.line && (Math.abs(x.o.line.px - n2.line.px) >= 1 || colorFar(x.o.line.color, n2.line.color))) lines.push(`the line under the header is ${n2.line.px}px ${n2.line.color}, the old one ${x.o.line.px}px ${x.o.line.color}`);
+      else if (!x.o.line && n2.line && x.o.lines?.some((l) => l.order)) lines.push(`the header has a ${n2.line.px}px ${n2.line.color} line under it, which the old one does not have`);
       if (x.o.logo && n2.logo && x.o.logo !== n2.logo) lines.push(`the header's logo is on the ${n2.logo}, the old one on the ${x.o.logo}`);
       if (x.o.logoSize && n2.logoSize && (n2.logoSize > x.o.logoSize * 1.2 || n2.logoSize < x.o.logoSize / 1.2)) lines.push(`the header's logo is ${n2.logoSize}px, the old one ${x.o.logoSize}px`);
       if (x.o.height >= 40 && (n2.height > x.o.height * 1.35 || n2.height < x.o.height / 1.35)) lines.push(`the header is ${n2.height}px tall, the old one ${x.o.height}px`);
@@ -32139,9 +32204,23 @@ function sectionChanges(old, now) {
       if (x.o.cols && x.o.cols !== (n2.cols ?? 0)) lines.push(`the footer has ${n2.cols ?? 0} columns, the old one ${x.o.cols}`);
       if (x.o.height >= 80 && (n2.height > x.o.height * 1.6 || n2.height < x.o.height / 1.6)) lines.push(`the footer is ${n2.height}px tall, the old one ${x.o.height}px`);
     }
-    if (x.o.heading && x.o.height >= 120 && (n2.height > x.o.height * 2 || n2.height < x.o.height / 2)) lines.push(`${name(x.o)} is ${n2.height > x.o.height ? "more than twice as tall" : "less than half as tall"} (${n2.height}px, the old one ${x.o.height}px)`);
+    if (n2.cut && !x.o.cut && !x.o.part) lines.push(`${name(x.o)} cuts off its content: a box shows ${n2.cut.shows}px of the ${n2.cut.inside}px inside it, and the old one shows all of it`);
+    if ((x.o.heading || x.o.embed === false) && !x.o.part && x.o.height >= 120 && (n2.height > x.o.height * 2 || n2.height < x.o.height / 2)) lines.push(`${name(x.o)} is ${n2.height > x.o.height ? "more than twice as tall" : "less than half as tall"} (${n2.height}px, the old one ${x.o.height}px)`);
   });
   return lines;
+}
+var colorFar = (a, b) => {
+  const v = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) || 0);
+  const [x, y] = [v(a), v(b)];
+  return x.reduce((s, c, i) => s + Math.abs(c - y[i]), 0) > 60;
+};
+function sizeChanges(o, n2) {
+  const now = new Map(n2);
+  const off = o.map(([t, a]) => ({ t, a, b: now.get(t) })).filter((x) => x.b !== void 0 && Math.abs(x.a - x.b) >= 3 && Math.max(x.a, x.b) / Math.max(1, Math.min(x.a, x.b)) > 1.15);
+  if (!off.length) return [];
+  off.sort((x, y) => Math.max(y.a, y.b) / Math.min(y.a, y.b) - Math.max(x.a, x.b) / Math.min(x.a, x.b));
+  const named = off.slice(0, 6).map((x) => `"${shortKey(x.t.replace(/ #\d+$/, ""))}" ${x.b}px (old ${x.a}px)`);
+  return [`${off.length} ${off.length === 1 ? "text is" : "texts are"} another size than on the old site: ${named.join(", ")}${off.length > 6 ? ` and ${off.length - 6} more` : ""}. Set each text's size, at this width, as the old site has it`];
 }
 var TYPE_NAMES = { h1: "main heading", h2: "section headings", h3: "small headings", text: "body text", menu: "menu links" };
 var GENERIC_FONTS2 = /* @__PURE__ */ new Set(["", "serif", "sans-serif", "system-ui", "-apple-system", "blinkmacsystemfont", "inherit", "initial"]);
@@ -32193,7 +32272,9 @@ function partsLines(old) {
   for (const o of old) {
     for (const c of o.carousels.filter((x) => x.items >= 2)) lines.push(`${o.page}  ${o.width}  ${sliderName(c)}: ${[c.moves ? c.effect === "fade" ? "fades by itself" : "slides by itself" : "stays until moved", `${c.perView} at a time`, ...c.arrows ? ["arrows"] : [], ...c.dots ? ["dots"] : []].join(", ")}`);
     if (o.sections?.length) lines.push(`${o.page}  ${o.width}  ${o.sections.length} sections in this order: ${o.sections.map((x) => x.part ? x.part : `"${shortKey(x.label)}"`).join(", ")}`);
-    for (const h of (o.sections ?? []).filter((x) => x.part === "header" && x.rows)) lines.push(`${o.page}  ${o.width}  header: ${h.rows} ${h.rows === 1 ? "row" : "rows"} of links${h.lines?.length ? ` (${h.lines.map((l, k) => `row ${k + 1} ${rowWords(l)}`).join(", ")})` : ""}, ${h.height}px tall${h.logo ? `, logo ${h.logoSize ? `${h.logoSize}px ` : ""}on the ${h.logo}` : ""}`);
+    for (const h of (o.sections ?? []).filter((x) => x.part === "header" && x.rows)) lines.push(`${o.page}  ${o.width}  header: ${h.rows} ${h.rows === 1 ? "row" : "rows"} of links${h.lines?.length ? ` (${h.lines.map((l, k) => `row ${k + 1} ${rowWords(l)}`).join(", ")})` : ""}, ${h.height}px tall${h.logo ? `, logo ${h.logoSize ? `${h.logoSize}px ` : ""}on the ${h.logo}` : ""}${h.line ? `, a ${h.line.px}px ${h.line.color} line under it` : ""}`);
+    const large = [...o.sizes ?? []].filter(([t]) => !/ #\d+$/.test(t)).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    if (large.length) lines.push(`${o.page}  ${o.width}  largest texts: ${large.map(([t, s]) => `"${shortKey(t)}" ${s}px`).join(", ")}`);
     const ty = o.type ? Object.keys(TYPE_NAMES).filter((k) => o.type[k]).map((k) => `${TYPE_NAMES[k]} ${o.type[k].size}px ${o.type[k].family} ${o.type[k].weight}`) : [];
     if (ty.length) lines.push(`${o.page}  ${o.width}  type: ${ty.join(", ")}`);
     if (o.icons?.length) lines.push(`${o.page}  ${o.width}  ${o.icons.length} icons: ${o.icons.filter((k) => !k.startsWith("svg:")).slice(0, 8).join(", ") || "drawn in the page"}`);
@@ -32230,7 +32311,7 @@ async function engine(run) {
   const channel = channelFor(browser);
   return channel ? [`--channel=${channel}`] : [`--exec=${browser}`];
 }
-var waitFor = (pages) => Math.min(20 * 6e4, 12e4 + pages * 5e4);
+var waitFor = (pages) => Math.min(30 * 6e4, 12e4 + pages * 24e4);
 async function probePages(urls, workDir, run = runNpx, opts = {}) {
   if (!urls.length) return [];
   try {
@@ -33556,6 +33637,11 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
       const ids = new Set(partsFindings(auditParts, second).map((f) => f.id));
       partsLost = partsLost.filter((f) => ids.has(f.id));
     }
+  }
+  const unread = probed && auditParts ? [...new Set(auditParts.filter((o) => onlyHere(o.page) && !probed.some((r) => !r.error && r.parts && r.width === o.width && new URL(r.url).pathname === o.page)).map((o) => `${readableUrl(o.page)} at ${o.width} width`))] : [];
+  if (unread.length) {
+    out(`The browser did not finish reading ${unread.join(", ")}, so it was not compared with the old site. Run verify again.`);
+    process.exitCode = 1;
   }
   if (partsLost.length) {
     out("The preview does not keep these parts of the old site:");
