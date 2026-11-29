@@ -24733,6 +24733,8 @@ var BLOCKED_REASONS = [
   "look_unmeasured",
   "html_codes",
   "placeholder_content",
+  // migrate verify: a DeployAI sample's name shows on a page or the 404 page of a move (bali-studio 2026-11-29)
+  "sample_content",
   // migrate verify in a browser: a banner or pop up whose buttons do nothing, trackers before consent, a page wider than the phone (D-1269)
   "widget_dead",
   "tracker_before_consent",
@@ -27294,7 +27296,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.67";
+var CLI_VERSION = "0.1.0-beta.68";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -31684,6 +31686,9 @@ var PARTS = String.raw`() => {
   const norm = (t) => t.replace(/\d/g, '#').replace(/\s+/g, ' ').trim();
   const firstPic = (el) => { const i = el.querySelector('img'); if (i && stem(imgUrl(i))) return stem(imgUrl(i)); for (const e of [el, ...el.querySelectorAll('*')].slice(0, 60)) { const b = bgUrl(e); if (b) return stem(b); } return ''; };
   const keyOf = (el) => firstPic(el) || norm(el.textContent || '').slice(0, 30);
+  // A logo is the element or one of its three nearest parents named so, or the link home. Never further up: WordPress puts
+  // wp-custom-logo on the body, which made every picture a logo (bali-studio 2026-11-29).
+  const isLogo = (el) => { if (el.closest('a[href="/"]')) return true; for (let e = el, n = 0; e && n < 3; e = e.parentElement, n++) if (/logo|brand/i.test(String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className || ''))) return true; return false; };
   const LIB = '.swiper, .swiper-container, .slick-slider, .splide, .flickity-enabled, .glide, .owl-carousel, .keen-slider, .elementor-slides-wrapper, [aria-roledescription=carousel]';
   const ITEM = '.swiper-slide, .slick-slide, .splide__slide, .glide__slide, .owl-item, .keen-slider__slide, [aria-roledescription=slide], .flickity-slider > *';
   const CLONE = /swiper-slide-duplicate|slick-cloned|--clone|(^|\s)cloned(\s|$)/;
@@ -31700,7 +31705,8 @@ var PARTS = String.raw`() => {
     if (!/(auto|scroll)/.test(s.overflowX) || el.scrollWidth <= el.clientWidth + 20 || el.children.length < 3 || el.getBoundingClientRect().width < W * 0.5) continue;
     found.push({ el, kind: 'strip', items: [...el.children] });
   }
-  const near = (el, sel) => { for (let e = el, n = 0; e && n < 3; e = e.parentElement, n++) { if (n && (e.getBoundingClientRect().width > el.getBoundingClientRect().width * 1.3 || found.filter((f) => e.contains(f.el)).length > 1)) break; if ([...e.querySelectorAll(sel)].some(shown)) return true; } return false; };
+  const nearEl = (el, sel) => { for (let e = el, n = 0; e && n < 3; e = e.parentElement, n++) { if (n && (e.getBoundingClientRect().width > el.getBoundingClientRect().width * 1.3 || found.filter((f) => e.contains(f.el)).length > 1)) break; const x = [...e.querySelectorAll(sel)].find(shown); if (x) return x; } return null; };
+  const near = (el, sel) => Boolean(nearEl(el, sel));
   const ARROW = '[class*=prev], [class*=next], [class*=arrow], [aria-label*=prev i], [aria-label*=next i], [aria-label*=הקודם], [aria-label*=הבא]';
   const DOTS = '[class*=pagination], [class*=dots], [class*=bullet], [role=tablist]';
   const state = (c) => {
@@ -31714,7 +31720,10 @@ var PARTS = String.raw`() => {
   for (const c of found) {
     const keys = [];
     for (const it of c.items) { it.__dpKey = keyOf(it); if (it.__dpKey && !keys.includes(it.__dpKey)) keys.push(it.__dpKey); }
-    carousels.push({ kind: c.kind, items: keys.length, keys: keys.slice(0, 12), perView: view(c), arrows: near(c.el, ARROW), dots: near(c.el, DOTS) });
+    // How far below the slides the dots sit (bali-studio 2026-11-29: the copy's dots sat far lower).
+    const dot = nearEl(c.el, DOTS); const bottoms = c.items.map((x) => x.getBoundingClientRect()).filter((x) => x.height > 2 && x.width > 2).map((x) => x.bottom);
+    const dotsGap = dot && bottoms.length ? Math.round(dot.getBoundingClientRect().top + dot.getBoundingClientRect().height / 2 - Math.max(...bottoms)) : undefined;
+    carousels.push({ kind: c.kind, items: keys.length, keys: keys.slice(0, 12), perView: view(c), arrows: near(c.el, ARROW), dots: Boolean(dot), ...(dotsGap !== undefined ? { dotsGap } : {}) });
   }
   window.__dpParts = found; window.__dpState = state; window.__dpView = view;
   // The page's sections in order: wrappers that only hold sections are opened, so a builder's nesting and a plain
@@ -31757,7 +31766,7 @@ var PARTS = String.raw`() => {
         layout.rows = rows.length;
         // Each row: how many links, and how much of the header's width they span (a menu across the page or packed in the middle).
         layout.lines = rows.slice(0, 4).map((w) => ({ links: w.items.length, span: Math.round(100 * (Math.max(...w.items.map((x) => x.right)) - Math.min(...w.items.map((x) => x.left))) / Math.max(1, r.width)) }));
-        const logo = [...b.querySelectorAll('img, svg')].find((i) => shown(i) && i.closest('a[href="/"], [class*=logo], [class*=brand]'));
+        const logo = [...b.querySelectorAll('img, svg')].find((i) => shown(i) && isLogo(i));
         if (logo) { const c = logo.getBoundingClientRect(); const x = (c.left + c.width / 2 - r.left) / Math.max(1, r.width); layout.logo = x < 0.35 ? 'left' : x > 0.65 ? 'right' : 'center'; layout.logoSize = Math.round(Math.max(c.width, c.height)); }
       } else {
         const lefts = [...b.querySelectorAll('ul, ol, h2, h3, h4, h5, h6')].filter(shown).map((e) => e.getBoundingClientRect()).filter((x) => x.width < r.width * 0.6).map((x) => Math.round(x.left / 40));
@@ -31774,7 +31783,46 @@ var PARTS = String.raw`() => {
     const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ');
     if (own.trim()) words.push(norm(own));
   }
-  return { carousels, sections, states: found.map(state), media: [...media].slice(0, 400), text: words.join(' ').slice(0, 200000) };
+  // The type, the icons and the reviews (bali-studio 2026-11-29: other text sizes, redrawn icons, the reviews left out).
+  // Type: the middle size, the first font and the weight of each kind of text.
+  const TYPE = { h1: 'h1', h2: 'h2', h3: 'h3', text: 'p', menu: 'header a, nav a' };
+  const type = {};
+  for (const [k, sel] of Object.entries(TYPE)) {
+    const els = [...document.querySelectorAll(sel)].filter((e) => !e.closest('script,style,noscript,svg,[role=dialog]') && (e.textContent || '').trim().length >= 2 && shown(e)).slice(0, 12);
+    if (!els.length) continue;
+    const sizes = els.map((e) => parseFloat(getComputedStyle(e).fontSize)).sort((a, b) => a - b);
+    const st = getComputedStyle(els[0]);
+    type[k] = { size: Math.round(sizes[Math.floor(sizes.length / 2)]), family: (st.fontFamily.split(',')[0] || '').replace(/["']/g, '').trim().toLowerCase(), weight: parseInt(st.fontWeight, 10) || 400 };
+  }
+  // Icons: small pictures that are not the logo, each keyed by its file, its drawing or its icon font class.
+  // An icon font's icon redrawn as svg keeps its name in data-icon (data-icon="fa-search"), so it counts as the same icon.
+  const iconKey = (el) => {
+    const tag = el.tagName.toLowerCase();
+    const named = el.getAttribute('data-icon') || (String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className || '').match(/\b(?:fa|eicon|icon|ti|bi|mdi|dashicons)-[a-z0-9-]+/) || [])[0];
+    if (named) return named;
+    if (tag === 'img') return stem(imgUrl(el));
+    if (tag === 'svg') { const u = el.querySelector('use'); if (u) { const h = u.getAttribute('href') || u.getAttribute('xlink:href') || ''; return h.includes('#') ? 'svg#' + h.split('#')[1] : ''; } const d = el.querySelector('path'); return d ? 'svg:' + (d.getAttribute('d') || '').replace(/[\s,]+/g, '').slice(0, 24) : ''; }
+    return '';
+  };
+  const icons = [];
+  for (const el of document.querySelectorAll('img, svg, i, span[class*=icon]')) {
+    // Reviewers' pictures belong to the reviews, measured on their own.
+    if (el.closest('[role=dialog], [class*=review i], [class*=testimonial i], [class*=ti-widget]') || isLogo(el) || (el.tagName.toLowerCase() !== 'svg' && el.closest('svg'))) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 10 || r.height < 10 || r.width > 64 || r.height > 64 || !shown(el)) continue;
+    const k = iconKey(el);
+    if (k && k.length > 4 && !icons.includes(k)) icons.push(k);
+    if (icons.length >= 60) break;
+  }
+  // Reviews: a reviews widget or a part named reviews or testimonials, with its service and height.
+  const REV_HOST = /trustindex|elfsight|featurable|reviews\.io|yotpo|judge\.me|stamped\.io|okendo|trustpilot|grwapi|widget\.reviews/i;
+  const vendorSrc = [...document.querySelectorAll('script[src], iframe[src]')].map((x) => x.getAttribute('src') || '').find((u) => REV_HOST.test(u));
+  const revBoxes = [...document.querySelectorAll('[class*=review i], [id*=review i], [class*=testimonial i], [id*=testimonial i], [class*=trustindex i], [class*=elfsight i], [class*=ti-widget]')].filter((x) => !x.closest('[role=dialog]') && shown(x));
+  const revTop = revBoxes.filter((x) => !revBoxes.some((y) => y !== x && y.contains(x)));
+  const revHeight = Math.round(Math.max(0, ...revTop.map((x) => x.getBoundingClientRect().height)));
+  let vendor = ''; try { vendor = vendorSrc ? new URL(vendorSrc, location.href).hostname.replace(/^www\./, '') : ''; } catch (e) {}
+  const reviews = vendor || revHeight >= 80 ? { vendor, height: revHeight } : null;
+  return { carousels, sections, states: found.map(state), media: [...media].slice(0, 400), text: words.join(' ').slice(0, 200000), type, icons, ...(reviews ? { reviews } : {}) };
 }`;
 var MARK = String.raw`() => { let i = 0; const out = []; for (const el of document.querySelectorAll('body *')) { if (el.__dpi === undefined) el.__dpi = i; i++; if (el.closest('script,style,noscript')) continue; const r = el.getBoundingClientRect(); if (r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== 'hidden') out.push(el.__dpi); } return out; }`;
 var ONLY = String.raw`(only) => {
@@ -31913,7 +31961,7 @@ function oldParts(rows2, pathOf2 = (u) => new URL(u).pathname) {
     const desktop = rows2.find((x) => x.url === r.url && x.width === "desktop");
     const only = desktop?.widthOnly?.[r.width];
     const popups = (r.overlays ?? []).filter((o) => o.kind === "popup" && o.shape).map((o) => o.shape);
-    out2.push({ page: pathOf2(r.url), width: r.width, carousels: r.parts.carousels, ...r.parts.sections?.length ? { sections: r.parts.sections } : {}, ...only?.length ? { widthOnly: only } : {}, ...popups.length ? { popups } : {} });
+    out2.push({ page: pathOf2(r.url), width: r.width, carousels: r.parts.carousels, ...r.parts.sections?.length ? { sections: r.parts.sections } : {}, ...only?.length ? { widthOnly: only } : {}, ...popups.length ? { popups } : {}, ...r.parts.type && Object.keys(r.parts.type).length ? { type: r.parts.type } : {}, ...r.parts.icons?.length ? { icons: r.parts.icons } : {}, ...r.parts.reviews ? { reviews: r.parts.reviews } : {} });
   }
   return out2;
 }
@@ -31929,6 +31977,8 @@ function carouselChanges(o, n2) {
   if (o.perView > 0 && n2.perView > 0 && o.perView !== n2.perView) d.push(`shows ${n2.perView} at a time, the old one ${o.perView}`);
   if (o.arrows && !n2.arrows) d.push("has no arrows");
   if (o.dots && !n2.dots) d.push("has no dots");
+  if (!o.dots && n2.dots) d.push("shows dots, the old one none");
+  if (o.dotsGap !== void 0 && n2.dotsGap !== void 0 && Math.abs(o.dotsGap - n2.dotsGap) > 16) d.push(`has its dots ${n2.dotsGap}px below the slides, the old one ${o.dotsGap}px`);
   if (n2.items < o.items) d.push(`has ${n2.items} items, the old one ${o.items}`);
   return d;
 }
@@ -31956,6 +32006,9 @@ function partsFindings(old, preview, pathOf2 = (u) => new URL(u).pathname) {
       if (!used.has(j) && x.items >= 2 && x.kind === "carousel") found.push({ id: `slider-added:${o.page}:${o.width}:${j + 1}`, page: o.page, width: o.width, what: `the preview adds ${sliderName(x)}, which the old page does not show at this width` });
     });
     if (o.sections?.length && n2.sections?.length) for (const line of sectionChanges(o.sections, n2.sections)) found.push({ id: `sections:${o.page}:${o.width}:${found.length}`, page: o.page, width: o.width, what: line });
+    if (o.type && n2.type) for (const line of typeChanges(o.type, n2.type)) found.push({ id: `type:${o.page}:${o.width}:${found.length}`, page: o.page, width: o.width, what: line });
+    if (o.icons?.length && n2.icons) for (const line of iconChanges(o.icons, n2.icons)) found.push({ id: `icons:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
+    for (const line of reviewChanges(o.reviews, n2.reviews)) found.push({ id: `reviews:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
     const media = new Set(n2.media);
     const missing = (o.widthOnly ?? []).filter((p) => {
       if (p.pics.length) return !p.pics.some((x) => media.has(x));
@@ -32022,6 +32075,38 @@ function sectionChanges(old, now) {
   });
   return lines;
 }
+var TYPE_NAMES = { h1: "main heading", h2: "section headings", h3: "small headings", text: "body text", menu: "menu links" };
+var GENERIC_FONTS2 = /* @__PURE__ */ new Set(["", "serif", "sans-serif", "system-ui", "-apple-system", "blinkmacsystemfont", "inherit", "initial"]);
+function typeChanges(o, n2) {
+  const d = [];
+  for (const k of Object.keys(TYPE_NAMES)) {
+    const a = o[k], b = n2[k];
+    if (!a || !b) continue;
+    const name = TYPE_NAMES[k];
+    const one = k === "h1" || k === "text";
+    if (b.size > a.size * 1.1 || b.size < a.size / 1.1) d.push(`the ${name} ${one ? "is" : "are"} ${b.size}px, the old ${one ? "one" : "ones"} ${a.size}px`);
+    if (!GENERIC_FONTS2.has(a.family) && !GENERIC_FONTS2.has(b.family) && a.family !== b.family) d.push(`the ${name} ${one ? "uses" : "use"} the font ${b.family}, the old site ${a.family}`);
+    if (Math.abs(a.weight - b.weight) >= 100) d.push(`the ${name} ${one ? "has" : "have"} weight ${b.weight}, the old site ${a.weight}`);
+  }
+  return d;
+}
+function iconChanges(o, n2) {
+  if (o.length < 3) return [];
+  const have = new Set(n2);
+  const lost = o.filter((k) => !have.has(k));
+  if (lost.length < Math.max(2, Math.ceil(o.length * 0.4))) return [];
+  const named = lost.filter((k) => !k.startsWith("svg:"));
+  const like = named.length ? `, like ${named.slice(0, 4).join(", ")}` : ", drawn in the page (inline svg)";
+  return [`${lost.length} of the old page's ${o.length} icons are not on the preview${like}. Use the old site's own icon files or drawings, not look alikes. An icon font's icon (fa-search) is drawn from the same set's own svg and marked data-icon="fa-search"`];
+}
+function reviewChanges(o, n2) {
+  if (!o) return [];
+  const name = `the reviews${o.vendor ? ` (${o.vendor})` : ""}`;
+  if (!n2) return [`${name} are not on the preview`];
+  if (o.vendor && n2.vendor !== o.vendor) return [`${name} come from ${o.vendor} on the old site, and the preview ${n2.vendor ? `from ${n2.vendor}` : "has its own copy"}. Embed the same widget`];
+  if (o.height >= 80 && n2.height < o.height / 2) return [`${name} are ${n2.height}px tall on the preview, the old ones ${o.height}px`];
+  return [];
+}
 function popupChanges(o, n2) {
   const name = `the pop up${o.title ? ` "${shortKey(o.title)}"` : ""}`;
   if (!n2) return [`${name} does not open on the preview the way it opens on the old site`];
@@ -32040,6 +32125,10 @@ function partsLines(old) {
     for (const c of o.carousels.filter((x) => x.items >= 2)) lines.push(`${o.page}  ${o.width}  ${sliderName(c)}: ${[c.moves ? c.effect === "fade" ? "fades by itself" : "slides by itself" : "stays until moved", `${c.perView} at a time`, ...c.arrows ? ["arrows"] : [], ...c.dots ? ["dots"] : []].join(", ")}`);
     if (o.sections?.length) lines.push(`${o.page}  ${o.width}  ${o.sections.length} sections in this order: ${o.sections.map((x) => x.part ? x.part : `"${shortKey(x.label)}"`).join(", ")}`);
     for (const h of (o.sections ?? []).filter((x) => x.part === "header" && x.rows)) lines.push(`${o.page}  ${o.width}  header: ${h.rows} ${h.rows === 1 ? "row" : "rows"} of links${h.lines?.length ? ` (${h.lines.map((l) => `${l.links} links across ${l.span}%`).join(", ")})` : ""}, ${h.height}px tall${h.logo ? `, logo ${h.logoSize ? `${h.logoSize}px ` : ""}on the ${h.logo}` : ""}`);
+    const ty = o.type ? Object.keys(TYPE_NAMES).filter((k) => o.type[k]).map((k) => `${TYPE_NAMES[k]} ${o.type[k].size}px ${o.type[k].family} ${o.type[k].weight}`) : [];
+    if (ty.length) lines.push(`${o.page}  ${o.width}  type: ${ty.join(", ")}`);
+    if (o.icons?.length) lines.push(`${o.page}  ${o.width}  ${o.icons.length} icons: ${o.icons.filter((k) => !k.startsWith("svg:")).slice(0, 8).join(", ") || "drawn in the page"}`);
+    if (o.reviews) lines.push(`${o.page}  ${o.width}  reviews${o.reviews.vendor ? ` from ${o.reviews.vendor}` : ""}, ${o.reviews.height}px tall`);
     for (const f of (o.sections ?? []).filter((x) => x.part === "footer" && x.cols)) lines.push(`${o.page}  ${o.width}  footer: ${f.cols} columns, ${f.height}px tall`);
     for (const p of o.popups ?? []) lines.push(`${o.page}  ${o.width}  pop up${p.title ? ` "${shortKey(p.title)}"` : ""}: ${p.fields} fields, ${p.width}x${p.height}px${p.picture ? ", a picture" : ""}${p.actions.length ? `, buttons ${p.actions.map((a) => `"${shortKey(a)}"`).join(", ")}` : ""}`);
     if (o.widthOnly?.length) lines.push(`${o.page}  ${o.width} only: ${o.widthOnly.slice(0, 5).map((p) => p.pics.length ? `picture ${p.pics[0]}` : `"${shortKey(p.texts[0] ?? "")}"`).join(", ")}${o.widthOnly.length > 5 ? ` and ${o.widthOnly.length - 5} more` : ""}`);
@@ -32099,6 +32188,15 @@ async function probePages(urls, workDir, run = runNpx, opts = {}) {
 }
 
 // src/page-flaws.ts
+var SAMPLE_NAMES = [
+  { re: /לוי ושות/, what: "the business sample's name (Levi & Co.)" },
+  { re: /Levi (?:&amp;|&) Co/, what: "the business sample's name (Levi & Co.)" },
+  { re: /דבש העמק|Emek Honey/, what: "the shop sample's name (Emek Honey)" },
+  { re: /שביל צדדי|Side Trail/, what: "the blog sample's name (Side Trail)" },
+  { re: /סטודיו אלה|Studio Ella/, what: "the app sample's name (Studio Ella)" },
+  { re: /Machmetzet/, what: "the forms sample's name (Machmetzet)" },
+  { re: /קרמיקה עם מיכל|Ceramics with Michal/, what: "the landing sample's name (Ceramics with Michal)" }
+];
 var SHOWN_CODE = /&amp;(?:quot|apos|amp|lt|gt|nbsp|#\d{2,6}|#x[0-9a-f]{2,5});/gi;
 var PLACEHOLDERS = [
   { re: /XHOmBV4js_E/, what: "Elementor's sample video (Choose your video)" },
@@ -32106,13 +32204,14 @@ var PLACEHOLDERS = [
   { re: /\blorem ipsum\b/i, what: "Lorem ipsum text" }
 ];
 var withoutCode2 = (html) => html.replace(/<script\b[\s\S]*?<\/script>/gi, " ").replace(/<style\b[\s\S]*?<\/style>/gi, " ");
-function pageFlaws(html) {
+function pageFlaws(html, oldText = "") {
   if (!html) return [];
   const flaws = [];
   const visible = withoutCode2(html);
   const codes = [...new Set((visible.match(SHOWN_CODE) ?? []).map((c) => c.replace(/^&amp;/i, "&")))];
   if (codes.length) flaws.push({ kind: "html_code", what: codes.slice(0, 4).join(" ") });
   for (const p of PLACEHOLDERS) if (p.re.test(p.what.startsWith("Lorem") ? visible : html)) flaws.push({ kind: "placeholder", what: p.what });
+  for (const n2 of SAMPLE_NAMES) if (n2.re.test(visible) && !n2.re.test(oldText) && !flaws.some((f) => f.what === n2.what)) flaws.push({ kind: "sample", what: n2.what });
   return flaws;
 }
 
@@ -33203,6 +33302,7 @@ function previewPage(preview, path) {
 }
 var FEATURE_WORDS = { cart: "the store page", checkout: "the checkout", booking: "the booking page", login: "the sign in page", protected: "the members only page", forms: "the form page", payments: "payments" };
 var FEATURE_PAGES = 5;
+var SAMPLE_PAGES = ["/about", "/contact", "/faq", "/services", "/accessibility", "/privacy", "/inbox", "/cart", "/shop", "/products", "/blog", "/en"];
 var LINK_CAP = 150;
 async function checkFeatures(inv, fetchPage) {
   const checks = [];
@@ -33257,6 +33357,7 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
     const checkedBefore = checked;
     const findingsBefore = findings.length;
     const linksFrom = /* @__PURE__ */ new Map();
+    const oldText = (inv?.pages ?? []).map((p) => `${p.title ?? ""} ${p.description ?? ""} ${p.h1 ?? ""}`).join(" ");
     for (const old of inv?.pages ?? []) {
       if (old.status >= 300 || !onlyHere(old.path)) continue;
       const res = await page3(old.path);
@@ -33269,7 +33370,7 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
         const seo = body ? readPageSeo(body) : null;
         for (const c of builderCredits(body)) if (!credits.has(c)) credits.set(c, old.path);
         for (const v of vendorFiles(body)) if (!vendors.has(v)) vendors.set(v, old.path);
-        for (const f2 of pageFlaws(body)) if (!flaws.has(f2.what)) flaws.set(f2.what, { kind: f2.kind, page: old.path });
+        for (const f2 of pageFlaws(body, oldText)) if (!flaws.has(f2.what)) flaws.set(f2.what, { kind: f2.kind, page: old.path });
         for (const l of body ? pageLinks(body, res.url) : []) if (!linksFrom.has(l)) linksFrom.set(l, old.path);
         if (body && oldSite) {
           addPageTags(nextSite, scanPageTags(body, res.url), old.path);
@@ -33283,6 +33384,13 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
       }
       const f = comparePage(old, next, redirects.get(old.path.split("?")[0]));
       if (f) findings.push(f);
+      await sleep3(PAUSE_MS / 3);
+    }
+    const oldPaths = new Set((inv?.pages ?? []).map((p) => samePath(p.path)));
+    for (const path of ["/deployai-verify-missing-page", ...SAMPLE_PAGES.filter((x) => !oldPaths.has(samePath(x)))]) {
+      const res = await page3(path);
+      const body = res ? await res.text().catch(() => "") : "";
+      for (const f of pageFlaws(body, oldText)) if (f.kind === "sample" && !flaws.has(f.what)) flaws.set(f.what, { kind: f.kind, page: path.startsWith("/deployai-verify") ? "/ (the not found page)" : path });
       await sleep3(PAUSE_MS / 3);
     }
     const known = new Set((inv?.pages ?? []).map((p) => samePath(p.path)));
@@ -33357,7 +33465,8 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
     for (const [what, f] of flaws) out(`  ${readableUrl(f.page)}  ${f.kind === "html_code" ? `codes shown as text: ${what}` : what}`);
     if ([...flaws.values()].some((f) => f.kind === "html_code")) out("Names or texts were escaped twice (often WordPress titles from its API, like \u05E1&quot;\u05DE). Decode them once where the data is made, deploy again and run verify again.");
     if ([...flaws.values()].some((f) => f.kind === "placeholder")) out("A builder's sample piece is hidden in the old page's code and never showed there. Leave it out, deploy again and run verify again.");
-    blockedBy(...[...flaws.values()].some((f) => f.kind === "html_code") ? ["html_codes"] : [], ...[...flaws.values()].some((f) => f.kind === "placeholder") ? ["placeholder_content"] : []);
+    if ([...flaws.values()].some((f) => f.kind === "sample")) out("The DeployAI sample this folder started from still shows. Delete the sample's pages, texts and header the old site does not have; a page not built yet answers 404, and the 404 page uses the old site's header and footer. Deploy again and run verify again.");
+    blockedBy(...[...flaws.values()].some((f) => f.kind === "html_code") ? ["html_codes"] : [], ...[...flaws.values()].some((f) => f.kind === "placeholder") ? ["placeholder_content"] : [], ...[...flaws.values()].some((f) => f.kind === "sample") ? ["sample_content"] : []);
     process.exitCode = 1;
   }
   const probeWork = join24(root, MIGRATION_DIR, ".probe-work");
