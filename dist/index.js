@@ -24319,6 +24319,8 @@ var moveReportSchema = external_exports.object({
   /** Set by `migrate verify`. */
   verify: external_exports.object({
     checkedAt: text(40),
+    /** Set when verify checked one page only (`--page`, the home round, D-1278). */
+    page: external_exports.string().max(300).optional(),
     pagesChecked: external_exports.number().int().min(0),
     pageProblems: external_exports.number().int().min(0),
     /** Which pages failed the page check (D-928), so a page reads lost only from its own check. Older reports have only the count. */
@@ -27292,7 +27294,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.66";
+var CLI_VERSION = "0.1.0-beta.67";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -31536,7 +31538,13 @@ async function compareLooks(root, previewRaw, opts = {}, shoot = shotCommand) {
     throw new CliError(`Not an address: ${previewRaw}. Use the preview address deploy printed.`, 1, "usage");
   }
   const beforeDir = join21(root, BEFORE_DIR);
-  const before = readShotIndex(beforeDir);
+  const before = readShotIndex(beforeDir).filter((e3) => {
+    try {
+      return !opts.only || opts.only(new URL(e3.url).pathname);
+    } catch {
+      return false;
+    }
+  });
   if (!before.length) return null;
   const afterDir = join21(root, AFTER_DIR);
   mkdirSync11(afterDir, { recursive: true });
@@ -33215,6 +33223,8 @@ async function checkFeatures(inv, fetchPage) {
   return checks;
 }
 async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RETRY_MS, look = {}) {
+  const only = look.page ? samePath(look.page.startsWith("/") ? look.page : `/${look.page}`) : null;
+  const onlyHere = (path) => !only || samePath(path.split("?")[0]) === only;
   let preview;
   try {
     preview = new URL(/^https?:\/\//.test(previewRaw) ? previewRaw : `https://${previewRaw}`);
@@ -33248,7 +33258,7 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
     const findingsBefore = findings.length;
     const linksFrom = /* @__PURE__ */ new Map();
     for (const old of inv?.pages ?? []) {
-      if (old.status >= 300) continue;
+      if (old.status >= 300 || !onlyHere(old.path)) continue;
       const res = await page3(old.path);
       checked++;
       let next = null;
@@ -33278,7 +33288,7 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
     const known = new Set((inv?.pages ?? []).map((p) => samePath(p.path)));
     let tried = 0;
     for (const [path, from] of linksFrom) {
-      if (known.has(samePath(path)) || tried >= LINK_CAP) continue;
+      if (only || known.has(samePath(path)) || tried >= LINK_CAP) continue;
       known.add(samePath(path));
       tried++;
       const here = await page3(path);
@@ -33293,8 +33303,9 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
     }
     const planFile = join24(root, MIGRATION_DIR, "plan.md");
     const planRows = existsSync21(planFile) ? parsePlanFeatures(readFileSync23(planFile, "utf8")) : [];
-    for (const r of replacedPages(planRows, inv?.pages ?? [])) findings.push({ path: r.path, problem: "replaced", detail: r.row });
-    if (oldSite) {
+    for (const r of replacedPages(planRows, inv?.pages ?? [])) if (onlyHere(r.path)) findings.push({ path: r.path, problem: "replaced", detail: r.row });
+    if (only) perHost.push({ host, checked: checked - checkedBefore, problems: findings.length - findingsBefore, pages: findings.slice(findingsBefore), seen: [], found: [], removed: state.removed ?? [], features: [] });
+    else if (oldSite) {
       const home = await page3("/");
       const csp = home?.headers.get("content-security-policy") ?? null;
       const homeHtml = home?.ok ? await home.clone().text().catch(() => "") : "";
@@ -33351,7 +33362,7 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
   }
   const probeWork = join24(root, MIGRATION_DIR, ".probe-work");
   const isMove = Boolean(readChoices(root)) && !scannedApp(root);
-  const probed = isMove ? await probePages(movePages(root).map((u) => {
+  const probed = isMove ? await probePages(movePages(root).filter((u) => onlyHere(new URL(u).pathname)).map((u) => {
     const o = new URL(u);
     return previewPage(preview, o.pathname + o.search);
   }), probeWork).finally(() => rmSync6(probeWork, { recursive: true, force: true })) : [];
@@ -33420,11 +33431,11 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
   const clean3 = !findings.length && !tagFindings.length && !credits.size && !vendors.size && !flaws.size && !visitor.length && !leftOnOld.length && !brokenFeatures.length && !lookChanges.length;
   for (const h of perHost) {
     const dir = hostDir(root, h.host);
-    const verify = { checkedAt: (/* @__PURE__ */ new Date()).toISOString(), pagesChecked: h.checked, pageProblems: h.problems, pageFindings: h.pages.map((f) => ({ path: f.path.slice(0, 300), problem: f.problem })).slice(0, 150), findings: h.found.map((f) => ({ problem: f.problem, what: f.what.slice(0, 240), ...f.detail ? { detail: f.detail.slice(0, 300) } : {}, ...f.page ? { page: f.page.slice(0, 300) } : {} })).slice(0, 300), seen: h.seen.slice(0, 300), removed: h.removed, vendors: [...vendors.keys()].map((v) => v.slice(0, 80)).slice(0, 40), ...h.features.length ? { featureChecks: h.features.slice(0, 60).map((c) => ({ ...c, page: c.page.slice(0, 300) })) } : {} };
+    const verify = { checkedAt: (/* @__PURE__ */ new Date()).toISOString(), ...only ? { page: only } : {}, pagesChecked: h.checked, pageProblems: h.problems, pageFindings: h.pages.map((f) => ({ path: f.path.slice(0, 300), problem: f.problem })).slice(0, 150), findings: h.found.map((f) => ({ problem: f.problem, what: f.what.slice(0, 240), ...f.detail ? { detail: f.detail.slice(0, 300) } : {}, ...f.page ? { page: f.page.slice(0, 300) } : {} })).slice(0, 300), seen: h.seen.slice(0, 300), removed: h.removed, vendors: [...vendors.keys()].map((v) => v.slice(0, 80)).slice(0, 40), ...h.features.length ? { featureChecks: h.features.slice(0, 60).map((c) => ({ ...c, page: c.page.slice(0, 300) })) } : {} };
     writeJson(join24(dir, "verify-report.json"), { report: verify });
     await sendReport(root, ctx, h.host, clean3 ? "verify" : null, verify);
   }
-  const measured = await compareLooks(root, previewRaw, { maxDiff: look.maxDiff });
+  const measured = await compareLooks(root, previewRaw, { maxDiff: look.maxDiff, ...only ? { only: onlyHere } : {} });
   if (!measured && readChoices(root) && !scannedApp(root)) {
     out("Nothing measured the preview against the old site: there are no pictures of it. Shoot them, then run verify again:");
     for (const u of movePages(root)) out(`  npx deployai@latest shot ${u} --out .deployai/migration/before --again`);
@@ -33433,6 +33444,7 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
   }
   if (!findings.length) {
     out(`All ${checked} old addresses open on the preview with their title and description.`);
+    if (only) out(`Only ${only} was checked. The other pages, their links, tags and features are checked when the whole site is built.`);
     return;
   }
   out(`${findings.length} of ${checked} old addresses need a fix (also in ${relative4(root, report2).split(sep4).join("/")}):`);
@@ -35866,7 +35878,7 @@ ${AGENT_FEEDBACK_RULES.join("\n\n")}
   migrate.command("posts").description("put the old site's posts into the dashboard's Blog, each at its old address").action((_opts, cmd) => migratePostsCommand(root(cmd)));
   migrate.command("legal").description("start the dashboard's Documents and Accessibility pages from what the scan found").action((_opts, cmd) => migrateLegalCommand(root(cmd)));
   migrate.command("redirects").description("write public/_redirects for the old addresses that cannot stay (feeds, attachment pages)").action((_opts, cmd) => migrateRedirectsCommand(root(cmd)));
-  migrate.command("verify").description("open every old address on the preview: lists pages that moved, are missing or lost their title or description, and measures each page shot into .deployai/migration/before").argument("<preview>", "the preview address deploy printed").option("--max-diff <percent>", `the most a page may change before it fails (default ${DEFAULT_MAX_DIFF})`).action(async (preview, opts, cmd) => migrateVerifyCommand(root(cmd), preview, ctx(cmd), void 0, { maxDiff: parseMaxDiff(opts.maxDiff) }));
+  migrate.command("verify").description("open every old address on the preview: lists pages that moved, are missing or lost their title or description, and measures each page shot into .deployai/migration/before").argument("<preview>", "the preview address deploy printed").option("--max-diff <percent>", `the most a page may change before it fails (default ${DEFAULT_MAX_DIFF})`).option("--page <path>", "check this one page only, like / for the home round of a move").action(async (preview, opts, cmd) => migrateVerifyCommand(root(cmd), preview, ctx(cmd), void 0, { maxDiff: parseMaxDiff(opts.maxDiff), ...opts.page ? { page: opts.page } : {} }));
   migrate.command("compare").description("shoot each page of .deployai/migration/before on the preview and measure it: the share changed, leaving out what moves by itself, and a diff picture").argument("<preview>", "the preview address deploy printed").option("--max-diff <percent>", `the most a page may change before it fails (default ${DEFAULT_MAX_DIFF})`).option("--json", "print the result as JSON").action(async (preview, opts, cmd) => migrateCompareCommand(root(cmd), preview, opts));
   migrate.command("audit").description("measure the old pages in a browser for what a visitor suffers (too wide on a phone, small or faint text, a banner that does not close, trackers before consent): the only reasons a moved page may change").action(async (_opts, cmd) => {
     await migrateAuditCommand(root(cmd));
