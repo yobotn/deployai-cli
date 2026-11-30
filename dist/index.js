@@ -21780,7 +21780,7 @@ var ARCH_NODES = [
   { id: "mcp", kind: "external", zone: "services", label: "MCP for AI tools (/api/mcp)", summary: "ChatGPT \u05D5\u05BEClaude \u05DE\u05EA\u05D7\u05D1\u05E8\u05D9\u05DD \u05D1\u05DC\u05D9 \u05D8\u05E8\u05DE\u05D9\u05E0\u05DC: OAuth \u05E2\u05DD \u05D0\u05D9\u05E9\u05D5\u05E8 \u05D1\u05D3\u05E4\u05D3\u05E4\u05DF, \u05D5\u05D0\u05D6 \u05DB\u05DC\u05D9\u05DD \u05DC\u05E8\u05E9\u05D9\u05DE\u05EA \u05D4\u05D0\u05EA\u05E8\u05D9\u05DD, \u05D1\u05D3\u05D9\u05E7\u05D4, \u05D4\u05E2\u05DC\u05D0\u05EA \u05D2\u05E8\u05E1\u05D4 \u05DC\u05EA\u05E6\u05D5\u05D2\u05D4 \u05DE\u05E7\u05D3\u05D9\u05DE\u05D4, \u05D4\u05E8\u05E6\u05EA \u05EA\u05D5\u05E1\u05E4\u05D9\u05DD \u05E9\u05D4\u05D0\u05EA\u05E8 \u05E7\u05E0\u05D4 (\u05D4\u05E7\u05E0\u05D9\u05D9\u05D4 \u05E8\u05E7 \u05D1\u05D0\u05EA\u05E8), \u05D5\u05D4\u05E2\u05DC\u05D0\u05D4 \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8 \u05E8\u05E7 \u05E2\u05DD \u05D4\u05E8\u05E9\u05D0\u05D4 \u05D5\u05D0\u05D9\u05E9\u05D5\u05E8. \u05E2\u05DD \u05D4\u05E8\u05E9\u05D0\u05D5\u05EA \u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA, \u05DB\u05DC\u05D9 \u05DC\u05DB\u05DC \u05E4\u05E2\u05D5\u05DC\u05D4 \u05E9\u05DC \u05D4\u05BEAPI \u05DC\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA.", summaryEn: "ChatGPT and Claude connect without a terminal: OAuth with a browser consent, then tools to list sites, check, upload a version to a preview, run add-ons the site owns (buying stays on the site), and go live only with the permission and a yes. With the app permissions, a tool for each Apps API operation.", code: ["apps/web/src/app/api/mcp/route.ts", "apps/web/src/server/mcp-tools.ts", "apps/web/src/server/mcp-apps.ts", "apps/web/src/server/auth.ts"], decisions: ["D-302", "D-1160"] },
   { id: "apps-api", kind: "external", zone: "services", label: "Apps API (/api/v1/apps)", summary: "\u05E1\u05E7\u05E8\u05D9\u05E4\u05D8\u05D9\u05DD \u05D5\u05E1\u05D5\u05DB\u05E0\u05D9 AI \u05DE\u05E0\u05D4\u05DC\u05D9\u05DD \u05D0\u05EA \u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA \u05E9\u05DC \u05D1\u05E2\u05DC \u05D4\u05D0\u05EA\u05E8 \u05E2\u05DD \u05DE\u05E4\u05EA\u05D7 API \u05E9\u05DC \u05D4\u05D7\u05E9\u05D1\u05D5\u05DF (dak_): \u05E8\u05E7 \u05D4\u05E4\u05E2\u05D5\u05DC\u05D5\u05EA \u05E9\u05DB\u05DC \u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D4 \u05DE\u05EA\u05D9\u05E8\u05D4, \u05DC\u05E4\u05D9 \u05D4\u05D4\u05E8\u05E9\u05D0\u05D4 \u05D5\u05DC\u05E4\u05D9 \u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA \u05E9\u05E0\u05D1\u05D7\u05E8\u05D5, 60 \u05D1\u05E7\u05E9\u05D5\u05EA \u05D1\u05D3\u05E7\u05D4 \u05DC\u05DE\u05E4\u05EA\u05D7. \u05D4\u05DE\u05E4\u05EA\u05D7 \u05DE\u05D5\u05E6\u05D2 \u05E4\u05E2\u05DD \u05D0\u05D7\u05EA \u05D5\u05E0\u05E9\u05DE\u05E8 \u05E8\u05E7 \u05DB\u05D8\u05D1\u05D9\u05E2\u05D4.", summaryEn: "Scripts and AI agents manage the apps of an owner with an account API key (dak_): only the operations each app lists, by the scope and apps of the key, 60 requests a minute per key. The key shows once and only its hash is kept.", code: ["apps/web/src/server/app-api.ts", "apps/web/src/server/api-keys.ts", "packages/shared/src/app-api.ts"], decisions: ["D-1118", "D-1160"] },
   { id: "npm", kind: "external", zone: "services", label: "npm registry", summary: "\u05DE\u05E4\u05D9\u05E5 \u05D0\u05EA \u05D4\u05BECLI, \u05D5\u05DE\u05DE\u05E0\u05D5 \u05D4\u05D1\u05E0\u05D9\u05D9\u05D4 \u05DE\u05EA\u05E7\u05D9\u05E0\u05D4 \u05EA\u05DC\u05D5\u05D9\u05D5\u05EA.", summaryEn: "Distributes the CLI, and the build installs dependencies from it." },
-  { id: "google-sheets", kind: "external", zone: "services", label: "Google Sheets (leads)", summary: "\u05D4\u05D2\u05D9\u05DC\u05D9\u05D5\u05DF \u05E9\u05D8\u05E4\u05E1\u05D9 \u05D4\u05DE\u05D5\u05D3\u05E2\u05D5\u05EA \u05D1\u05E4\u05D9\u05D9\u05E1\u05D1\u05D5\u05E7 \u05DE\u05DE\u05DC\u05D0\u05D9\u05DD: \u05E1\u05E7\u05E8\u05D9\u05E4\u05D8 Apps Script \u05D1\u05EA\u05D5\u05DB\u05D5 \u05E9\u05D5\u05DC\u05D7 \u05DC\u05E0\u05D5 \u05D0\u05EA \u05D4\u05E9\u05D5\u05E8\u05D5\u05EA \u05DB\u05DC 5 \u05D3\u05E7\u05D5\u05EA, \u05D5\u05DB\u05DC \u05E9\u05D5\u05E8\u05D4 \u05D7\u05D3\u05E9\u05D4 \u05D4\u05D5\u05E4\u05DB\u05EA \u05DC\u05DC\u05D9\u05D3. \u05E9\u05D5\u05DD \u05D3\u05D1\u05E8 \u05DC\u05D0 \u05DE\u05E9\u05D5\u05EA\u05E3 \u05D0\u05D9\u05EA\u05E0\u05D5.", summaryEn: "The sheet the Facebook ad forms fill: an Apps Script inside it sends us its rows every 5 minutes, and each new row becomes a lead. Nothing is shared with us.", decisions: ["D-1262", "D-1290"] },
+  { id: "google-sheets", kind: "external", zone: "services", label: "Google Sheets (leads)", summary: "\u05D4\u05D2\u05D9\u05DC\u05D9\u05D5\u05DF \u05E9\u05D8\u05E4\u05E1\u05D9 \u05D4\u05DE\u05D5\u05D3\u05E2\u05D5\u05EA \u05D1\u05E4\u05D9\u05D9\u05E1\u05D1\u05D5\u05E7 \u05DE\u05DE\u05DC\u05D0\u05D9\u05DD: \u05E1\u05E7\u05E8\u05D9\u05E4\u05D8 Apps Script \u05D1\u05EA\u05D5\u05DB\u05D5 \u05E9\u05D5\u05DC\u05D7 \u05DC\u05E0\u05D5 \u05D0\u05EA \u05D4\u05E9\u05D5\u05E8\u05D5\u05EA \u05DB\u05DC 5 \u05D3\u05E7\u05D5\u05EA, \u05D5\u05DB\u05DC \u05E9\u05D5\u05E8\u05D4 \u05D7\u05D3\u05E9\u05D4 \u05D4\u05D5\u05E4\u05DB\u05EA \u05DC\u05DC\u05D9\u05D3. \u05E9\u05D5\u05DD \u05D3\u05D1\u05E8 \u05DC\u05D0 \u05DE\u05E9\u05D5\u05EA\u05E3 \u05D0\u05D9\u05EA\u05E0\u05D5.", summaryEn: "The sheet the Facebook ad forms fill: an Apps Script inside it sends us its rows every 5 minutes, and each new row becomes a lead. Nothing is shared with us.", decisions: ["D-1262", "D-1290", "D-1297"] },
   { id: "pagespeed", kind: "external", zone: "services", label: "Google PageSpeed Insights", summary: "\u05D1\u05D3\u05D9\u05E7\u05D5\u05EA \u05D4\u05DE\u05D4\u05D9\u05E8\u05D5\u05EA, \u05D4\u05E0\u05D2\u05D9\u05E9\u05D5\u05EA \u05D5\u05D4\u05BESEO \u05D4\u05D7\u05D9\u05E0\u05DE\u05D9\u05D5\u05EA: Lighthouse \u05D1\u05DE\u05E2\u05D1\u05D3\u05D4 \u05E9\u05DC \u05D2\u05D5\u05D2\u05DC (\u05DB\u05D5\u05DC\u05DC \u05E1\u05D5\u05DB\u05E0\u05D9 AI) \u05D5\u05E0\u05EA\u05D5\u05E0\u05D9 \u05DE\u05D1\u05E7\u05E8\u05D9\u05DD \u05D0\u05DE\u05D9\u05EA\u05D9\u05D9\u05DD.", summaryEn: "The free speed, accessibility and SEO tests: Lighthouse run at Google (AI agents included) plus real visitor data.", env: ["PAGESPEED_API_KEY"], decisions: ["D-199", "D-222"] },
   { id: "turnstile", kind: "external", zone: "services", label: "CF Turnstile", summary: '\u05D1\u05D3\u05D9\u05E7\u05EA "\u05D4\u05D0\u05DD \u05D0\u05EA\u05DD \u05D1\u05E0\u05D9 \u05D0\u05D3\u05DD" \u05D1\u05D8\u05E4\u05E1\u05D9 \u05D4\u05DB\u05DC\u05D9\u05DD \u05D4\u05D7\u05D9\u05E0\u05DE\u05D9\u05D9\u05DD, \u05D1\u05DC\u05D9 \u05E4\u05D0\u05D6\u05DC\u05D9\u05DD \u05DC\u05E8\u05D5\u05D1 \u05D4\u05DE\u05D1\u05E7\u05E8\u05D9\u05DD.', summaryEn: 'The "are you human" check on the free tool forms, with no puzzle for most visitors.', env: ["TURNSTILE_SITE_KEY", "TURNSTILE_SECRET"], decisions: ["D-199"] },
   // Cloudflare
@@ -27297,7 +27297,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.74";
+var CLI_VERSION = "0.1.0-beta.75";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -31718,7 +31718,7 @@ var INSPECT = String.raw`() => {
   const consentMode = dl.some((e) => e && e[0] === 'consent' && e[1] === 'default' && e[2] && (e[2].analytics_storage === 'denied' || e[2].ad_storage === 'denied'));
   return { overlays, overflow, total, small, smallSample, faint, faintSample, consentMode };
 }`;
-var PARTS_VERSION = 2;
+var PARTS_VERSION = 3;
 var PARTS = String.raw`() => {
   const PARTS_V = ${PARTS_VERSION};
   const W = innerWidth;
@@ -31837,7 +31837,18 @@ var PARTS = String.raw`() => {
     const dotsGap = dot && bottoms.length ? Math.round(dot.getBoundingClientRect().top + dot.getBoundingClientRect().height / 2 - Math.max(...bottoms)) : undefined;
     // A slider library's slider that never started is no measure of how it moves (D-1292): verify skips it.
     const cold = c.el.matches('.swiper, .swiper-container, .slick-slider') && !/initialized/.test(String(c.el.className));
-    carousels.push({ kind: c.kind, items: keys.length, keys: keys.slice(0, 12), ...(cold ? { cold: true } : {}), perView: view(c), arrows: near(c.el, ARROW), dots: Boolean(dot), ...(dotsGap !== undefined ? { dotsGap } : {}) });
+    // The space between items and their width (D-1299, bali-studio 2026-11-30: the Best Sellers squares lost their spacing).
+    const cr = c.el.getBoundingClientRect();
+    const vis = c.items.map((x) => x.getBoundingClientRect()).filter((q) => q.width > 20 && q.height > 20 && q.right > cr.left + 2 && q.left < cr.right - 2).sort((p, q) => p.left - q.left);
+    const mid = (a) => (a.length ? [...a].sort((p, q) => p - q)[Math.floor(a.length / 2)] : undefined);
+    const gap = vis.length >= 2 && vis.every((q) => Math.abs(q.top - vis[0].top) < 12) ? mid(vis.slice(1).map((q, k) => Math.round(q.left - vis[k].right)).filter((g) => g >= 0 && g < 200)) : undefined;
+    const itemW = mid(vis.map((q) => Math.round(q.width)));
+    const itemH = mid(vis.map((q) => Math.round(q.height)));
+    // How far in from the item's edge its picture sits (bali-studio 2026-11-30: the old cards held their photo 10px in).
+    const shownItems = c.items.filter((x) => { const q = x.getBoundingClientRect(); return q.width > 20 && q.right > cr.left + 2 && q.left < cr.right - 2; });
+    const insets = shownItems.map((x) => { const im = x.querySelector('img'); if (!im) return null; const a = x.getBoundingClientRect(), q = im.getBoundingClientRect(); return q.width > 20 ? Math.round(Math.min(Math.abs(q.left - a.left), Math.abs(a.right - q.right))) : null; }).filter((v) => v !== null);
+    const inset = mid(insets);
+    carousels.push({ kind: c.kind, items: keys.length, keys: keys.slice(0, 12), ...(cold ? { cold: true } : {}), ...(gap !== undefined ? { gap } : {}), ...(itemW ? { itemW } : {}), ...(itemH ? { itemH } : {}), ...(inset !== undefined ? { inset } : {}), perView: view(c), arrows: near(c.el, ARROW), dots: Boolean(dot), ...(dotsGap !== undefined ? { dotsGap } : {}) });
   }
   window.__dpParts = found; window.__dpState = state; window.__dpView = view;
   // The page's sections in order: wrappers that only hold sections are opened, so a builder's nesting and a plain
@@ -31900,10 +31911,15 @@ var PARTS = String.raw`() => {
         // Each row: how many links, and how much of the header's width they span (a menu across the page or packed in the middle).
         // Each row also from left to right, every item by what it is or its words, so a link or icon in another place shows
         // (bali-studio 2026-11-29: "צור קשר" moved to the menu row and the icons came in another order, with the same kinds).
-        layout.lines = rows.slice(0, 4).map((w) => { const kinds = [...new Set(w.items.map((x) => x.kind).filter(Boolean))]; const lr = [...w.items].sort((p, q) => p.left - q.left); const order = lr.map((x) => x.kind || x.word).filter((v, k, all) => v && all.indexOf(v) === k).slice(0, 16); const words = lr.filter((x) => !x.kind).map((x) => x.word).filter(Boolean).slice(0, 16); return { links: w.items.length, span: Math.round(100 * (Math.max(...w.items.map((x) => x.right)) - Math.min(...w.items.map((x) => x.left))) / Math.max(1, r.width)), ...(kinds.length ? { kinds } : {}), ...(order.length ? { order } : {}), ...(words.length ? { words } : {}) }; });
+        layout.lines = rows.slice(0, 4).map((w) => { const kinds = [...new Set(w.items.map((x) => x.kind).filter(Boolean))]; const lr = [...w.items].sort((p, q) => p.left - q.left); const order = lr.map((x) => x.kind || x.word).filter((v, k, all) => v && all.indexOf(v) === k).slice(0, 16); const words = lr.filter((x) => !x.kind).map((x) => x.word).filter(Boolean).slice(0, 16); const xs = lr.filter((x) => !x.kind && x.word).slice(0, 16).map((x) => [x.word, Math.round((1000 * (x.left + x.width / 2 - r.left)) / Math.max(1, r.width)) / 10]); return { ...(xs.length ? { xs } : {}), links: w.items.length, span: Math.round(100 * (Math.max(...w.items.map((x) => x.right)) - Math.min(...w.items.map((x) => x.left))) / Math.max(1, r.width)), ...(kinds.length ? { kinds } : {}), ...(order.length ? { order } : {}), ...(words.length ? { words } : {}) }; });
         // The line under the header (bali-studio 2026-11-29: a 3px line came back as a 1px near white one, so it was gone).
         const under = lineUnder(b, r);
         if (under) layout.line = under;
+        // The header's bands from top to bottom, each by its height (D-1299, bali-studio 2026-11-30: the search row was 131px
+        // over a 48px menu row, and the copy made them 70px and 106px, so the header kept its height and lost its spacing).
+        const wideKids = [...b.querySelectorAll('*')].filter((e) => { const er = e.getBoundingClientRect(); return er.width >= W * 0.8 && er.height >= 12 && er.height < r.height - 4 && shown(e) && getComputedStyle(e).position !== 'fixed'; });
+        const bands = wideKids.filter((e) => !wideKids.some((o) => o !== e && o.contains(e))).map((e) => e.getBoundingClientRect()).sort((p, q) => p.top - q.top);
+        if (bands.length >= 2 && bands.length <= 5) layout.bands = bands.map((x) => Math.round(x.height));
         const logo = [...b.querySelectorAll('img, svg')].find((i) => shown(i) && isLogo(i));
         if (logo) { const c = logo.getBoundingClientRect(); const x = (c.left + c.width / 2 - r.left) / Math.max(1, r.width); layout.logo = x < 0.35 ? 'left' : x > 0.65 ? 'right' : 'center'; layout.logoSize = Math.round(Math.max(c.width, c.height)); }
       } else {
@@ -31911,6 +31927,8 @@ var PARTS = String.raw`() => {
         if (lefts.length) layout.cols = new Set(lefts).size;
       }
     }
+    // A line under any section, as under the header (D-1299, bali-studio 2026-11-30: the top bar's divider was left out).
+    if (!part && r.height <= H * 1.5) { const ln = lineUnder(b, r); if (ln) layout.line = ln; }
     // Content cut off inside the section (bali-studio 2026-11-29: the reviews box showed 200px of its 528px, the rest hidden):
     // a wide box that hides what does not fit, holds words, and is much taller inside than it shows. Sliders hide sideways, not
     // down, and one review's clamped text with Read more is narrow, so neither counts.
@@ -31977,7 +31995,22 @@ var PARTS = String.raw`() => {
   const revHeight = Math.round(Math.max(0, ...revTop.map((x) => x.getBoundingClientRect().height)));
   let vendor = ''; try { vendor = vendorSrc ? new URL(vendorSrc, location.href).hostname.replace(/^www\./, '') : ''; } catch (e) {}
   const reviews = vendor || revHeight >= 80 ? { vendor, height: revHeight } : null;
-  return { v: PARTS_V, carousels, sections, states: found.map(state), media: [...media].slice(0, 400), big: [...big].slice(0, 200), sizes, text: words.join(' ').slice(0, 200000), type, icons, ...(reviews ? { reviews } : {}) };
+  // Where a sale's struck price sits, in reading order (D-1299, bali-studio 2026-11-30: the old site shows the struck price
+  // first, on the right in Hebrew, and the copy put it last). The side most of the page's sale prices take.
+  let first = 0, last = 0;
+  for (const d of document.querySelectorAll('del, s')) {
+    if (!shown(d) || !/\d/.test(d.textContent || '')) continue;
+    const box = d.parentElement; if (!box) continue;
+    const other = [...box.children].find((x) => x !== d && !x.contains(d) && /\d/.test(x.textContent || '') && shown(x));
+    if (!other) continue;
+    const a = d.getBoundingClientRect(), o = other.getBoundingClientRect();
+    if (Math.abs(a.top - o.top) > a.height) continue;
+    const rtl = getComputedStyle(box).direction === 'rtl';
+    if (rtl ? a.left > o.left : a.left < o.left) first++; else last++;
+    if (first + last >= 20) break;
+  }
+  const prices = first + last ? (first >= last ? 'first' : 'last') : undefined;
+  return { v: PARTS_V, ...(prices ? { prices } : {}), carousels, sections, states: found.map(state), media: [...media].slice(0, 400), big: [...big].slice(0, 200), sizes, text: words.join(' ').slice(0, 200000), type, icons, ...(reviews ? { reviews } : {}) };
 }`;
 var MARK = String.raw`() => { let i = 0; const out = []; for (const el of document.querySelectorAll('body *')) { if (el.__dpi === undefined) el.__dpi = i; i++; if (el.closest('script,style,noscript')) continue; const r = el.getBoundingClientRect(); if (r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== 'hidden') out.push(el.__dpi); } return out; }`;
 var ONLY = String.raw`(only) => {
@@ -32166,7 +32199,7 @@ function oldParts(rows2, pathOf2 = (u) => new URL(u).pathname) {
     const desktop = rows2.find((x) => x.url === r.url && x.width === "desktop");
     const only = desktop?.widthOnly?.[r.width];
     const popups = (r.overlays ?? []).filter((o) => o.kind === "popup" && o.shape).map((o) => o.shape);
-    out2.push({ page: pathOf2(r.url), width: r.width, ...r.parts.v ? { v: r.parts.v } : {}, ...r.parts.stuck ? { stuck: r.parts.stuck } : {}, carousels: r.parts.carousels, ...r.parts.sections?.length ? { sections: r.parts.sections } : {}, ...only?.length ? { widthOnly: only } : {}, ...popups.length ? { popups } : {}, ...r.parts.type && Object.keys(r.parts.type).length ? { type: r.parts.type } : {}, ...r.parts.sizes?.length ? { sizes: r.parts.sizes } : {}, ...r.parts.icons?.length ? { icons: r.parts.icons } : {}, ...r.parts.reviews ? { reviews: r.parts.reviews } : {} });
+    out2.push({ page: pathOf2(r.url), width: r.width, ...r.parts.v ? { v: r.parts.v } : {}, ...r.parts.stuck ? { stuck: r.parts.stuck } : {}, ...r.parts.prices ? { prices: r.parts.prices } : {}, carousels: r.parts.carousels, ...r.parts.sections?.length ? { sections: r.parts.sections } : {}, ...only?.length ? { widthOnly: only } : {}, ...popups.length ? { popups } : {}, ...r.parts.type && Object.keys(r.parts.type).length ? { type: r.parts.type } : {}, ...r.parts.sizes?.length ? { sizes: r.parts.sizes } : {}, ...r.parts.icons?.length ? { icons: r.parts.icons } : {}, ...r.parts.reviews ? { reviews: r.parts.reviews } : {} });
   }
   return out2;
 }
@@ -32175,6 +32208,10 @@ var sliderName = (c) => `the ${c.kind === "strip" ? "scroll strip" : "slider"} o
 function carouselChanges(o, n2) {
   if (!n2) return ["is gone"];
   const d = [];
+  if (o.gap !== void 0 && n2.gap !== void 0 && Math.abs(o.gap - n2.gap) >= 8 && Math.max(o.gap, n2.gap) / Math.max(1, Math.min(o.gap, n2.gap)) > 1.33) d.push(`has ${n2.gap}px between items, the old one ${o.gap}px`);
+  if (o.itemH && n2.itemH && Math.abs(o.itemH - n2.itemH) >= 30 && Math.max(o.itemH, n2.itemH) / Math.min(o.itemH, n2.itemH) > 1.15) d.push(`has items ${n2.itemH}px tall, the old one ${o.itemH}px (the space inside each item)`);
+  if (o.inset !== void 0 && n2.inset !== void 0 && Math.abs(o.inset - n2.inset) >= 6) d.push(`holds each picture ${n2.inset}px in from the item's edge, the old one ${o.inset}px`);
+  if (o.itemW && n2.itemW && Math.abs(o.itemW - n2.itemW) >= 20 && Math.max(o.itemW, n2.itemW) / Math.min(o.itemW, n2.itemW) > 1.15) d.push(`has items ${n2.itemW}px wide, the old one ${o.itemW}px`);
   if (o.kind === "carousel" && n2.kind === "strip") d.push("is a scroll strip on the preview");
   if (o.moves && !n2.moves) d.push("does not move by itself");
   if (!o.moves && n2.moves) d.push("moves by itself, the old one stays");
@@ -32216,6 +32253,7 @@ function partsFindings(old, preview, pathOf2 = (u) => new URL(u).pathname) {
     if (o.type && n2.type) for (const line of typeChanges(o.type, n2.type)) found.push({ id: `type:${o.page}:${o.width}:${said(line)}`, page: o.page, width: o.width, what: line });
     if (o.sizes?.length && n2.sizes?.length) for (const line of sizeChanges(o.sizes, n2.sizes)) found.push({ id: `sizes:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
     if (o.sizes?.length && n2.sizes?.length) for (const line of fontChanges(o.sizes, n2.sizes)) found.push({ id: `fonts:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
+    if (o.prices && n2.prices && o.prices !== n2.prices) found.push({ id: `prices:${o.page}:${o.width}`, page: o.page, width: o.width, what: `a sale shows the struck old price ${n2.prices === "first" ? "before" : "after"} the new one in reading order, and the old site ${o.prices === "first" ? "before" : "after"} (on a Hebrew page, ${o.prices === "first" ? "to its right" : "to its left"}). Keep the old order` });
     if (o.stuck && n2.stuck) for (const line of stuckChanges(o.stuck, n2.stuck)) found.push({ id: `stuck:${o.page}:${o.width}:${said(line)}`, page: o.page, width: o.width, what: line });
     const otherOnly = old.find((x) => x.page === o.page && x.width !== o.width)?.widthOnly ?? [];
     const bigNow = new Set(n2.big ?? []);
@@ -32282,13 +32320,21 @@ function sectionChanges(old, now) {
         if (Math.abs(l.span - m.span) >= 20) lines.push(`the header's row ${k + 1} spans ${m.span}% of the width, the old one ${l.span}%`);
         for (const w of l.words ?? []) {
           if ((m.words ?? []).includes(w)) continue;
-          const at = (n2.lines ?? []).findIndex((x2) => (x2.words ?? []).includes(w));
-          lines.push(at >= 0 ? `"${shortKey(w)}" is in the header's row ${at + 1}, the old one has it in row ${k + 1}` : `the header's row ${k + 1} has no "${shortKey(w)}", which the old one has there`);
+          const at2 = (n2.lines ?? []).findIndex((x2) => (x2.words ?? []).includes(w));
+          lines.push(at2 >= 0 ? `"${shortKey(w)}" is in the header's row ${at2 + 1}, the old one has it in row ${k + 1}` : `the header's row ${k + 1} has no "${shortKey(w)}", which the old one has there`);
         }
         const both = (l.order ?? []).filter((v) => (m.order ?? []).includes(v));
         const mine = (m.order ?? []).filter((v) => both.includes(v));
         if (both.length >= 2 && both.join("|") !== mine.join("|")) lines.push(`the header's row ${k + 1} has, from left to right, ${listWords(mine.map(shortKey))}; the old one ${listWords(both.map(shortKey))}. Keep each in its place`);
       });
+      if (x.o.bands && n2.bands) {
+        const off = x.o.bands.length !== n2.bands.length || x.o.bands.some((h, k) => Math.abs(h - n2.bands[k]) >= 10 && Math.max(h, n2.bands[k]) / Math.max(1, Math.min(h, n2.bands[k])) > 1.2);
+        if (off) lines.push(`the header's bands from top to bottom are ${n2.bands.map((h) => `${h}px`).join(", ")} tall, the old ones ${x.o.bands.map((h) => `${h}px`).join(", ")}. Keep each row's height and spacing (padding, logo size) as the old one`);
+      }
+      const at = (ls) => new Map((ls ?? []).flatMap((l) => l.xs ?? []));
+      const [oa, na] = [at(x.o.lines), at(n2.lines)];
+      const moved = [...oa].filter(([w, p]) => na.has(w) && Math.abs(na.get(w) - p) > 1.7).map(([w, p]) => `"${shortKey(w)}" at ${na.get(w)}% (old ${p}%)`);
+      if (moved.length >= 3) lines.push(`${moved.length} header links sit elsewhere across the width: ${moved.slice(0, 5).join(", ")}. Give each item the old one's width and padding, so each sits where it did`);
       if (x.o.line && !n2.line) lines.push(`the header has no line under it; the old one has a ${x.o.line.px}px ${x.o.line.color} line`);
       else if (x.o.line && n2.line && (Math.abs(x.o.line.px - n2.line.px) >= 1 || colorFar(x.o.line.color, n2.line.color))) lines.push(`the line under the header is ${n2.line.px}px ${n2.line.color}, the old one ${x.o.line.px}px ${x.o.line.color}`);
       else if (!x.o.line && n2.line && x.o.lines?.some((l) => l.order)) lines.push(`the header has a ${n2.line.px}px ${n2.line.color} line under it, which the old one does not have`);
@@ -32301,6 +32347,8 @@ function sectionChanges(old, now) {
       if (x.o.cols && x.o.cols !== (n2.cols ?? 0)) lines.push(`the footer has ${n2.cols ?? 0} columns, the old one ${x.o.cols}`);
       if (x.o.height >= 80 && (n2.height > x.o.height * 1.6 || n2.height < x.o.height / 1.6)) lines.push(`the footer is ${n2.height}px tall, the old one ${x.o.height}px`);
     }
+    if (!x.o.part && x.o.line && !n2.line) lines.push(`${name(x.o)} has no line under it; the old one has a ${x.o.line.px}px ${x.o.line.color} line`);
+    else if (!x.o.part && x.o.line && n2.line && (Math.abs(x.o.line.px - n2.line.px) >= 1 || colorFar(x.o.line.color, n2.line.color))) lines.push(`the line under ${name(x.o)} is ${n2.line.px}px ${n2.line.color}, the old one ${x.o.line.px}px ${x.o.line.color}`);
     if (n2.cut && !x.o.cut && !x.o.part) lines.push(`${name(x.o)} cuts off its content: a box shows ${n2.cut.shows}px of the ${n2.cut.inside}px inside it, and the old one shows all of it`);
     if ((x.o.heading || x.o.embed === false) && !x.o.part && x.o.height >= 120 && (n2.height > x.o.height * 2 || n2.height < x.o.height / 2)) lines.push(`${name(x.o)} is ${n2.height > x.o.height ? "more than twice as tall" : "less than half as tall"} (${n2.height}px, the old one ${x.o.height}px)`);
   });
@@ -32392,7 +32440,7 @@ function popupChanges(o, n2) {
 function partsLines(old) {
   const lines = [];
   for (const o of old) {
-    for (const c of o.carousels.filter((x) => x.items >= 2)) lines.push(`${o.page}  ${o.width}  ${sliderName(c)}: ${[c.moves ? c.effect === "fade" ? "fades by itself" : "slides by itself" : "stays until moved", `${c.perView} at a time`, ...c.arrows ? ["arrows"] : [], ...c.dots ? ["dots"] : []].join(", ")}`);
+    for (const c of o.carousels.filter((x) => x.items >= 2)) lines.push(`${o.page}  ${o.width}  ${sliderName(c)}: ${[c.moves ? c.effect === "fade" ? "fades by itself" : "slides by itself" : "stays until moved", `${c.perView} at a time`, ...c.gap !== void 0 ? [`${c.gap}px apart`] : [], ...c.itemW ? [`items ${c.itemW}px wide`] : [], ...c.arrows ? ["arrows"] : [], ...c.dots ? ["dots"] : []].join(", ")}`);
     if (o.sections?.length) lines.push(`${o.page}  ${o.width}  ${o.sections.length} sections in this order: ${o.sections.map((x) => x.part ? x.part : `"${shortKey(x.label)}"`).join(", ")}`);
     for (const h of (o.sections ?? []).filter((x) => x.part === "header" && x.rows)) lines.push(`${o.page}  ${o.width}  header: ${h.rows} ${h.rows === 1 ? "row" : "rows"} of links${h.lines?.length ? ` (${h.lines.map((l, k) => `row ${k + 1} ${rowWords(l)}`).join(", ")})` : ""}, ${h.height}px tall${h.logo ? `, logo ${h.logoSize ? `${h.logoSize}px ` : ""}on the ${h.logo}` : ""}${h.line ? `, a ${h.line.px}px ${h.line.color} line under it` : ""}`);
     const large = [...o.sizes ?? []].filter(([t]) => !/ #\d+$/.test(t)).sort((a, b) => b[1] - a[1]).slice(0, 8);
@@ -32400,6 +32448,8 @@ function partsLines(old) {
     const ty = o.type ? Object.keys(TYPE_NAMES).filter((k) => o.type[k]).map((k) => `${TYPE_NAMES[k]} ${o.type[k].size}px ${o.type[k].family} ${o.type[k].weight}`) : [];
     if (ty.length) lines.push(`${o.page}  ${o.width}  type: ${ty.join(", ")}`);
     if (o.icons?.length) lines.push(`${o.page}  ${o.width}  ${o.icons.length} icons: ${o.icons.filter((k) => !k.startsWith("svg:")).slice(0, 8).join(", ") || "drawn in the page"}`);
+    for (const h of (o.sections ?? []).filter((y) => y.part === "header" && y.bands)) lines.push(`${o.page}  ${o.width}  header bands from top: ${h.bands.map((b) => `${b}px`).join(", ")}`);
+    if (o.prices) lines.push(`${o.page}  ${o.width}  sale prices: the struck price ${o.prices === "first" ? "first" : "last"} in reading order`);
     if (o.stuck?.length) lines.push(`${o.page}  ${o.width}  stays at the top while scrolling: ${o.stuck.map((s) => `a ${s.height}px bar${s.words.length ? ` with ${s.words.map((w) => `"${shortKey(w)}"`).join(", ")}` : ""}`).join(", ")}`);
     for (const x of (o.sections ?? []).filter((y) => y.part && y.bg)) lines.push(`${o.page}  ${o.width}  ${x.part} background ${x.bg}`);
     if (o.reviews) lines.push(`${o.page}  ${o.width}  reviews${o.reviews.vendor ? ` from ${o.reviews.vendor}` : ""}, ${o.reviews.height}px tall`);
