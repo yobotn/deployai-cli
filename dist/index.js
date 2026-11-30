@@ -27297,7 +27297,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.73";
+var CLI_VERSION = "0.1.0-beta.74";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -30157,7 +30157,7 @@ import { tmpdir as tmpdir2 } from "os";
 import { basename, join as join16, resolve as resolve4 } from "path";
 var SHOT_SIZES = [{ name: "phone", size: "390,844" }, { name: "desktop", size: "1440,900" }];
 var PLAYWRIGHT = "playwright@1.56";
-var WAIT_MS3 = 18e4;
+var WAIT_MS3 = 24e4;
 var TIMED_OUT = 124;
 var TAKER = String.raw`const fs = require('fs'), path = require('path');
 const a = process.argv.slice(2), opt = (k) => (a.find((x) => x.startsWith('--' + k + '=')) || '').split('=')[1];
@@ -30173,6 +30173,11 @@ const pw = require(path.join(bin, '..', 'playwright'));
   step('open the page');
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForLoadState('load', { timeout: 15000 }).catch(() => {});
+  // A page that keeps loading after load (bali-studio 2026-11-30, D-1292): a mouse move as a visitor makes one, then the
+  // picture waits for its fonts and until its parts, height and pictures stayed the same for 4 seconds, up to 25 seconds.
+  step('wait for the page to settle');
+  await page.mouse.move(w / 2, 200).catch(() => {});
+  await page.evaluate(async () => { await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 8000))]); let last = '', same = 0; for (let i = 0; i < 25 && same < 4; i++) { await new Promise((r) => setTimeout(r, 1000)); const k = document.querySelectorAll('*').length + ':' + document.documentElement.scrollHeight + ':' + [...document.images].filter((x) => !x.complete).length; same = k === last ? same + 1 : 0; last = k; } }).catch(() => {});
   step('scroll to the bottom');
   // A page that moves on by itself while it scrolls (an app going to #/home, a service worker reloading it, D-1238): wait
   // for the new page and scroll again, up to twice.
@@ -31713,7 +31718,9 @@ var INSPECT = String.raw`() => {
   const consentMode = dl.some((e) => e && e[0] === 'consent' && e[1] === 'default' && e[2] && (e[2].analytics_storage === 'denied' || e[2].ad_storage === 'denied'));
   return { overlays, overflow, total, small, smallSample, faint, faintSample, consentMode };
 }`;
+var PARTS_VERSION = 2;
 var PARTS = String.raw`() => {
+  const PARTS_V = ${PARTS_VERSION};
   const W = innerWidth;
   const stem = (u) => { if (!u || /^data:/.test(u)) return ''; let n = String(u).split(/[?#]/)[0].split('/').pop() || ''; try { n = decodeURIComponent(n); } catch (e) {} return n.toLowerCase().replace(/\.(avif|webp|png|jpe?g|gif|svg)$/, '').replace(/\.[a-z0-9_-]{8}$/i, '').replace(/-\d{2,4}x\d{2,4}$/, '').replace(/-(scaled|e\d{10,})$/, '').replace(/@\dx$/, ''); };
   const bgUrl = (el) => { const m = (getComputedStyle(el).backgroundImage || '').match(/url\(["']?([^"')]+)/); return m ? m[1] : ''; };
@@ -31773,8 +31780,9 @@ var PARTS = String.raw`() => {
     }
     return best ? { px: best.px, color: best.color } : null;
   };
-  const LIB = '.swiper, .swiper-container, .slick-slider, .splide, .flickity-enabled, .glide, .owl-carousel, .keen-slider, .elementor-slides-wrapper, [aria-roledescription=carousel]';
-  const ITEM = '.swiper-slide, .slick-slide, .splide__slide, .glide__slide, .owl-item, .keen-slider__slide, [aria-roledescription=slide], .flickity-slider > *';
+  // A reviews widget's own slider counts too (bali-studio 2026-11-30: Trustindex's moving reviews came back as a still row).
+  const LIB = '.swiper, .swiper-container, .slick-slider, .splide, .flickity-enabled, .glide, .owl-carousel, .keen-slider, .elementor-slides-wrapper, [aria-roledescription=carousel], .ti-reviews-container-wrapper';
+  const ITEM = '.swiper-slide, .slick-slide, .splide__slide, .glide__slide, .owl-item, .keen-slider__slide, [aria-roledescription=slide], .flickity-slider > *, .ti-review-item';
   const CLONE = /swiper-slide-duplicate|slick-cloned|--clone|(^|\s)cloned(\s|$)/;
   const found = [];
   for (const el of document.querySelectorAll(LIB)) {
@@ -31782,6 +31790,22 @@ var PARTS = String.raw`() => {
     let items = [...el.querySelectorAll(ITEM)].filter((x) => !CLONE.test(String(x.className)));
     if (items.length < 2) { const pictured = (x) => [...x.children].filter((k) => k.querySelector('img') || /url\(/.test(getComputedStyle(k).backgroundImage) || (k.textContent || '').trim().length > 10).length; const lists = [el, ...el.querySelectorAll('*')].filter((x) => pictured(x) >= 2).sort((a, b) => pictured(b) - pictured(a)); items = lists[0] ? [...lists[0].children].filter((k) => !k.matches('button, [role=button]')) : []; }
     if (items.length >= 2) found.push({ el, kind: 'carousel', items });
+  }
+  // A slider of no known library: a wide box that hides what does not fit, with a row of three or more items and at least
+  // one of them wholly past its edge. A stack of sections is no row, and a header's or menu's hidden parts do not count.
+  for (const el of document.querySelectorAll('body *')) {
+    if (found.some((f) => f.el.contains(el) || el.contains(f.el)) || el.closest('header, nav, [role=dialog], [aria-modal=true], .elementor-location-header')) continue;
+    const s = getComputedStyle(el);
+    if (!/hidden|clip/.test(s.overflowX)) continue;
+    const er = el.getBoundingClientRect();
+    if (er.width < W * 0.4 || er.height < 60 || !shown(el)) continue;
+    let row = [...el.children];
+    if (row.length === 1) row = [...row[0].children];
+    row = row.filter((k) => k.getBoundingClientRect().width > 40 && (k.querySelector('img') || (k.textContent || '').trim().length > 10));
+    if (row.length < 3) continue;
+    const rs = row.map((k) => k.getBoundingClientRect());
+    if (!rs.every((x) => Math.abs(x.top - rs[0].top) < 12) || !rs.some((x) => x.left >= er.right - 2 || x.right <= er.left + 2)) continue;
+    found.push({ el, kind: 'carousel', items: row });
   }
   for (const el of document.querySelectorAll('body *')) {
     if (found.some((f) => f.el.contains(el) || el.contains(f.el))) continue;
@@ -31803,11 +31827,17 @@ var PARTS = String.raw`() => {
   const carousels = [];
   for (const c of found) {
     const keys = [];
-    for (const it of c.items) { it.__dpKey = keyOf(it); if (it.__dpKey && !keys.includes(it.__dpKey)) keys.push(it.__dpKey); }
+    // A picture every item shares (a reviews slider's Google icon) names none of them: each is then keyed by its words
+    // (bali-studio 2026-11-30: nine reviews came back as one item, so the slider was skipped).
+    const picKeys = c.items.map(keyOf);
+    const shared = c.items.length >= 3 && new Set(picKeys).size < Math.ceil(c.items.length / 2);
+    c.items.forEach((it, i) => { it.__dpKey = shared ? norm(it.textContent || '').slice(0, 30) || picKeys[i] : picKeys[i]; if (it.__dpKey && !keys.includes(it.__dpKey)) keys.push(it.__dpKey); });
     // How far below the slides the dots sit (bali-studio 2026-11-29: the copy's dots sat far lower).
     const dot = nearEl(c.el, DOTS); const bottoms = c.items.map((x) => x.getBoundingClientRect()).filter((x) => x.height > 2 && x.width > 2).map((x) => x.bottom);
     const dotsGap = dot && bottoms.length ? Math.round(dot.getBoundingClientRect().top + dot.getBoundingClientRect().height / 2 - Math.max(...bottoms)) : undefined;
-    carousels.push({ kind: c.kind, items: keys.length, keys: keys.slice(0, 12), perView: view(c), arrows: near(c.el, ARROW), dots: Boolean(dot), ...(dotsGap !== undefined ? { dotsGap } : {}) });
+    // A slider library's slider that never started is no measure of how it moves (D-1292): verify skips it.
+    const cold = c.el.matches('.swiper, .swiper-container, .slick-slider') && !/initialized/.test(String(c.el.className));
+    carousels.push({ kind: c.kind, items: keys.length, keys: keys.slice(0, 12), ...(cold ? { cold: true } : {}), perView: view(c), arrows: near(c.el, ARROW), dots: Boolean(dot), ...(dotsGap !== undefined ? { dotsGap } : {}) });
   }
   window.__dpParts = found; window.__dpState = state; window.__dpView = view;
   // The page's sections in order: wrappers that only hold sections are opened, so a builder's nesting and a plain
@@ -31843,6 +31873,19 @@ var PARTS = String.raw`() => {
     // two header rows came back as one big row, and nothing measured it).
     const layout = {};
     if (part) {
+      // The color a visitor sees over most of it: the innermost solid box covering half of it or more paints on top
+      // (bali-studio 2026-11-30: a light teal footer band sat in a white wrapper, and the copy's footer came back white).
+      const area = r.width * r.height; let fill = null, deep = -1;
+      for (const e of [b, ...b.querySelectorAll('*')].slice(0, 1500)) {
+        const c = rgb(getComputedStyle(e).backgroundColor);
+        if (!c || c.a < 0.5) continue;
+        const er = e.getBoundingClientRect();
+        if (er.width * er.height < area * 0.5) continue;
+        let d = 0; for (let x = e; x && x !== b; x = x.parentElement) d++;
+        if (d >= deep) { deep = d; fill = c; }
+      }
+      for (let x = b.parentElement; !fill && x; x = x.parentElement) { const c = rgb(getComputedStyle(x).backgroundColor); if (c && c.a >= 0.5) fill = c; }
+      layout.bg = hex(fill || { r: 255, g: 255, b: 255 });
       // Links only, not the logo: a tall logo between two rows is no row of its own.
       // Each link with what it is (D-1288): a cart, an account, a search and the like, so a row is held by what it holds,
       // not only by its count (bali-studio's shop row came back as other links of the same number).
@@ -31893,7 +31936,7 @@ var PARTS = String.raw`() => {
     // Each text's size, keyed by its words and how many times they came before (bali-studio 2026-11-29: the section titles
     // were 20px for 35px and the top bar 13px for 20px, while the middle size of each kind of text matched).
     const t = own.replace(/\s+/g, ' ').trim();
-    if (t.length >= 2 && t.length <= 60 && /[^\d\s#₪$.,:%-]/.test(t) && sizes.length < 400 && !layer(el)) { const n = (seenText[t] = (seenText[t] || 0) + 1); sizes.push([n > 1 ? t + ' #' + n : t, Math.round(parseFloat(getComputedStyle(el).fontSize))]); }
+    if (t.length >= 2 && t.length <= 60 && /[^\d\s#₪$.,:%-]/.test(t) && sizes.length < 400 && !layer(el)) { const n = (seenText[t] = (seenText[t] || 0) + 1); const st = getComputedStyle(el); sizes.push([n > 1 ? t + ' #' + n : t, Math.round(parseFloat(st.fontSize)), (st.fontFamily.split(',')[0] || '').replace(/["']/g, '').trim().toLowerCase(), parseInt(st.fontWeight, 10) || 400]); }
   }
   // The type, the icons and the reviews (bali-studio 2026-11-29: other text sizes, redrawn icons, the reviews left out).
   // Type: the middle size, the first font and the weight of each kind of text.
@@ -31934,7 +31977,7 @@ var PARTS = String.raw`() => {
   const revHeight = Math.round(Math.max(0, ...revTop.map((x) => x.getBoundingClientRect().height)));
   let vendor = ''; try { vendor = vendorSrc ? new URL(vendorSrc, location.href).hostname.replace(/^www\./, '') : ''; } catch (e) {}
   const reviews = vendor || revHeight >= 80 ? { vendor, height: revHeight } : null;
-  return { carousels, sections, states: found.map(state), media: [...media].slice(0, 400), big: [...big].slice(0, 200), sizes, text: words.join(' ').slice(0, 200000), type, icons, ...(reviews ? { reviews } : {}) };
+  return { v: PARTS_V, carousels, sections, states: found.map(state), media: [...media].slice(0, 400), big: [...big].slice(0, 200), sizes, text: words.join(' ').slice(0, 200000), type, icons, ...(reviews ? { reviews } : {}) };
 }`;
 var MARK = String.raw`() => { let i = 0; const out = []; for (const el of document.querySelectorAll('body *')) { if (el.__dpi === undefined) el.__dpi = i; i++; if (el.closest('script,style,noscript')) continue; const r = el.getBoundingClientRect(); if (r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== 'hidden') out.push(el.__dpi); } return out; }`;
 var ONLY = String.raw`(only) => {
@@ -31971,20 +32014,49 @@ const pw = require(path.join(bin, '..', 'playwright'));
 const INSPECT = fs.readFileSync(opt('inspect'), 'utf8');
 const PARTS = JSON.parse(fs.readFileSync(opt('parts'), 'utf8'));
 const TRACK = new RegExp(fs.readFileSync(opt('trackers'), 'utf8'), 'i');
+const SETTLE = async () => { await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 8000))]); let last = '', same = 0; for (let i = 0; i < 25 && same < 4; i++) { await new Promise((r) => setTimeout(r, 1000)); const k = document.querySelectorAll('*').length + ':' + document.documentElement.scrollHeight + ':' + [...document.images].filter((x) => !x.complete).length; same = k === last ? same + 1 : 0; last = k; } };
+// What stays at the top while a visitor scrolls (bali-studio 2026-11-30: the old header stuck to the top, the copy's scrolled
+// away): wide fixed or sticky bars in the top of the screen, not a pop up, a cookie banner or a floating widget.
+const STUCK = () => {
+  const W = innerWidth, H = innerHeight;
+  const bars = [...document.querySelectorAll('body *')].filter((e) => {
+    const s = getComputedStyle(e);
+    if ((s.position !== 'fixed' && s.position !== 'sticky') || s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) < 0.1) return false;
+    const r = e.getBoundingClientRect();
+    return r.width >= W * 0.6 && r.height >= 20 && r.height <= H * 0.4 && r.top >= -2 && r.top <= H * 0.3 && !e.matches('[role=dialog], [aria-modal=true], dialog') && !e.querySelector('[role=dialog], form input[type=email], form input[type=tel]') && !/cookie|consent|עוגיות/i.test(e.innerText || '');
+  });
+  return bars.filter((e) => !bars.some((o) => o !== e && o.contains(e))).slice(0, 3).map((e) => {
+    const r = e.getBoundingClientRect();
+    const words = [...e.querySelectorAll('a, button')].map((a) => (a.textContent || '').replace(/\s+/g, ' ').trim()).filter((t) => t.length >= 2 && t.length <= 24).slice(0, 4);
+    return { top: Math.round(r.top), height: Math.round(r.height), words };
+  });
+};
 const WIDTHS = [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', width: 1440, height: 900 }];
 (async () => {
   const urls = JSON.parse(fs.readFileSync(listFile, 'utf8'));
   const browser = await pw.chromium.launch(opt('exec') ? { executablePath: opt('exec') } : { channel: opt('channel') || undefined });
   const done = [];
   // Each look starts with nothing saved, as a first visit does.
-  const open = async (url, w, trackers) => {
+  const open = async (url, w, trackers, settle = true) => {
     const context = await browser.newContext({ viewport: { width: w.width, height: w.height }, serviceWorkers: 'block', isMobile: w.name === 'phone', hasTouch: w.name === 'phone' });
     const page = await context.newPage();
     if (trackers) page.on('request', (r) => { try { const h = new URL(r.url()).hostname; if (TRACK.test(h)) trackers.add(h); } catch {} });
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    // An error answer is not the page (bali-studio 2026-11-30: its busy host answered 503 "Service Unavailable", and that page
+    // was measured as the old site): a busy answer is asked again twice, 15 seconds apart, then the look fails and says so.
+    for (let k = 0; ; k++) {
+      const res = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+      const code = res ? res.status() : 200;
+      if (code < 400) break;
+      if (k >= 2 || (code < 500 && code !== 429)) { await context.close(); throw new Error('the site answered ' + code + (code >= 500 || code === 429 ? ' (busy or down) three times' : ' (not found or refused)')); }
+      await page.waitForTimeout(15000);
+    }
     await page.waitForLoadState('load', { timeout: 15000 }).catch(() => {});
     await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => {});
     await page.waitForTimeout(2500);
+    // A page that keeps loading after load (bali-studio 2026-11-30: its reviews and widgets came in up to 15 seconds later):
+    // read only once its fonts are in and its parts, height and pictures stayed the same for 4 seconds, up to 25 seconds.
+    // A mouse move first, as a visitor makes one: some sites start their scripts only then.
+    if (settle) { await page.mouse.move(w.width / 2, 200).catch(() => {}); await page.mouse.move(w.width / 2 + 40, 260).catch(() => {}); await page.evaluate(SETTLE).catch(() => {}); }
     return { context, page };
   };
   for (let i = 0; i < urls.length; i++) {
@@ -31992,7 +32064,7 @@ const WIDTHS = [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', w
       const trackers = new Set();
       const row = { url: urls[i], width: w.name };
       try {
-        const { context, page } = await open(urls[i], w, trackers);
+        let { context, page } = await open(urls[i], w, trackers);
         // A bot check (Cloudflare's "Just a moment") answered instead of the site: nothing on it says anything about the site.
         if (/just a moment|attention required|checking your browser|verify you are human/i.test(await page.title().catch(() => ''))) { await context.close(); throw new Error('a bot check answered instead of the site'); }
         // A pop up often opens seconds after load (bali-studio.com: 8 seconds): on the first page, up to 12 seconds for one.
@@ -32003,12 +32075,29 @@ const WIDTHS = [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', w
           await page.evaluate(async () => { for (let y = 0, n = 0; y < document.documentElement.scrollHeight && n < 25; y += innerHeight, n++) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 150)); } scrollTo(0, 0); });
           await page.waitForTimeout(600);
           // A slider library marks its container once it started; a slow site gets up to 10 seconds more for that.
-          await page.waitForFunction(() => ![...document.querySelectorAll('.swiper, .swiper-container, .slick-slider')].some((e) => e.getClientRects().length && !/initialized/.test(e.className)), null, { timeout: 10000 }).catch(() => {});
+          const started = () => page.waitForFunction(() => ![...document.querySelectorAll('.swiper, .swiper-container, .slick-slider')].some((e) => e.getClientRects().length && !/initialized/.test(e.className)), null, { timeout: 10000 }).then(() => true, () => false);
+          // Still not started (bali-studio 2026-11-30: one desktop read of the old site saw its sliders as stacked pictures, each
+          // section 1347px tall): each is scrolled to slowly, one at a time, and given 10 seconds more.
+          const slow = () => page.evaluate(async () => { for (const e of [...document.querySelectorAll('.swiper, .swiper-container, .slick-slider')].filter((x) => !/initialized/.test(x.className))) { e.scrollIntoView({ block: 'center' }); await new Promise((r) => setTimeout(r, 1200)); } scrollTo(0, 0); }).catch(() => {});
+          if (!(await started())) {
+            await slow();
+            // Still not: the page is opened once more, fresh (the same old page started its sliders on most loads).
+            if (!(await started())) {
+              const again = await open(urls[i], w, null).catch(() => null);
+              if (again) { await context.close().catch(() => {}); context = again.context; page = again.page; await slow(); await started(); }
+            }
+          }
           const p = await page.evaluate('(' + PARTS.parts + ')()');
           await page.waitForTimeout(7000);
           const later = await page.evaluate('(window.__dpParts || []).map((c) => window.__dpState(c))');
           const judge = (c, a, b) => { if (!a || !b) return; const slid = a.t !== b.t || Math.abs(a.sl - b.sl) > 4; c.moves = slid || a.k !== b.k; c.effect = c.moves ? (slid ? 'slide' : 'fade') : null; };
           p.carousels.forEach((c, k) => judge(c, p.states[k], later[k]));
+          // How many show at a time, at its fullest: one look mid slide counts fewer (bali-studio 2026-11-30: the old desktop
+          // slider read 2 at a time once and 4 another time). In view, four looks 700ms apart, the most counts.
+          for (let k = 0; k < Math.min(6, p.carousels.length); k++) {
+            await page.evaluate('(() => { window.__dpParts[' + k + '].el.scrollIntoView({ block: "center" }); return null; })()').catch(() => {});
+            for (let n = 0; n < 4; n++) { await page.waitForTimeout(700); const v = await page.evaluate('window.__dpView(window.__dpParts[' + k + '])').catch(() => 0); if (v > p.carousels[k].perView) p.carousels[k].perView = v; }
+          }
           // One that stayed may start only in view (a phone often does): looked at again in view, one at a time, the first six.
           for (let k = 0; k < Math.min(6, p.carousels.length); k++) {
             if (p.carousels[k].moves) continue;
@@ -32018,15 +32107,19 @@ const WIDTHS = [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', w
             await page.waitForTimeout(6000);
             const s2 = await page.evaluate('window.__dpState(window.__dpParts[' + k + '])');
             judge(p.carousels[k], s1, s2);
-            if (s1.v > 0) p.carousels[k].perView = s1.v;
+            if (s1.v > p.carousels[k].perView) p.carousels[k].perView = s1.v;
           }
           delete p.states;
+          await page.evaluate(() => { scrollTo(0, Math.min(document.documentElement.scrollHeight - innerHeight, innerHeight * 1.5)); dispatchEvent(new Event('scroll')); });
+          await page.waitForTimeout(1500);
+          p.stuck = await page.evaluate(STUCK).catch(() => []);
+          await page.evaluate(() => scrollTo(0, 0));
           row.parts = p;
         } catch {}
         await context.close();
         // On the old site only: the same page at both widths, so what shows at one width only is exact, never a page that changed between two loads.
         if (opt('split') && w.name === 'desktop') {
-          const t = await open(urls[i], w, null).catch(() => null);
+          const t = await open(urls[i], w, null, false).catch(() => null);
           if (t) {
             try {
               const a = await t.page.evaluate('(' + PARTS.mark + ')()');
@@ -32042,7 +32135,7 @@ const WIDTHS = [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', w
         // The buttons are tried on the first page only: a banner or a pop up is the same on every page. Each on a fresh visit.
         row.dead = [];
         if (i === 0) for (const o of row.overlays.slice(0, 3)) for (const b of o.buttons) {
-          const t = await open(urls[i], w, null).catch(() => null);
+          const t = await open(urls[i], w, null, false).catch(() => null);
           if (!t) continue;
           try {
             const before = t.page.url();
@@ -32073,7 +32166,7 @@ function oldParts(rows2, pathOf2 = (u) => new URL(u).pathname) {
     const desktop = rows2.find((x) => x.url === r.url && x.width === "desktop");
     const only = desktop?.widthOnly?.[r.width];
     const popups = (r.overlays ?? []).filter((o) => o.kind === "popup" && o.shape).map((o) => o.shape);
-    out2.push({ page: pathOf2(r.url), width: r.width, carousels: r.parts.carousels, ...r.parts.sections?.length ? { sections: r.parts.sections } : {}, ...only?.length ? { widthOnly: only } : {}, ...popups.length ? { popups } : {}, ...r.parts.type && Object.keys(r.parts.type).length ? { type: r.parts.type } : {}, ...r.parts.sizes?.length ? { sizes: r.parts.sizes } : {}, ...r.parts.icons?.length ? { icons: r.parts.icons } : {}, ...r.parts.reviews ? { reviews: r.parts.reviews } : {} });
+    out2.push({ page: pathOf2(r.url), width: r.width, ...r.parts.v ? { v: r.parts.v } : {}, ...r.parts.stuck ? { stuck: r.parts.stuck } : {}, carousels: r.parts.carousels, ...r.parts.sections?.length ? { sections: r.parts.sections } : {}, ...only?.length ? { widthOnly: only } : {}, ...popups.length ? { popups } : {}, ...r.parts.type && Object.keys(r.parts.type).length ? { type: r.parts.type } : {}, ...r.parts.sizes?.length ? { sizes: r.parts.sizes } : {}, ...r.parts.icons?.length ? { icons: r.parts.icons } : {}, ...r.parts.reviews ? { reviews: r.parts.reviews } : {} });
   }
   return out2;
 }
@@ -32111,16 +32204,19 @@ function partsFindings(old, preview, pathOf2 = (u) => new URL(u).pathname) {
       let j = overlap.reduce((best, v, k) => v > (overlap[best] ?? -1) ? k : best, -1);
       if (j < 0 || (overlap[j] ?? 0) <= 0) j = n2.carousels.findIndex((x, k) => !used.has(k) && x.items === c.items);
       if (j >= 0) used.add(j);
-      const diff = carouselChanges(c, j >= 0 ? n2.carousels[j] : void 0);
+      const diff = c.cold ? [] : carouselChanges(c, j >= 0 ? n2.carousels[j] : void 0);
       if (diff.length) found.push({ id: `slider:${o.page}:${o.width}:${i + 1}`, page: o.page, width: o.width, what: `${sliderName(c)} ${diff.join(", ")}` });
     });
     n2.carousels.forEach((x, j) => {
       if (!used.has(j) && x.items >= 2 && x.kind === "carousel") found.push({ id: `slider-added:${o.page}:${o.width}:${j + 1}`, page: o.page, width: o.width, what: `the preview adds ${sliderName(x)}, which the old page does not show at this width` });
     });
     const said = (line) => line.replace(/\d+/g, "#").slice(0, 120);
-    if (o.sections?.length && n2.sections?.length) for (const line of sectionChanges(o.sections, n2.sections)) found.push({ id: `sections:${o.page}:${o.width}:${said(line)}`, page: o.page, width: o.width, what: line });
+    const cold = o.carousels.some((c) => c.cold);
+    if (o.sections?.length && n2.sections?.length) for (const line of sectionChanges(o.sections, n2.sections).filter((l) => !cold || !/ as tall \(/.test(l))) found.push({ id: `sections:${o.page}:${o.width}:${said(line)}`, page: o.page, width: o.width, what: line });
     if (o.type && n2.type) for (const line of typeChanges(o.type, n2.type)) found.push({ id: `type:${o.page}:${o.width}:${said(line)}`, page: o.page, width: o.width, what: line });
     if (o.sizes?.length && n2.sizes?.length) for (const line of sizeChanges(o.sizes, n2.sizes)) found.push({ id: `sizes:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
+    if (o.sizes?.length && n2.sizes?.length) for (const line of fontChanges(o.sizes, n2.sizes)) found.push({ id: `fonts:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
+    if (o.stuck && n2.stuck) for (const line of stuckChanges(o.stuck, n2.stuck)) found.push({ id: `stuck:${o.page}:${o.width}:${said(line)}`, page: o.page, width: o.width, what: line });
     const otherOnly = old.find((x) => x.page === o.page && x.width !== o.width)?.widthOnly ?? [];
     const bigNow = new Set(n2.big ?? []);
     const extra = n2.big ? otherOnly.filter((p) => p.pics.some((x) => bigNow.has(x))) : [];
@@ -32200,6 +32296,7 @@ function sectionChanges(old, now) {
       if (x.o.logoSize && n2.logoSize && (n2.logoSize > x.o.logoSize * 1.2 || n2.logoSize < x.o.logoSize / 1.2)) lines.push(`the header's logo is ${n2.logoSize}px, the old one ${x.o.logoSize}px`);
       if (x.o.height >= 40 && (n2.height > x.o.height * 1.35 || n2.height < x.o.height / 1.35)) lines.push(`the header is ${n2.height}px tall, the old one ${x.o.height}px`);
     }
+    if (x.o.part && x.o.part === n2.part && x.o.bg && n2.bg && colorFar(x.o.bg, n2.bg)) lines.push(`the ${x.o.part}'s background is ${n2.bg}, the old one ${x.o.bg}`);
     if (x.o.part === "footer" && n2.part === "footer") {
       if (x.o.cols && x.o.cols !== (n2.cols ?? 0)) lines.push(`the footer has ${n2.cols ?? 0} columns, the old one ${x.o.cols}`);
       if (x.o.height >= 80 && (n2.height > x.o.height * 1.6 || n2.height < x.o.height / 1.6)) lines.push(`the footer is ${n2.height}px tall, the old one ${x.o.height}px`);
@@ -32215,12 +32312,37 @@ var colorFar = (a, b) => {
   return x.reduce((s, c, i) => s + Math.abs(c - y[i]), 0) > 60;
 };
 function sizeChanges(o, n2) {
-  const now = new Map(n2);
+  const now = new Map(n2.map(([t, s]) => [t, s]));
   const off = o.map(([t, a]) => ({ t, a, b: now.get(t) })).filter((x) => x.b !== void 0 && Math.abs(x.a - x.b) >= 3 && Math.max(x.a, x.b) / Math.max(1, Math.min(x.a, x.b)) > 1.15);
   if (!off.length) return [];
   off.sort((x, y) => Math.max(y.a, y.b) / Math.min(y.a, y.b) - Math.max(x.a, x.b) / Math.min(x.a, x.b));
   const named = off.slice(0, 6).map((x) => `"${shortKey(x.t.replace(/ #\d+$/, ""))}" ${x.b}px (old ${x.a}px)`);
   return [`${off.length} ${off.length === 1 ? "text is" : "texts are"} another size than on the old site: ${named.join(", ")}${off.length > 6 ? ` and ${off.length - 6} more` : ""}. Set each text's size, at this width, as the old site has it`];
+}
+function fontChanges(o, n2) {
+  const now = new Map(n2.map(([t, , f, w]) => [t, { f, w }]));
+  const off = [];
+  let count = 0;
+  for (const [t, , f, w] of o) {
+    const b = now.get(t);
+    if (!b || !f || !b.f) continue;
+    const fam = !GENERIC_FONTS2.has(f) && !GENERIC_FONTS2.has(b.f) && f !== b.f;
+    const heavy = w !== void 0 && b.w !== void 0 && Math.abs(w - b.w) >= 200;
+    if (!fam && !heavy) continue;
+    count++;
+    if (off.length < 6) off.push(`"${shortKey(t.replace(/ #\d+$/, ""))}" ${fam ? b.f : ""}${fam && heavy ? " " : ""}${heavy ? `weight ${b.w}` : ""} (old ${fam ? f : ""}${fam && heavy ? " " : ""}${heavy ? `weight ${w}` : ""})`);
+  }
+  if (count < 2) return [];
+  return [`${count} texts are in another font or weight than on the old site: ${off.join(", ")}${count > 6 ? ` and ${count - 6} more` : ""}. Load the old site's font files and set each text's font and weight as the old site has it`];
+}
+function stuckChanges(o, n2) {
+  const say = (s) => `the bar${s.words.length ? ` with ${listWords(s.words.map((w) => `"${shortKey(w)}"`))}` : ""} (${s.height}px)`;
+  if (o.length && !n2.length) return [`on the old site ${o.map(say).join(" and ")} stays at the top while a visitor scrolls; on the preview nothing does. Keep it at the top as the old one does`];
+  if (!o.length && n2.length) return [`the preview keeps ${n2.map(say).join(" and ")} at the top while a visitor scrolls; the old site lets it scroll away`];
+  const lines = [];
+  const oh = o.reduce((a, s) => a + s.height, 0), nh = n2.reduce((a, s) => a + s.height, 0);
+  if (oh >= 20 && (nh > oh * 1.5 || nh < oh / 1.5)) lines.push(`what stays at the top while a visitor scrolls is ${nh}px tall, the old one ${oh}px: ${o.map(say).join(" and ")}`);
+  return lines;
 }
 var TYPE_NAMES = { h1: "main heading", h2: "section headings", h3: "small headings", text: "body text", menu: "menu links" };
 var GENERIC_FONTS2 = /* @__PURE__ */ new Set(["", "serif", "sans-serif", "system-ui", "-apple-system", "blinkmacsystemfont", "inherit", "initial"]);
@@ -32278,6 +32400,8 @@ function partsLines(old) {
     const ty = o.type ? Object.keys(TYPE_NAMES).filter((k) => o.type[k]).map((k) => `${TYPE_NAMES[k]} ${o.type[k].size}px ${o.type[k].family} ${o.type[k].weight}`) : [];
     if (ty.length) lines.push(`${o.page}  ${o.width}  type: ${ty.join(", ")}`);
     if (o.icons?.length) lines.push(`${o.page}  ${o.width}  ${o.icons.length} icons: ${o.icons.filter((k) => !k.startsWith("svg:")).slice(0, 8).join(", ") || "drawn in the page"}`);
+    if (o.stuck?.length) lines.push(`${o.page}  ${o.width}  stays at the top while scrolling: ${o.stuck.map((s) => `a ${s.height}px bar${s.words.length ? ` with ${s.words.map((w) => `"${shortKey(w)}"`).join(", ")}` : ""}`).join(", ")}`);
+    for (const x of (o.sections ?? []).filter((y) => y.part && y.bg)) lines.push(`${o.page}  ${o.width}  ${x.part} background ${x.bg}`);
     if (o.reviews) lines.push(`${o.page}  ${o.width}  reviews${o.reviews.vendor ? ` from ${o.reviews.vendor}` : ""}, ${o.reviews.height}px tall`);
     for (const f of (o.sections ?? []).filter((x) => x.part === "footer" && x.cols)) lines.push(`${o.page}  ${o.width}  footer: ${f.cols} columns, ${f.height}px tall`);
     for (const p of o.popups ?? []) lines.push(`${o.page}  ${o.width}  pop up${p.title ? ` "${shortKey(p.title)}"` : ""}: ${p.fields} fields, ${p.width}x${p.height}px${p.picture ? p.pic ? `, the picture ${p.pic}` : ", a picture" : ""}${p.actions.length ? `, buttons ${p.actions.map((a) => `"${shortKey(a)}"`).join(", ")}` : ""}`);
@@ -32311,7 +32435,7 @@ async function engine(run) {
   const channel = channelFor(browser);
   return channel ? [`--channel=${channel}`] : [`--exec=${browser}`];
 }
-var waitFor = (pages) => Math.min(30 * 6e4, 12e4 + pages * 24e4);
+var waitFor = (pages) => Math.min(30 * 6e4, 12e4 + pages * 3e5);
 async function probePages(urls, workDir, run = runNpx, opts = {}) {
   if (!urls.length) return [];
   try {
@@ -32542,7 +32666,7 @@ async function migrateAuditCommand(root, opts = {}, probe = probePages) {
   const kept = partsLines(parts2);
   if (kept.length) {
     say(`Sliders and parts that show at one width only, each kept as it is (verify checks them, also in ${AUDIT_FILE.split(sep4).join("/")} under parts):`);
-    for (const l of kept.slice(0, 40)) say(`  ${l}`);
+    for (const l of kept.slice(0, 60)) say(`  ${l}`);
     say("Build each slider with the same items, as many at a time, the same fade or slide, moving by itself when the old one does, with its arrows and dots, and each one width part at its own width only (a phone picture stays the phone picture).");
   }
   if (!findings.length) {
@@ -33641,6 +33765,10 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
   const unread = probed && auditParts ? [...new Set(auditParts.filter((o) => onlyHere(o.page) && !probed.some((r) => !r.error && r.parts && r.width === o.width && new URL(r.url).pathname === o.page)).map((o) => `${readableUrl(o.page)} at ${o.width} width`))] : [];
   if (unread.length) {
     out(`The browser did not finish reading ${unread.join(", ")}, so it was not compared with the old site. Run verify again.`);
+    process.exitCode = 1;
+  }
+  if (probed && auditParts?.some((o) => (o.v ?? 1) < PARTS_VERSION)) {
+    out("audit.json was measured by an older DeployAI, so the old site's fonts, colors and what stays at the top while scrolling were not compared. Run npx deployai@latest migrate audit, then verify again.");
     process.exitCode = 1;
   }
   if (partsLost.length) {
