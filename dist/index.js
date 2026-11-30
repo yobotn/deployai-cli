@@ -23505,7 +23505,7 @@ var OWNER_TEXT_RULE = "Write to the owner in short plain text, with no file path
 var START_LOGIN_WAIT_LINE = "For the agent: this command prints your instructions after the owner approves the login in the browser. Ask the owner to approve it now. If your tool stops this command, run the same command again. Do not build, scan or download anything before your instructions print.";
 var START_FILE = ".deployai/start.md";
 var START_WAIT_LINE = `For the agent: this can take several minutes, and your instructions print at the very end. Wait for it to end. If your tool moves it to the background, wait for it to finish, then read its whole output, or read ${START_FILE}. Do not start any work, ask the owner anything or act on the scan lines before you have read the instructions.`;
-var START_FAIL_LINE = "If anything fails, tell the owner in one or two short sentences what happened and what happens now, with no technical words. Give the cause only when it helps them, in simple words. When a command says the connection dropped or DeployAI cannot be reached, wait 15 seconds and run the same command once more before you tell the owner. If the owner says no to a step, tell them in one sentence why it is needed and ask once more; after a second no, leave that step out or stop. When a sandbox stops a command or blocks the internet (every address fails the same way), or you run on a cloud computer instead of the owner's, read https://deployai.co.il/fix.md and do what it says. Do not suggest another coding tool.";
+var START_FAIL_LINE = "If anything fails, tell the owner in one or two short sentences what happened and what happens now, with no technical words. Give the cause only when it helps them, in simple words. When a command says the connection dropped or DeployAI cannot be reached, wait 15 seconds and run the same command once more before you tell the owner. If the owner says no to a step, tell them in one sentence why it is needed and ask once more; after a second no, leave that step out or stop. When a sandbox stops a command or blocks the internet (every address fails the same way), or you run in a chat's code box with no real terminal, read https://deployai.co.il/fix.md and do what it says. A coding agent on a cloud computer (Claude Code on the web, Grok Bot) works: carry on, and read the same page only when something there is blocked. Do not suggest another coding tool.";
 
 // ../shared/src/cli-map.ts
 var n = (id2, lane, label, summaryHe, summaryEn) => ({ id: id2, lane, label, summaryHe, summaryEn });
@@ -27297,7 +27297,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.76";
+var CLI_VERSION = "0.1.0-beta.77";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -31718,7 +31718,7 @@ var INSPECT = String.raw`() => {
   const consentMode = dl.some((e) => e && e[0] === 'consent' && e[1] === 'default' && e[2] && (e[2].analytics_storage === 'denied' || e[2].ad_storage === 'denied'));
   return { overlays, overflow, total, small, smallSample, faint, faintSample, consentMode };
 }`;
-var PARTS_VERSION = 4;
+var PARTS_VERSION = 5;
 var PARTS = String.raw`() => {
   const PARTS_V = ${PARTS_VERSION};
   const PRICE_RE = /^\s*([₪$€£]\s*[\d.,]+|[\d.,]+\s*[₪$€£])\s*$/;
@@ -31754,7 +31754,7 @@ var PARTS = String.raw`() => {
   const homeLink = (a) => { try { const u = new URL(a.getAttribute('href') || '', location.href); return host(u.hostname) === host(location.hostname) && (u.pathname === '/' || u.pathname === '') && !u.hash; } catch (e) { return false; } };
   const isLogo = (el) => { const a = el.closest('a[href]'); if (a && homeLink(a)) return true; if (/logo|לוגו/i.test((el.getAttribute('alt') || '') + ' ' + (el.getAttribute('src') || '').split('/').pop())) return true; for (let e = el, n = 0; e && n < 3; e = e.parentElement, n++) if (/logo|brand/i.test(String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className || ''))) return true; return false; };
   // What a header link is (D-1288), from its address, names and words; null for a plain link.
-  const KINDS = [['search', /search|חיפוש|[?&]s=/i], ['cart', /cart|basket|bag|checkout|עגלה|סל(\s|$)/i], ['wishlist', /wishlist|favou?rite|heart|מועדפ/i], ['account', /account|login|log-in|sign-?in|user|profile|my-?account|חשבון|התחבר/i], ['phone', /^tel:/i], ['whatsapp', /wa\.me|whatsapp/i], ['social', /facebook|instagram|tiktok|youtube|linkedin|twitter|x\.com\//i], ['menu', /menu-toggle|hamburger|burger|mobile-menu|nav-toggle|offcanvas/i]];
+  const KINDS = [['search', /search|חיפוש|[?&]s=/i], ['cart', /cart|basket|bag|checkout|עגלה|סל(\s|$)/i], ['wishlist', /wishlist|favou?rite|heart|מועדפ/i], ['account', /account|login|log-in|sign-?in|user|profile|my-?account|חשבון|התחבר/i], ['phone', /^tel:/i], ['whatsapp', /wa\.me|whatsapp/i], ['social', /facebook|instagram|tiktok|youtube|linkedin|twitter|x\.com\//i], ['menu', /menu-toggle|hamburger|burger|mobile-menu|nav-toggle|offcanvas|open menu|toggle menu|פתיחת תפריט/i]];
   // A search box a visitor types in is not a search icon that opens one (bali-studio 2026-11-29: the old header's search box
   // came back as an icon, and both counted as search).
   const BOX = 'input[type=search], input[name=s], input[placeholder*=חיפוש], input[placeholder*=חפש], input[placeholder*=search i]';
@@ -31822,6 +31822,37 @@ var PARTS = String.raw`() => {
   const near = (el, sel) => Boolean(nearEl(el, sel));
   const ARROW = '[class*=prev], [class*=next], [class*=arrow], [aria-label*=prev i], [aria-label*=next i], [aria-label*=הקודם], [aria-label*=הבא]';
   const DOTS = '[class*=pagination], [class*=dots], [class*=bullet], [role=tablist]';
+  // A slider's two arrows, the leftmost and the rightmost button near it, and how each looks (D-1302, bali-studio v77: the old
+  // arrows were 47px teal squares and the copy's 36px white circles, and verify only held that arrows were there).
+  const arrowsOf = (el) => {
+    for (let e = el, n = 0; e && n < 3; e = e.parentElement, n++) {
+      if (n && (e.getBoundingClientRect().width > el.getBoundingClientRect().width * 1.3 || found.filter((f) => e.contains(f.el)).length > 1)) break;
+      const all = [...e.querySelectorAll(ARROW)].filter((a) => { const q = a.getBoundingClientRect(); return shown(a) && q.width >= 10 && q.width <= 120 && q.height >= 10 && q.height <= 120; });
+      const outer = all.filter((a) => !all.some((o) => o !== a && o.contains(a))).sort((p, q) => p.getBoundingClientRect().left - q.getBoundingClientRect().left);
+      if (outer.length >= 2) return [outer[0], outer[outer.length - 1]];
+    }
+    return null;
+  };
+  // Which way an arrow's icon points: its icon's name, its drawn character, or the slider library's own icon, then turned over
+  // when a transform mirrors it. Null when nothing says.
+  const dirOf = (a) => {
+    const names = [a, ...a.querySelectorAll('*')].slice(0, 8).map((e) => String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className || '') + ' ' + (e.getAttribute('data-icon') || '')).join(' ');
+    let d = (names.match(/(?:chevron|arrow|angle|caret|long-arrow)s?[-_]?(left|right|back|forward)/i) || [])[1] || null;
+    if (!d) for (const e of [a, ...a.querySelectorAll('*')].slice(0, 8)) for (const pe of [null, '::before', '::after']) { const c = (pe ? getComputedStyle(e, pe).content : (e.childNodes.length === 1 && e.firstChild.nodeType === 3 ? e.textContent : '')) || ''; if (/prev|[‹<←❮〈«]/.test(c)) d = 'left'; else if (/next|[›>→❯〉»]/.test(c)) d = 'right'; if (d) break; }
+    if (!d) return null;
+    d = /left|back/i.test(d) ? 'left' : 'right';
+    for (const e of [a, ...a.querySelectorAll('svg, i, img')].slice(0, 4)) { const t = getComputedStyle(e).transform; const m = t && t !== 'none' ? t.match(/-?[\d.]+/g) : null; if (m && Number(m[0]) < -0.5) d = d === 'left' ? 'right' : 'left'; }
+    return d;
+  };
+  const lookOf = (a) => {
+    const q = a.getBoundingClientRect(), s = getComputedStyle(a);
+    let fill = rgb(s.backgroundColor); if (!fill || fill.a < 0.1) { const k = [...a.querySelectorAll('*')].find((x) => { const c = rgb(getComputedStyle(x).backgroundColor); const xq = x.getBoundingClientRect(); return c && c.a >= 0.1 && xq.width >= q.width * 0.6; }); fill = k ? rgb(getComputedStyle(k).backgroundColor) : null; }
+    const rad = s.borderTopLeftRadius.endsWith('%') ? (parseFloat(s.borderTopLeftRadius) * q.width) / 100 : parseFloat(s.borderTopLeftRadius) || 0;
+    const ring = parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== 'none';
+    const shape = !fill && !ring ? 'bare' : rad >= Math.min(q.width, q.height) * 0.4 ? 'round' : rad > 3 ? 'rounded' : 'square';
+    const ic = a.querySelector('svg, i') || a;
+    return { w: Math.round(q.width), h: Math.round(q.height), shape, bg: fill && fill.a >= 0.1 ? hex(fill) : 'none', fg: hex(rgb(getComputedStyle(ic).color) || { r: 0, g: 0, b: 0 }), ...(ring ? { ring: Math.round(parseFloat(s.borderTopWidth)) } : {}), dir: dirOf(a) };
+  };
   const state = (c) => {
     const cr = c.el.getBoundingClientRect(); let best = '', most = -1;
     for (const it of c.items) { const r = it.getBoundingClientRect(); const w = Math.max(0, Math.min(r.right, cr.right) - Math.max(r.left, cr.left)), h = Math.max(0, Math.min(r.bottom, cr.bottom) - Math.max(r.top, cr.top)); const a = w * h * Number(getComputedStyle(it).opacity); if (a > most) { most = a; best = it.__dpKey; } }
@@ -31855,9 +31886,24 @@ var PARTS = String.raw`() => {
     const inset = mid(insets);
     // How wide the slider shows (D-1300, bali-studio v76: the old Best Sellers sat inside 73px margins, the copy ran to 10px).
     const span = cr.width > 100 ? Math.round(cr.width) : undefined;
-    carousels.push({ kind: c.kind, items: keys.length, keys: keys.slice(0, 12), ...(cold ? { cold: true } : {}), ...(span ? { span } : {}), ...(gap !== undefined ? { gap } : {}), ...(itemW ? { itemW } : {}), ...(itemH ? { itemH } : {}), ...(inset !== undefined ? { inset } : {}), perView: view(c), arrows: near(c.el, ARROW), dots: Boolean(dot), ...(dotsGap !== undefined ? { dotsGap } : {}) });
+    const two = arrowsOf(c.el); const arrowLook = two ? two.map(lookOf) : null;
+    carousels.push({ ...(arrowLook ? { arrowLook } : {}), kind: c.kind, items: keys.length, keys: keys.slice(0, 12), ...(cold ? { cold: true } : {}), ...(span ? { span } : {}), ...(gap !== undefined ? { gap } : {}), ...(itemW ? { itemW } : {}), ...(itemH ? { itemH } : {}), ...(inset !== undefined ? { inset } : {}), perView: view(c), arrows: near(c.el, ARROW), dots: Boolean(dot), ...(dotsGap !== undefined ? { dotsGap } : {}) });
   }
   window.__dpParts = found; window.__dpState = state; window.__dpView = view;
+  // The left arrow of slider k and where its items stand, for the prober to click it and see which way they move.
+  window.__dpLeft = (k) => { const a = found[k] && arrowsOf(found[k].el); if (!a) return null; const q = a[0].getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; };
+  window.__dpXs = (k) => found[k].items.map((it) => it.getBoundingClientRect().left);
+  // Clicks slider k's left arrow and follows its items frame by frame: a looping slider first jumps its strip and then glides,
+  // so only the glide counts (each frame's middle move under 80px), summed over 900ms. Null when nothing glided.
+  window.__dpClickWay = async (k) => {
+    const c = found[k]; const a = c && arrowsOf(c.el); if (!a) return null;
+    const xs = () => c.items.map((it) => it.getBoundingClientRect().left);
+    const med = (v) => { const q = [...v].sort((x, y) => x - y); return q[Math.floor(q.length / 2)] || 0; };
+    a[0].click();
+    let before = xs(), sum = 0; const t0 = performance.now();
+    while (performance.now() - t0 < 900) { await new Promise((r) => requestAnimationFrame(r)); const now = xs(); const m = med(now.map((x, j) => x - before[j])); if (Math.abs(m) < 80) sum += m; before = now; }
+    return Math.abs(sum) > 15 ? (sum > 0 ? 'right' : 'left') : null;
+  };
   // The page's sections in order: wrappers that only hold sections are opened, so a builder's nesting and a plain
   // main > section read alike. Each section carries its headings, pictures and link words, to be matched across sites.
   const H = innerHeight;
@@ -31877,6 +31923,8 @@ var PARTS = String.raw`() => {
     }
   };
   walk(document.body, 0);
+  // A floating button or chat bubble is no section's content; a sticky header row is (bali-studio: its own row turns fixed).
+  const fixedEls = [...document.querySelectorAll('body *')].filter((e) => getComputedStyle(e).position === 'fixed');
   const sections = blocks.slice(0, 40).map((b) => {
     const keys = [];
     const add = (k) => { k = norm(k).slice(0, 40); if (k.length >= 3 && !keys.includes(k) && keys.length < 14) keys.push(k); };
@@ -31885,6 +31933,14 @@ var PARTS = String.raw`() => {
     // Shown links first, then the first 30: a mega menu's hidden links came first and left the header with no words (D-1288).
     for (const a of [...b.querySelectorAll('a, button')].filter(shown).slice(0, 30)) add(a.textContent || '');
     const r = b.getBoundingClientRect();
+    // Where its content starts and ends across the screen (D-1302, bali-studio v77: at 1920px the old header's content sat in a
+    // centered 1502px and Best Sellers in 1280px, and the copy ran both across the whole width). Its pictures, words and links in
+    // its own height, never a fixed button or an open sub menu.
+    // A sticky header can be read mid change, its links outside its own box: a header's leaves count at any height.
+    const stick = b.matches(HEAD) || Boolean(b.querySelector('.elementor-location-header'));
+    const leaves = [...b.querySelectorAll('img, svg, i, video, h1, h2, h3, h4, h5, h6, p, a, button, input, li, [role=button]')].slice(0, 4000).map((e) => [e, e.getBoundingClientRect()]).filter(([e, q]) => q.width > 4 && q.height > 4 && q.right > 0 && q.left < W && (stick || (q.top + q.height / 2 >= r.top && q.top + q.height / 2 <= r.bottom)) && getComputedStyle(e).visibility !== 'hidden' && !fixedEls.some((f) => f.contains(e) && f.getBoundingClientRect().width < W * 0.6)).slice(0, 400).map(([, q]) => q);
+    const cl = leaves.length ? Math.max(0, Math.min(...leaves.map((q) => q.left))) : 0, cr2 = leaves.length ? Math.min(W, Math.max(...leaves.map((q) => q.right))) : 0;
+    const cx = leaves.length && cr2 - cl > 40 ? [Math.round(cl), Math.round(cr2 - cl)] : null;
     const head = b.querySelector('h1, h2, h3, h4'); const label = (head && norm(head.textContent || '').slice(0, 40)) || keys.find((k) => !/\s/.test(k) && /[-_\d]/.test(k)) || keys[0] || b.tagName.toLowerCase();
     const part = b.matches(HEAD) || b.querySelector('.elementor-location-header') ? 'header' : b.matches(FOOT) || b.querySelector('.elementor-location-footer') ? 'footer' : null;
     // A header's rows (its links grouped by line), where its logo sits, and a footer's columns (bali-studio 2026-11-29:
@@ -31893,24 +31949,24 @@ var PARTS = String.raw`() => {
     if (part) {
       // The color a visitor sees over most of it: the innermost solid box covering half of it or more paints on top
       // (bali-studio 2026-11-30: a light teal footer band sat in a white wrapper, and the copy's footer came back white).
-      const area = r.width * r.height; let fill = null, deep = -1;
-      for (const e of [b, ...b.querySelectorAll('*')].slice(0, 1500)) {
-        const c = rgb(getComputedStyle(e).backgroundColor);
-        if (!c || c.a < 0.5) continue;
-        const er = e.getBoundingClientRect();
-        if (er.width * er.height < area * 0.5) continue;
-        let d = 0; for (let x = e; x && x !== b; x = x.parentElement) d++;
-        if (d >= deep) { deep = d; fill = c; }
+      // Read at points across it, the deepest painted box at each point (D-1302, bali-studio v77: the phone header's teal came
+      // from five 78px columns side by side, none of them half the header, so it read as white).
+      const solid = [b, ...b.querySelectorAll('*')].slice(0, 3000).map((e) => { const c = rgb(getComputedStyle(e).backgroundColor); if (!c || c.a < 0.5) return null; const er = e.getBoundingClientRect(); if (er.width < 3 || er.height < 3 || (er.height < r.height * 0.5 && er.width < r.width * 0.5)) return null; let d = 0; for (let x = e; x && x !== b; x = x.parentElement) d++; return { c, er, d }; }).filter(Boolean);
+      let under = null; for (let x = b.parentElement; !under && x; x = x.parentElement) { const c = rgb(getComputedStyle(x).backgroundColor); if (c && c.a >= 0.5) under = c; }
+      const tally = {};
+      for (let i = 0; i < 24; i++) for (let j = 0; j < 4; j++) {
+        const px = r.left + (r.width * (i + 0.5)) / 24, py = r.top + (r.height * (j + 0.5)) / 4;
+        let top = null; for (const s of solid) if (px >= s.er.left && px < s.er.right && py >= s.er.top && py < s.er.bottom && (!top || s.d >= top.d)) top = s;
+        const k = hex(top ? top.c : under || { r: 255, g: 255, b: 255 }); tally[k] = (tally[k] || 0) + 1;
       }
-      for (let x = b.parentElement; !fill && x; x = x.parentElement) { const c = rgb(getComputedStyle(x).backgroundColor); if (c && c.a >= 0.5) fill = c; }
-      layout.bg = hex(fill || { r: 255, g: 255, b: 255 });
+      layout.bg = Object.entries(tally).sort((p, q) => q[1] - p[1])[0][0];
       // Links only, not the logo: a tall logo between two rows is no row of its own.
       // Each link with what it is (D-1288): a cart, an account, a search and the like, so a row is held by what it holds,
       // not only by its count (bali-studio's shop row came back as other links of the same number).
       // Also an icon a visitor clicks that is no link (D-1288): bali-studio's search and menu are divs with a pointer, so the
       // old phone row counted 3 and the copy's real buttons 6, and the agent once turned buttons into divs to match.
       const clickable = [...b.querySelectorAll('a, button, ' + BOX + ', [role=button], [onclick], div, span')].filter((e) => e.matches('a, button, ' + BOX + ', [role=button], [onclick]') || (e.querySelector('svg, i') && !e.querySelector('a, button, div div') && !e.closest('a, button') && getComputedStyle(e).cursor === 'pointer' && e.getBoundingClientRect().width < 80));
-      const links = clickable.filter((a) => !clickable.some((o) => o !== a && o.contains(a) && o.matches('div, span'))).filter((a) => seen(a) && a.getBoundingClientRect().height < 60 && !a.querySelector('img[src*=logo i], [class*=logo]')).map((a) => Object.assign(a.getBoundingClientRect().toJSON(), { kind: kindOf(a), word: wordOf(a) })).sort((x, y) => (x.top + x.height / 2) - (y.top + y.height / 2));
+      const links = clickable.filter((a) => !clickable.some((o) => o !== a && o.contains(a) && o.matches('div, span'))).filter((a) => seen(a) && a.getBoundingClientRect().height < 60 && !a.querySelector('img[src*=logo i], [class*=logo]')).map((a) => { const q = a.getBoundingClientRect(); const ic = a.querySelector('svg, i, img'); const iq = ic ? ic.getBoundingClientRect() : null; return Object.assign(q.toJSON(), { kind: kindOf(a), word: wordOf(a), size: Math.round(iq && iq.width > 4 ? Math.max(iq.width, iq.height) : Math.min(q.width, q.height)) }); }).sort((x, y) => (x.top + x.height / 2) - (y.top + y.height / 2));
       const rows = [];
       for (const x of links) { const m = x.top + x.height / 2; const last = rows[rows.length - 1]; if (last && m - last.m <= 14) last.items.push(x); else rows.push({ m, items: [x] }); }
       if (part === 'header') {
@@ -31918,7 +31974,12 @@ var PARTS = String.raw`() => {
         // Each row: how many links, and how much of the header's width they span (a menu across the page or packed in the middle).
         // Each row also from left to right, every item by what it is or its words, so a link or icon in another place shows
         // (bali-studio 2026-11-29: "צור קשר" moved to the menu row and the icons came in another order, with the same kinds).
-        layout.lines = rows.slice(0, 4).map((w) => { const kinds = [...new Set(w.items.map((x) => x.kind).filter(Boolean))]; const lr = [...w.items].sort((p, q) => p.left - q.left); const order = lr.map((x) => x.kind || x.word).filter((v, k, all) => v && all.indexOf(v) === k).slice(0, 16); const words = lr.filter((x) => !x.kind).map((x) => x.word).filter(Boolean).slice(0, 16); const xs = lr.filter((x) => !x.kind && x.word).slice(0, 16).map((x) => [x.word, Math.round((1000 * (x.left + x.width / 2 - r.left)) / Math.max(1, r.width)) / 10]); return { ...(xs.length ? { xs } : {}), links: w.items.length, span: Math.round(100 * (Math.max(...w.items.map((x) => x.right)) - Math.min(...w.items.map((x) => x.left))) / Math.max(1, r.width)), ...(kinds.length ? { kinds } : {}), ...(order.length ? { order } : {}), ...(words.length ? { words } : {}) }; });
+        // The logo takes its place in the order of the row it stands in, and each icon its place across the width and its size
+        // (D-1302, bali-studio v77: on a phone the old account and heart sat right of the logo and the copy's left of it, with the
+        // same order of icons, and 18px icons for 24px to 33px ones).
+        const lgEl = [...b.querySelectorAll('img, svg')].find((i) => shown(i) && isLogo(i)); const lgR = lgEl ? lgEl.getBoundingClientRect() : null;
+        const at = (x) => Math.round((1000 * (x.left + x.width / 2 - r.left)) / Math.max(1, r.width)) / 10;
+        layout.lines = rows.slice(0, 4).map((w) => { const kinds = [...new Set(w.items.map((x) => x.kind).filter(Boolean))]; const all = lgR && lgR.top <= w.m && lgR.bottom >= w.m ? [...w.items, { left: lgR.left, right: lgR.right, width: lgR.width, kind: 'logo', word: '' }] : w.items; const lr = [...all].sort((p, q) => p.left - q.left); const order = lr.map((x) => x.kind || x.word).filter((v, k, all) => v && all.indexOf(v) === k).slice(0, 16); const words = lr.filter((x) => !x.kind).map((x) => x.word).filter(Boolean).slice(0, 16); const xs = lr.filter((x) => !x.kind && x.word).slice(0, 16).map((x) => [x.word, at(x)]); const ix = lr.filter((x, k, l) => x.kind && x.kind !== 'logo' && l.findIndex((y) => y.kind === x.kind) === k).slice(0, 10).map((x) => [x.kind, at(x), x.size]); return { ...(xs.length ? { xs } : {}), ...(ix.length ? { ix } : {}), links: w.items.length, span: Math.round(100 * (Math.max(...w.items.map((x) => x.right)) - Math.min(...w.items.map((x) => x.left))) / Math.max(1, r.width)), ...(kinds.length ? { kinds } : {}), ...(order.length ? { order } : {}), ...(words.length ? { words } : {}) }; });
         // The line under the header (bali-studio 2026-11-29: a 3px line came back as a 1px near white one, so it was gone).
         const under = lineUnder(b, r);
         if (under) layout.line = under;
@@ -31952,7 +32013,7 @@ var PARTS = String.raw`() => {
       if (!cut || e.scrollHeight - e.clientHeight > cut.inside - cut.shows) cut = { shows: e.clientHeight, inside: e.scrollHeight };
     }
     const embed = Boolean(b.querySelector('iframe, [class*=ti-widget], [class*=elfsight], [class*=trustindex]'));
-    return { label, keys, height: Math.round(r.height), heading: Boolean(head && !b.querySelector('iframe')), embed, part, ...(cut ? { cut } : {}), ...layout };
+    return { label, keys, height: Math.round(r.height), heading: Boolean(head && !b.querySelector('iframe')), embed, part, ...(cx ? { cx } : {}), ...(cut ? { cut } : {}), ...layout };
   // A header or footer stays with no words: bali-studio's header was measured (two rows) and then dropped here, so verify
   // had no old header to hold the copy to (D-1288).
   }).filter((s) => s.keys.length || s.part);
@@ -32027,7 +32088,26 @@ var PARTS = String.raw`() => {
   // by words never held it. The middle size of the shown prices that are not struck.
   const priceSizes = [...document.querySelectorAll('body *')].filter((e) => e.children.length <= 2 && PRICE_RE.test(e.textContent || '') && !e.closest('del, s') && shown(e) && !(e.parentElement && PRICE_RE.test(e.parentElement.textContent || ''))).slice(0, 60).map((e) => Math.round(Math.max(...[e, ...e.querySelectorAll('*')].map((x) => parseFloat(getComputedStyle(x).fontSize))))).sort((p, q) => p - q);
   const priceSize = priceSizes.length >= 2 ? priceSizes[Math.floor(priceSizes.length / 2)] : undefined;
-  return { v: PARTS_V, ...(prices ? { prices } : {}), ...(priceSize ? { priceSize } : {}), carousels, sections, states: found.map(state), media: [...media].slice(0, 400), big: [...big].slice(0, 200), sizes, text: words.join(' ').slice(0, 200000), type, icons, ...(reviews ? { reviews } : {}) };
+  // Short texts at the top of the page (a top bar, the header): how many lines each takes, the room it has and its width (D-1302,
+  // bali-studio v77: the sale bar was one line on a 390px phone and two on the copy, which gave it 308px of room for 363px).
+  const tops = [];
+  for (const el of document.querySelectorAll('body *')) {
+    if (tops.length >= 12) break;
+    if (el.closest('script,style,noscript,svg,[role=dialog]') || el.querySelector('div, p, li, ul, h1, h2, h3, h4, section, br')) continue;
+    const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!own || t.length < 8 || t.length > 90 || !seen(el)) continue;
+    const q = el.getBoundingClientRect();
+    if (q.top + scrollY > 320) continue;
+    const rg = document.createRange(); rg.selectNodeContents(el);
+    const fs = parseFloat(getComputedStyle(el).fontSize) || 16;
+    const ys = [...rg.getClientRects()].filter((x) => x.width > 1 && x.height > 4).map((x) => x.top).sort((p, k) => p - k);
+    const lines = ys.length ? ys.filter((y, k) => !k || y - ys[k - 1] > fs * 0.5).length : 1;
+    let blk = el; while (blk.parentElement && getComputedStyle(blk).display.startsWith('inline')) blk = blk.parentElement;
+    const bs = getComputedStyle(blk);
+    tops.push([t.slice(0, 60), lines, Math.round(blk.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight)), Math.round(rg.getBoundingClientRect().width)]);
+  }
+  return { v: PARTS_V, ...(tops.length ? { tops } : {}), ...(prices ? { prices } : {}), ...(priceSize ? { priceSize } : {}), carousels, sections, states: found.map(state), media: [...media].slice(0, 400), big: [...big].slice(0, 200), sizes, text: words.join(' ').slice(0, 200000), type, icons, ...(reviews ? { reviews } : {}) };
 }`;
 var MARK = String.raw`() => { let i = 0; const out = []; for (const el of document.querySelectorAll('body *')) { if (el.__dpi === undefined) el.__dpi = i; i++; if (el.closest('script,style,noscript')) continue; const r = el.getBoundingClientRect(); if (r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== 'hidden') out.push(el.__dpi); } return out; }`;
 var ONLY = String.raw`(only) => {
@@ -32164,6 +32244,39 @@ const WIDTHS = [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', w
           await page.waitForTimeout(1500);
           p.stuck = await page.evaluate(STUCK).catch(() => []);
           await page.evaluate(() => scrollTo(0, 0));
+          // Which way each slider's left arrow moves its items (D-1302): a right to left slider's arrows flipped, under any name.
+          const here = page.url();
+          for (let k = 0; k < Math.min(6, p.carousels.length); k++) {
+            if (!p.carousels[k].arrowLook || page.url() !== here) continue;
+            try {
+              await page.evaluate('(() => { window.__dpParts[' + k + '].el.scrollIntoView({ block: "center" }); return null; })()');
+              await page.waitForTimeout(500);
+              const at = await page.evaluate('window.__dpLeft(' + k + ')');
+              if (!at) continue;
+              // A slider that moves by itself can move during the click: each click waits for a quiet second first, two clicks
+              // are made, and only a direction both agree on counts.
+              const dirs = [];
+              const way = (a, b) => { const d = a.map((x, j) => b[j] - x).filter((v) => Math.abs(v) > 20).sort((u, v) => u - v); return d.length ? (d[Math.floor(d.length / 2)] > 0 ? 'right' : 'left') : null; };
+              for (let tries = 0; tries < 6 && dirs.length < 2; tries++) {
+                const x0 = await page.evaluate('window.__dpXs(' + k + ')');
+                await page.waitForTimeout(1000);
+                const xa = await page.evaluate('window.__dpXs(' + k + ')');
+                if (way(x0, xa)) continue;
+                dirs.push(await page.evaluate('window.__dpClickWay(' + k + ')'));
+                await page.waitForTimeout(400);
+              }
+              if (dirs.length === 2 && dirs[0] && dirs[0] === dirs[1]) p.carousels[k].leftMoves = dirs[0];
+            } catch {}
+          }
+          // The same page at 1920px for each section's width, and at 360px for the top texts' lines (D-1302).
+          if (page.url() === here) try {
+            await page.evaluate(() => scrollTo(0, 0));
+            await page.setViewportSize(w.name === 'desktop' ? { width: 1920, height: 1000 } : { width: 360, height: 780 });
+            await page.waitForTimeout(1500);
+            const again = await page.evaluate('(' + PARTS.parts + ')()');
+            if (w.name === 'desktop') p.wide = (again.sections || []).filter((s) => s.cx).map((s) => ({ label: s.label, keys: s.keys.slice(0, 8), part: s.part, cx: s.cx }));
+            else if (again.tops) p.narrow = again.tops;
+          } catch {}
           row.parts = p;
         } catch {}
         await context.close();
@@ -32216,12 +32329,26 @@ function oldParts(rows2, pathOf2 = (u) => new URL(u).pathname) {
     const desktop = rows2.find((x) => x.url === r.url && x.width === "desktop");
     const only = desktop?.widthOnly?.[r.width];
     const popups = (r.overlays ?? []).filter((o) => o.kind === "popup" && o.shape).map((o) => o.shape);
-    out2.push({ page: pathOf2(r.url), width: r.width, ...r.parts.v ? { v: r.parts.v } : {}, ...r.parts.stuck ? { stuck: r.parts.stuck } : {}, ...r.parts.prices ? { prices: r.parts.prices } : {}, ...r.parts.priceSize ? { priceSize: r.parts.priceSize } : {}, carousels: r.parts.carousels, ...r.parts.sections?.length ? { sections: r.parts.sections } : {}, ...only?.length ? { widthOnly: only } : {}, ...popups.length ? { popups } : {}, ...r.parts.type && Object.keys(r.parts.type).length ? { type: r.parts.type } : {}, ...r.parts.sizes?.length ? { sizes: r.parts.sizes } : {}, ...r.parts.icons?.length ? { icons: r.parts.icons } : {}, ...r.parts.reviews ? { reviews: r.parts.reviews } : {} });
+    out2.push({ page: pathOf2(r.url), width: r.width, ...r.parts.tops?.length ? { tops: r.parts.tops } : {}, ...r.parts.narrow?.length ? { narrow: r.parts.narrow } : {}, ...r.parts.wide?.length ? { wide: r.parts.wide } : {}, ...r.parts.v ? { v: r.parts.v } : {}, ...r.parts.stuck ? { stuck: r.parts.stuck } : {}, ...r.parts.prices ? { prices: r.parts.prices } : {}, ...r.parts.priceSize ? { priceSize: r.parts.priceSize } : {}, carousels: r.parts.carousels, ...r.parts.sections?.length ? { sections: r.parts.sections } : {}, ...only?.length ? { widthOnly: only } : {}, ...popups.length ? { popups } : {}, ...r.parts.type && Object.keys(r.parts.type).length ? { type: r.parts.type } : {}, ...r.parts.sizes?.length ? { sizes: r.parts.sizes } : {}, ...r.parts.icons?.length ? { icons: r.parts.icons } : {}, ...r.parts.reviews ? { reviews: r.parts.reviews } : {} });
   }
   return out2;
 }
 var shortKey = (k) => k.length > 28 ? `${k.slice(0, 28)}...` : k;
 var sliderName = (c) => `the ${c.kind === "strip" ? "scroll strip" : "slider"} of ${c.items} (${shortKey(c.keys[0] ?? "")})`;
+var SHAPE = { round: "circles", rounded: "rounded squares", square: "squares", bare: "bare icons" };
+var arrowWords = (a) => `${a.w}x${a.h}px ${SHAPE[a.shape]}${a.bg === "none" ? " with no fill" : `, filled ${a.bg}`}, icon ${a.fg}${a.ring ? `, a ${a.ring}px ring` : ""}`;
+function arrowChanges(o, n2) {
+  const d = [];
+  const [a, b] = [o[0], n2[0]];
+  const size = Math.abs(a.w - b.w) >= 6 && Math.max(a.w, b.w) / Math.max(1, Math.min(a.w, b.w)) > 1.15;
+  const fill = a.bg === "none" !== (b.bg === "none") || a.bg !== "none" && b.bg !== "none" && colorFar(a.bg, b.bg);
+  if (size || a.shape !== b.shape || fill || colorFar(a.fg, b.fg) || Math.abs((a.ring ?? 0) - (b.ring ?? 0)) >= 1) d.push(`has arrows of ${arrowWords(b)}; the old ones ${arrowWords(a)}`);
+  [0, 1].forEach((k) => {
+    const x = o[k], y = n2[k];
+    if (x.dir && y.dir && x.dir !== y.dir) d.push(`its ${k ? "right" : "left"} arrow points ${y.dir}, the old one ${x.dir}`);
+  });
+  return d;
+}
 function carouselChanges(o, n2) {
   if (!n2) return ["is gone"];
   const d = [];
@@ -32236,6 +32363,8 @@ function carouselChanges(o, n2) {
   if (o.moves && n2.moves && o.effect && n2.effect && o.effect !== n2.effect) d.push(`${n2.effect === "fade" ? "fades" : "slides"}, the old one ${o.effect === "fade" ? "fades" : "slides"}`);
   if (o.perView > 0 && n2.perView > 0 && o.perView !== n2.perView) d.push(`shows ${n2.perView} at a time, the old one ${o.perView}`);
   if (o.arrows && !n2.arrows) d.push("has no arrows");
+  if (o.arrowLook?.length === 2 && n2.arrowLook?.length === 2) d.push(...arrowChanges(o.arrowLook, n2.arrowLook));
+  if (o.leftMoves && n2.leftMoves && o.leftMoves !== n2.leftMoves) d.push(`its left arrow moves the items to the ${n2.leftMoves}, the old one to the ${o.leftMoves}. Keep each arrow's side and direction as the old one (a right to left slider turns them over)`);
   if (o.dots && !n2.dots) d.push("has no dots");
   if (!o.dots && n2.dots) d.push("shows dots, the old one none");
   if (o.dotsGap !== void 0 && n2.dotsGap !== void 0 && Math.abs(o.dotsGap - n2.dotsGap) > 16) d.push(`has its dots ${n2.dotsGap}px below the slides, the old one ${o.dotsGap}px`);
@@ -32273,6 +32402,8 @@ function partsFindings(old, preview, pathOf2 = (u) => new URL(u).pathname) {
     if (o.sizes?.length && n2.sizes?.length) for (const line of fontChanges(o.sizes, n2.sizes)) found.push({ id: `fonts:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
     if (o.prices && n2.prices && o.prices !== n2.prices) found.push({ id: `prices:${o.page}:${o.width}`, page: o.page, width: o.width, what: `a sale shows the struck old price ${n2.prices === "first" ? "before" : "after"} the new one in reading order, and the old site ${o.prices === "first" ? "before" : "after"} (on a Hebrew page, ${o.prices === "first" ? "to its right" : "to its left"}). Keep the old order` });
     if (o.priceSize && n2.priceSize && Math.abs(o.priceSize - n2.priceSize) >= 4 && Math.max(o.priceSize, n2.priceSize) / Math.min(o.priceSize, n2.priceSize) > 1.2) found.push({ id: `priceSize:${o.page}:${o.width}`, page: o.page, width: o.width, what: `the prices are ${n2.priceSize}px, the old ones ${o.priceSize}px` });
+    for (const line of topChanges(o, n2)) found.push({ id: `tops:${o.page}:${o.width}:${said(line)}`, page: o.page, width: o.width, what: line });
+    if (o.wide?.length && n2.wide?.length) for (const line of wideChanges(o.wide, n2.wide)) found.push({ id: `wide:${o.page}:${said(line)}`, page: o.page, width: o.width, what: line });
     if (o.stuck && n2.stuck) for (const line of stuckChanges(o.stuck, n2.stuck)) found.push({ id: `stuck:${o.page}:${o.width}:${said(line)}`, page: o.page, width: o.width, what: line });
     const otherOnly = old.find((x) => x.page === o.page && x.width !== o.width)?.widthOnly ?? [];
     const bigNow = new Set(n2.big ?? []);
@@ -32294,6 +32425,42 @@ function partsFindings(old, preview, pathOf2 = (u) => new URL(u).pathname) {
 }
 var listWords = (w) => w.length < 2 ? w.join("") : `${w.slice(0, -1).join(", ")} and ${w[w.length - 1]}`;
 var rowWords = (l) => `${l.order?.length ? `holds from left to right ${listWords(l.order.map(shortKey))} ` : l.kinds?.length ? `holds ${listWords(l.kinds)} ` : ""}(${l.links} ${l.links === 1 ? "link" : "links"} across ${l.span}%)`;
+function spanChange(o, n2) {
+  if (!o || !n2) return null;
+  const [ol, ow] = o, [nl, nw] = n2;
+  if (!(Math.abs(ow - nw) >= 40 && Math.max(ow, nw) / Math.max(1, Math.min(ow, nw)) > 1.05 || Math.abs(ol - nl) >= 40)) return null;
+  return `'s content runs ${nl}px to ${nl + nw}px across (${nw}px wide), the old one ${ol}px to ${ol + ow}px (${ow}px). Keep the old one's width and space on each side, with its background as wide as the old one`;
+}
+function wideChanges(old, now) {
+  const taken = /* @__PURE__ */ new Set();
+  const lines = [];
+  for (const o of old) {
+    let best = -1, most = 0;
+    now.forEach((n2, j) => {
+      if (taken.has(j) || (o.part ?? null) !== (n2.part ?? null)) return;
+      const sh = n2.keys.filter((k) => o.keys.includes(k)).length + (o.part ? 2 : 0);
+      if (sh > most) {
+        most = sh;
+        best = j;
+      }
+    });
+    if (best < 0) continue;
+    taken.add(best);
+    const w = spanChange(o.cx, now[best].cx);
+    if (w) lines.push(`at 1920px wide, ${o.part ? `the ${o.part}` : `the section "${shortKey(o.label)}"`}${w}`);
+  }
+  return lines;
+}
+function topChanges(o, n2) {
+  const lines = [];
+  for (const [t, ol, room, w] of o.tops ?? []) {
+    const m = (n2.tops ?? []).find((x) => x[0] === t);
+    if (m && m[1] > ol) lines.push(`"${shortKey(t)}" takes ${m[1]} lines, the old one ${ol}: it has ${m[2]}px of room here, ${room}px on the old page. Keep it on ${ol === 1 ? "one line" : `${ol} lines`} with the old side padding and font size`);
+    const s = o.width === "phone" && ol === 1 && w >= 230 ? (n2.narrow ?? []).find((x) => x[0] === t) : void 0;
+    if (s && s[1] > 1 && !(m && m[1] > ol)) lines.push(`"${shortKey(t)}" breaks into ${s[1]} lines on a 360px phone. Keep it on one line there too: shrink its font with clamp(), never cut words`);
+  }
+  return lines;
+}
 function sectionChanges(old, now) {
   const taken = /* @__PURE__ */ new Set();
   const match = old.map((o) => {
@@ -32328,6 +32495,8 @@ function sectionChanges(old, now) {
   pairs.forEach((x, a) => {
     if (!keep2.has(a)) lines.push(`${name(x.o)} is in another place on the preview`);
     const n2 = now[x.j];
+    const wide = spanChange(x.o.cx, n2.cx);
+    if (wide) lines.push(`${name(x.o)}${wide}`);
     if (x.o.part === "header" && n2.part === "header") {
       if (x.o.rows && n2.rows && x.o.rows !== n2.rows) lines.push(`the header has ${n2.rows} ${n2.rows === 1 ? "row" : "rows"} of links, the old one ${x.o.rows}${x.o.lines?.length ? `: ${x.o.lines.map((l, k) => `row ${k + 1} ${rowWords(l)}`).join(", ")}. Build every row` : ""}`);
       else (x.o.lines ?? []).forEach((l, k) => {
@@ -32345,6 +32514,14 @@ function sectionChanges(old, now) {
         const both = (l.order ?? []).filter((v) => (m.order ?? []).includes(v));
         const mine = (m.order ?? []).filter((v) => both.includes(v));
         if (both.length >= 2 && both.join("|") !== mine.join("|")) lines.push(`the header's row ${k + 1} has, from left to right, ${listWords(mine.map(shortKey))}; the old one ${listWords(both.map(shortKey))}. Keep each in its place`);
+        const was = new Map((l.ix ?? []).map(([kd, p, sz]) => [kd, { p, sz }]));
+        const off = (m.ix ?? []).filter(([kd, p]) => was.has(kd) && Math.abs(was.get(kd).p - p) >= 6);
+        if (off.length) lines.push(`the header's row ${k + 1} has ${listWords(off.slice(0, 5).map(([kd, p]) => `the ${kd} at ${p}% across (old ${was.get(kd).p}%)`))}. Put each icon where the old one is`);
+        const sized = (m.ix ?? []).filter(([kd, , sz]) => {
+          const o = was.get(kd);
+          return o && Math.abs(o.sz - sz) >= 6 && Math.max(o.sz, sz) / Math.max(1, Math.min(o.sz, sz)) > 1.25;
+        });
+        if (sized.length) lines.push(`the header's row ${k + 1} has icons of another size: ${listWords(sized.slice(0, 5).map(([kd, , sz]) => `the ${kd} ${sz}px (old ${was.get(kd).sz}px)`))}`);
       });
       if (x.o.bands && n2.bands) {
         const off = x.o.bands.length !== n2.bands.length || x.o.bands.some((h, k) => Math.abs(h - n2.bands[k]) >= 10 && Math.max(h, n2.bands[k]) / Math.max(1, Math.min(h, n2.bands[k])) > 1.2);
