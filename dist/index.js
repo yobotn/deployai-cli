@@ -27297,7 +27297,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.75";
+var CLI_VERSION = "0.1.0-beta.76";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -31718,9 +31718,10 @@ var INSPECT = String.raw`() => {
   const consentMode = dl.some((e) => e && e[0] === 'consent' && e[1] === 'default' && e[2] && (e[2].analytics_storage === 'denied' || e[2].ad_storage === 'denied'));
   return { overlays, overflow, total, small, smallSample, faint, faintSample, consentMode };
 }`;
-var PARTS_VERSION = 3;
+var PARTS_VERSION = 4;
 var PARTS = String.raw`() => {
   const PARTS_V = ${PARTS_VERSION};
+  const PRICE_RE = /^\s*([₪$€£]\s*[\d.,]+|[\d.,]+\s*[₪$€£])\s*$/;
   const W = innerWidth;
   const stem = (u) => { if (!u || /^data:/.test(u)) return ''; let n = String(u).split(/[?#]/)[0].split('/').pop() || ''; try { n = decodeURIComponent(n); } catch (e) {} return n.toLowerCase().replace(/\.(avif|webp|png|jpe?g|gif|svg)$/, '').replace(/\.[a-z0-9_-]{8}$/i, '').replace(/-\d{2,4}x\d{2,4}$/, '').replace(/-(scaled|e\d{10,})$/, '').replace(/@\dx$/, ''); };
   const bgUrl = (el) => { const m = (getComputedStyle(el).backgroundImage || '').match(/url\(["']?([^"')]+)/); return m ? m[1] : ''; };
@@ -31747,7 +31748,11 @@ var PARTS = String.raw`() => {
   const keyOf = (el) => firstPic(el) || norm(el.textContent || '').slice(0, 30);
   // A logo is the element or one of its three nearest parents named so, or the link home. Never further up: WordPress puts
   // wp-custom-logo on the body, which made every picture a logo (bali-studio 2026-11-29).
-  const isLogo = (el) => { if (el.closest('a[href="/"]')) return true; for (let e = el, n = 0; e && n < 3; e = e.parentElement, n++) if (/logo|brand/i.test(String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className || ''))) return true; return false; };
+  // A link to the home page in any spelling, or a picture named or described as the logo (D-1300, bali-studio: the logo links to
+  // "https://www.bali-studio.com" with no slash and its alt is "לוגו בלי סטודיו", so the header had no logo to hold).
+  const host = (h) => String(h || '').toLowerCase().replace(/^www\./, '');
+  const homeLink = (a) => { try { const u = new URL(a.getAttribute('href') || '', location.href); return host(u.hostname) === host(location.hostname) && (u.pathname === '/' || u.pathname === '') && !u.hash; } catch (e) { return false; } };
+  const isLogo = (el) => { const a = el.closest('a[href]'); if (a && homeLink(a)) return true; if (/logo|לוגו/i.test((el.getAttribute('alt') || '') + ' ' + (el.getAttribute('src') || '').split('/').pop())) return true; for (let e = el, n = 0; e && n < 3; e = e.parentElement, n++) if (/logo|brand/i.test(String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className || ''))) return true; return false; };
   // What a header link is (D-1288), from its address, names and words; null for a plain link.
   const KINDS = [['search', /search|חיפוש|[?&]s=/i], ['cart', /cart|basket|bag|checkout|עגלה|סל(\s|$)/i], ['wishlist', /wishlist|favou?rite|heart|מועדפ/i], ['account', /account|login|log-in|sign-?in|user|profile|my-?account|חשבון|התחבר/i], ['phone', /^tel:/i], ['whatsapp', /wa\.me|whatsapp/i], ['social', /facebook|instagram|tiktok|youtube|linkedin|twitter|x\.com\//i], ['menu', /menu-toggle|hamburger|burger|mobile-menu|nav-toggle|offcanvas/i]];
   // A search box a visitor types in is not a search icon that opens one (bali-studio 2026-11-29: the old header's search box
@@ -31848,7 +31853,9 @@ var PARTS = String.raw`() => {
     const shownItems = c.items.filter((x) => { const q = x.getBoundingClientRect(); return q.width > 20 && q.right > cr.left + 2 && q.left < cr.right - 2; });
     const insets = shownItems.map((x) => { const im = x.querySelector('img'); if (!im) return null; const a = x.getBoundingClientRect(), q = im.getBoundingClientRect(); return q.width > 20 ? Math.round(Math.min(Math.abs(q.left - a.left), Math.abs(a.right - q.right))) : null; }).filter((v) => v !== null);
     const inset = mid(insets);
-    carousels.push({ kind: c.kind, items: keys.length, keys: keys.slice(0, 12), ...(cold ? { cold: true } : {}), ...(gap !== undefined ? { gap } : {}), ...(itemW ? { itemW } : {}), ...(itemH ? { itemH } : {}), ...(inset !== undefined ? { inset } : {}), perView: view(c), arrows: near(c.el, ARROW), dots: Boolean(dot), ...(dotsGap !== undefined ? { dotsGap } : {}) });
+    // How wide the slider shows (D-1300, bali-studio v76: the old Best Sellers sat inside 73px margins, the copy ran to 10px).
+    const span = cr.width > 100 ? Math.round(cr.width) : undefined;
+    carousels.push({ kind: c.kind, items: keys.length, keys: keys.slice(0, 12), ...(cold ? { cold: true } : {}), ...(span ? { span } : {}), ...(gap !== undefined ? { gap } : {}), ...(itemW ? { itemW } : {}), ...(itemH ? { itemH } : {}), ...(inset !== undefined ? { inset } : {}), perView: view(c), arrows: near(c.el, ARROW), dots: Boolean(dot), ...(dotsGap !== undefined ? { dotsGap } : {}) });
   }
   window.__dpParts = found; window.__dpState = state; window.__dpView = view;
   // The page's sections in order: wrappers that only hold sections are opened, so a builder's nesting and a plain
@@ -31920,6 +31927,12 @@ var PARTS = String.raw`() => {
         const wideKids = [...b.querySelectorAll('*')].filter((e) => { const er = e.getBoundingClientRect(); return er.width >= W * 0.8 && er.height >= 12 && er.height < r.height - 4 && shown(e) && getComputedStyle(e).position !== 'fixed'; });
         const bands = wideKids.filter((e) => !wideKids.some((o) => o !== e && o.contains(e))).map((e) => e.getBoundingClientRect()).sort((p, q) => p.top - q.top);
         if (bands.length >= 2 && bands.length <= 5) layout.bands = bands.map((x) => Math.round(x.height));
+        // What each band holds (D-1300, bali-studio v76: the bands came back 131px and 48px as the old ones, but the old first
+        // band held the logo, the search and the menu beside it over an empty 48px band, and the copy put the menu in the second).
+        const lg = [...b.querySelectorAll('img, svg')].find((i) => shown(i) && isLogo(i));
+        if (layout.bands) layout.holds = bands.map((x) => { const inBand = (q) => { const m = q.top + q.height / 2; return m >= x.top && m < x.bottom; }; const l = lg ? lg.getBoundingClientRect() : null; return { links: links.filter(inBand).length, logo: Boolean(l && inBand(l)) }; });
+        // Where the header starts on the page: the top bar's height and the space above it (bali-studio v76: 79px for 53px).
+        layout.top = Math.round(r.top + scrollY);
         const logo = [...b.querySelectorAll('img, svg')].find((i) => shown(i) && isLogo(i));
         if (logo) { const c = logo.getBoundingClientRect(); const x = (c.left + c.width / 2 - r.left) / Math.max(1, r.width); layout.logo = x < 0.35 ? 'left' : x > 0.65 ? 'right' : 'center'; layout.logoSize = Math.round(Math.max(c.width, c.height)); }
       } else {
@@ -32010,7 +32023,11 @@ var PARTS = String.raw`() => {
     if (first + last >= 20) break;
   }
   const prices = first + last ? (first >= last ? 'first' : 'last') : undefined;
-  return { v: PARTS_V, ...(prices ? { prices } : {}), carousels, sections, states: found.map(state), media: [...media].slice(0, 400), big: [...big].slice(0, 200), sizes, text: words.join(' ').slice(0, 200000), type, icons, ...(reviews ? { reviews } : {}) };
+  // The size of the prices a visitor reads (D-1300, bali-studio v76: 30px for 18px). Price text has no letters, so the sizes
+  // by words never held it. The middle size of the shown prices that are not struck.
+  const priceSizes = [...document.querySelectorAll('body *')].filter((e) => e.children.length <= 2 && PRICE_RE.test(e.textContent || '') && !e.closest('del, s') && shown(e) && !(e.parentElement && PRICE_RE.test(e.parentElement.textContent || ''))).slice(0, 60).map((e) => Math.round(Math.max(...[e, ...e.querySelectorAll('*')].map((x) => parseFloat(getComputedStyle(x).fontSize))))).sort((p, q) => p - q);
+  const priceSize = priceSizes.length >= 2 ? priceSizes[Math.floor(priceSizes.length / 2)] : undefined;
+  return { v: PARTS_V, ...(prices ? { prices } : {}), ...(priceSize ? { priceSize } : {}), carousels, sections, states: found.map(state), media: [...media].slice(0, 400), big: [...big].slice(0, 200), sizes, text: words.join(' ').slice(0, 200000), type, icons, ...(reviews ? { reviews } : {}) };
 }`;
 var MARK = String.raw`() => { let i = 0; const out = []; for (const el of document.querySelectorAll('body *')) { if (el.__dpi === undefined) el.__dpi = i; i++; if (el.closest('script,style,noscript')) continue; const r = el.getBoundingClientRect(); if (r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== 'hidden') out.push(el.__dpi); } return out; }`;
 var ONLY = String.raw`(only) => {
@@ -32199,7 +32216,7 @@ function oldParts(rows2, pathOf2 = (u) => new URL(u).pathname) {
     const desktop = rows2.find((x) => x.url === r.url && x.width === "desktop");
     const only = desktop?.widthOnly?.[r.width];
     const popups = (r.overlays ?? []).filter((o) => o.kind === "popup" && o.shape).map((o) => o.shape);
-    out2.push({ page: pathOf2(r.url), width: r.width, ...r.parts.v ? { v: r.parts.v } : {}, ...r.parts.stuck ? { stuck: r.parts.stuck } : {}, ...r.parts.prices ? { prices: r.parts.prices } : {}, carousels: r.parts.carousels, ...r.parts.sections?.length ? { sections: r.parts.sections } : {}, ...only?.length ? { widthOnly: only } : {}, ...popups.length ? { popups } : {}, ...r.parts.type && Object.keys(r.parts.type).length ? { type: r.parts.type } : {}, ...r.parts.sizes?.length ? { sizes: r.parts.sizes } : {}, ...r.parts.icons?.length ? { icons: r.parts.icons } : {}, ...r.parts.reviews ? { reviews: r.parts.reviews } : {} });
+    out2.push({ page: pathOf2(r.url), width: r.width, ...r.parts.v ? { v: r.parts.v } : {}, ...r.parts.stuck ? { stuck: r.parts.stuck } : {}, ...r.parts.prices ? { prices: r.parts.prices } : {}, ...r.parts.priceSize ? { priceSize: r.parts.priceSize } : {}, carousels: r.parts.carousels, ...r.parts.sections?.length ? { sections: r.parts.sections } : {}, ...only?.length ? { widthOnly: only } : {}, ...popups.length ? { popups } : {}, ...r.parts.type && Object.keys(r.parts.type).length ? { type: r.parts.type } : {}, ...r.parts.sizes?.length ? { sizes: r.parts.sizes } : {}, ...r.parts.icons?.length ? { icons: r.parts.icons } : {}, ...r.parts.reviews ? { reviews: r.parts.reviews } : {} });
   }
   return out2;
 }
@@ -32211,7 +32228,8 @@ function carouselChanges(o, n2) {
   if (o.gap !== void 0 && n2.gap !== void 0 && Math.abs(o.gap - n2.gap) >= 8 && Math.max(o.gap, n2.gap) / Math.max(1, Math.min(o.gap, n2.gap)) > 1.33) d.push(`has ${n2.gap}px between items, the old one ${o.gap}px`);
   if (o.itemH && n2.itemH && Math.abs(o.itemH - n2.itemH) >= 30 && Math.max(o.itemH, n2.itemH) / Math.min(o.itemH, n2.itemH) > 1.15) d.push(`has items ${n2.itemH}px tall, the old one ${o.itemH}px (the space inside each item)`);
   if (o.inset !== void 0 && n2.inset !== void 0 && Math.abs(o.inset - n2.inset) >= 6) d.push(`holds each picture ${n2.inset}px in from the item's edge, the old one ${o.inset}px`);
-  if (o.itemW && n2.itemW && Math.abs(o.itemW - n2.itemW) >= 20 && Math.max(o.itemW, n2.itemW) / Math.min(o.itemW, n2.itemW) > 1.15) d.push(`has items ${n2.itemW}px wide, the old one ${o.itemW}px`);
+  if (o.itemW && n2.itemW && Math.abs(o.itemW - n2.itemW) >= 20 && Math.max(o.itemW, n2.itemW) / Math.min(o.itemW, n2.itemW) > 1.1) d.push(`has items ${n2.itemW}px wide, the old one ${o.itemW}px`);
+  if (o.span && n2.span && Math.abs(o.span - n2.span) >= 40) d.push(`is ${n2.span}px wide, the old one ${o.span}px. Keep the old space on each side of it`);
   if (o.kind === "carousel" && n2.kind === "strip") d.push("is a scroll strip on the preview");
   if (o.moves && !n2.moves) d.push("does not move by itself");
   if (!o.moves && n2.moves) d.push("moves by itself, the old one stays");
@@ -32254,6 +32272,7 @@ function partsFindings(old, preview, pathOf2 = (u) => new URL(u).pathname) {
     if (o.sizes?.length && n2.sizes?.length) for (const line of sizeChanges(o.sizes, n2.sizes)) found.push({ id: `sizes:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
     if (o.sizes?.length && n2.sizes?.length) for (const line of fontChanges(o.sizes, n2.sizes)) found.push({ id: `fonts:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
     if (o.prices && n2.prices && o.prices !== n2.prices) found.push({ id: `prices:${o.page}:${o.width}`, page: o.page, width: o.width, what: `a sale shows the struck old price ${n2.prices === "first" ? "before" : "after"} the new one in reading order, and the old site ${o.prices === "first" ? "before" : "after"} (on a Hebrew page, ${o.prices === "first" ? "to its right" : "to its left"}). Keep the old order` });
+    if (o.priceSize && n2.priceSize && Math.abs(o.priceSize - n2.priceSize) >= 4 && Math.max(o.priceSize, n2.priceSize) / Math.min(o.priceSize, n2.priceSize) > 1.2) found.push({ id: `priceSize:${o.page}:${o.width}`, page: o.page, width: o.width, what: `the prices are ${n2.priceSize}px, the old ones ${o.priceSize}px` });
     if (o.stuck && n2.stuck) for (const line of stuckChanges(o.stuck, n2.stuck)) found.push({ id: `stuck:${o.page}:${o.width}:${said(line)}`, page: o.page, width: o.width, what: line });
     const otherOnly = old.find((x) => x.page === o.page && x.width !== o.width)?.widthOnly ?? [];
     const bigNow = new Set(n2.big ?? []);
@@ -32331,6 +32350,12 @@ function sectionChanges(old, now) {
         const off = x.o.bands.length !== n2.bands.length || x.o.bands.some((h, k) => Math.abs(h - n2.bands[k]) >= 10 && Math.max(h, n2.bands[k]) / Math.max(1, Math.min(h, n2.bands[k])) > 1.2);
         if (off) lines.push(`the header's bands from top to bottom are ${n2.bands.map((h) => `${h}px`).join(", ")} tall, the old ones ${x.o.bands.map((h) => `${h}px`).join(", ")}. Keep each row's height and spacing (padding, logo size) as the old one`);
       }
+      if (x.o.holds && n2.holds && x.o.holds.length === n2.holds.length) {
+        const say = (h) => h.logo ? `the logo${h.links ? ` and ${h.links} links` : ""}` : h.links ? `${h.links} links` : "nothing";
+        const moved2 = x.o.holds.some((h, k) => h.logo !== n2.holds[k].logo || Math.abs(h.links - n2.holds[k].links) >= 3);
+        if (moved2) lines.push(`the header's bands from top to bottom hold ${n2.holds.map(say).join(", then ")}; the old ones ${x.o.holds.map(say).join(", then ")}. Put each link in the band the old one has it, beside the logo where the old one is`);
+      }
+      if (x.o.top !== void 0 && n2.top !== void 0 && Math.abs(x.o.top - n2.top) >= 12) lines.push(`the header starts ${n2.top}px from the top of the page, the old one ${x.o.top}px. Keep the old top bar's height and no space above it`);
       const at = (ls) => new Map((ls ?? []).flatMap((l) => l.xs ?? []));
       const [oa, na] = [at(x.o.lines), at(n2.lines)];
       const moved = [...oa].filter(([w, p]) => na.has(w) && Math.abs(na.get(w) - p) > 1.7).map(([w, p]) => `"${shortKey(w)}" at ${na.get(w)}% (old ${p}%)`);
@@ -32389,7 +32414,7 @@ function stuckChanges(o, n2) {
   if (!o.length && n2.length) return [`the preview keeps ${n2.map(say).join(" and ")} at the top while a visitor scrolls; the old site lets it scroll away`];
   const lines = [];
   const oh = o.reduce((a, s) => a + s.height, 0), nh = n2.reduce((a, s) => a + s.height, 0);
-  if (oh >= 20 && (nh > oh * 1.5 || nh < oh / 1.5)) lines.push(`what stays at the top while a visitor scrolls is ${nh}px tall, the old one ${oh}px: ${o.map(say).join(" and ")}`);
+  if (oh >= 20 && Math.abs(nh - oh) >= 24 && (nh > oh * 1.25 || nh < oh / 1.25)) lines.push(`what stays at the top while a visitor scrolls is ${nh}px tall, the old one ${oh}px: ${o.map(say).join(" and ")}`);
   return lines;
 }
 var TYPE_NAMES = { h1: "main heading", h2: "section headings", h3: "small headings", text: "body text", menu: "menu links" };
@@ -32450,6 +32475,7 @@ function partsLines(old) {
     if (o.icons?.length) lines.push(`${o.page}  ${o.width}  ${o.icons.length} icons: ${o.icons.filter((k) => !k.startsWith("svg:")).slice(0, 8).join(", ") || "drawn in the page"}`);
     for (const h of (o.sections ?? []).filter((y) => y.part === "header" && y.bands)) lines.push(`${o.page}  ${o.width}  header bands from top: ${h.bands.map((b) => `${b}px`).join(", ")}`);
     if (o.prices) lines.push(`${o.page}  ${o.width}  sale prices: the struck price ${o.prices === "first" ? "first" : "last"} in reading order`);
+    if (o.priceSize) lines.push(`${o.page}  ${o.width}  prices: ${o.priceSize}px`);
     if (o.stuck?.length) lines.push(`${o.page}  ${o.width}  stays at the top while scrolling: ${o.stuck.map((s) => `a ${s.height}px bar${s.words.length ? ` with ${s.words.map((w) => `"${shortKey(w)}"`).join(", ")}` : ""}`).join(", ")}`);
     for (const x of (o.sections ?? []).filter((y) => y.part && y.bg)) lines.push(`${o.page}  ${o.width}  ${x.part} background ${x.bg}`);
     if (o.reviews) lines.push(`${o.page}  ${o.width}  reviews${o.reviews.vendor ? ` from ${o.reviews.vendor}` : ""}, ${o.reviews.height}px tall`);
