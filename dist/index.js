@@ -24740,6 +24740,9 @@ var BLOCKED_REASONS = [
   "phone_overflow",
   // migrate verify in a browser: a slider or a part shown at one width only is not as on the old site (D-1273)
   "parts_changed",
+  // migrate verify: an icon shows as letters, or the site's own scripts set the layout by screen size (D-1304)
+  "icons_broken",
+  "layout_in_script",
   // migrate scan
   "source_closed",
   // deploy
@@ -27297,7 +27300,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.77";
+var CLI_VERSION = "0.1.0-beta.78";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -32090,6 +32093,21 @@ var PARTS = String.raw`() => {
   const priceSize = priceSizes.length >= 2 ? priceSizes[Math.floor(priceSizes.length / 2)] : undefined;
   // Short texts at the top of the page (a top bar, the header): how many lines each takes, the room it has and its width (D-1302,
   // bali-studio v77: the sale bar was one line on a 390px phone and two on the copy, which gave it 308px of room for 363px).
+  // Icons that show as letters (D-1304, bali-studio 2026-12-01: every Font Awesome icon read "ï€‚"): a stylesheet's raw
+  // icon characters read in the wrong encoding come out as a Latin letter followed by a punctuation sign.
+  const MOJI = /[\u00C2-\u00F4][\u0080-\u00BF\u0152\u0153\u0160\u0161\u0178\u017D\u017E\u0192\u02C6\u02DC\u2013-\u203A\u20AC\u2122]/;
+  const garbled = [];
+  for (const el of document.querySelectorAll('i, span, a, button, [class*=icon], [class*=fa-]')) {
+    if (garbled.length >= 10) break;
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    const shownText = [getComputedStyle(el, '::before').content, getComputedStyle(el, '::after').content, el.children.length ? '' : (el.textContent || '').trim().slice(0, 12)].join(' ');
+    const m = shownText.match(MOJI);
+    if (!m) continue;
+    const named = (String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className || '').match(/\b(?:fa|eicon|icon|ti|bi|mdi|dashicons)-[a-z0-9-]+/) || [])[0] || el.tagName.toLowerCase();
+    const at = shownText.indexOf(m[0]);
+    garbled.push([named, shownText.slice(at, at + 4)]);
+  }
   const tops = [];
   for (const el of document.querySelectorAll('body *')) {
     if (tops.length >= 12) break;
@@ -32107,7 +32125,7 @@ var PARTS = String.raw`() => {
     const bs = getComputedStyle(blk);
     tops.push([t.slice(0, 60), lines, Math.round(blk.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight)), Math.round(rg.getBoundingClientRect().width)]);
   }
-  return { v: PARTS_V, ...(tops.length ? { tops } : {}), ...(prices ? { prices } : {}), ...(priceSize ? { priceSize } : {}), carousels, sections, states: found.map(state), media: [...media].slice(0, 400), big: [...big].slice(0, 200), sizes, text: words.join(' ').slice(0, 200000), type, icons, ...(reviews ? { reviews } : {}) };
+  return { v: PARTS_V, ...(garbled.length ? { garbled } : {}), ...(tops.length ? { tops } : {}), ...(prices ? { prices } : {}), ...(priceSize ? { priceSize } : {}), carousels, sections, states: found.map(state), media: [...media].slice(0, 400), big: [...big].slice(0, 200), sizes, text: words.join(' ').slice(0, 200000), type, icons, ...(reviews ? { reviews } : {}) };
 }`;
 var MARK = String.raw`() => { let i = 0; const out = []; for (const el of document.querySelectorAll('body *')) { if (el.__dpi === undefined) el.__dpi = i; i++; if (el.closest('script,style,noscript')) continue; const r = el.getBoundingClientRect(); if (r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== 'hidden') out.push(el.__dpi); } return out; }`;
 var ONLY = String.raw`(only) => {
@@ -32322,6 +32340,10 @@ const WIDTHS = [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', w
   await browser.close();
 })().catch(() => process.exit(1));
 `;
+function garbledLine(g) {
+  const list = g.slice(0, 4).map(([name, shown]) => `${name} shows "${shown}"`).join(", ");
+  return `${g.length} icon${g.length === 1 ? "" : "s"} show${g.length === 1 ? "s" : ""} as letters, not pictures (${list}). The stylesheet holds the icon characters as raw bytes and they were read in the wrong encoding: write each icon as an escape (content:"\\f002") or put @charset "UTF-8"; first in that stylesheet, and keep the icon font loading`;
+}
 function oldParts(rows2, pathOf2 = (u) => new URL(u).pathname) {
   const out2 = [];
   for (const r of rows2) {
@@ -32329,7 +32351,7 @@ function oldParts(rows2, pathOf2 = (u) => new URL(u).pathname) {
     const desktop = rows2.find((x) => x.url === r.url && x.width === "desktop");
     const only = desktop?.widthOnly?.[r.width];
     const popups = (r.overlays ?? []).filter((o) => o.kind === "popup" && o.shape).map((o) => o.shape);
-    out2.push({ page: pathOf2(r.url), width: r.width, ...r.parts.tops?.length ? { tops: r.parts.tops } : {}, ...r.parts.narrow?.length ? { narrow: r.parts.narrow } : {}, ...r.parts.wide?.length ? { wide: r.parts.wide } : {}, ...r.parts.v ? { v: r.parts.v } : {}, ...r.parts.stuck ? { stuck: r.parts.stuck } : {}, ...r.parts.prices ? { prices: r.parts.prices } : {}, ...r.parts.priceSize ? { priceSize: r.parts.priceSize } : {}, carousels: r.parts.carousels, ...r.parts.sections?.length ? { sections: r.parts.sections } : {}, ...only?.length ? { widthOnly: only } : {}, ...popups.length ? { popups } : {}, ...r.parts.type && Object.keys(r.parts.type).length ? { type: r.parts.type } : {}, ...r.parts.sizes?.length ? { sizes: r.parts.sizes } : {}, ...r.parts.icons?.length ? { icons: r.parts.icons } : {}, ...r.parts.reviews ? { reviews: r.parts.reviews } : {} });
+    out2.push({ page: pathOf2(r.url), width: r.width, ...r.parts.garbled?.length ? { garbled: r.parts.garbled } : {}, ...r.parts.tops?.length ? { tops: r.parts.tops } : {}, ...r.parts.narrow?.length ? { narrow: r.parts.narrow } : {}, ...r.parts.wide?.length ? { wide: r.parts.wide } : {}, ...r.parts.v ? { v: r.parts.v } : {}, ...r.parts.stuck ? { stuck: r.parts.stuck } : {}, ...r.parts.prices ? { prices: r.parts.prices } : {}, ...r.parts.priceSize ? { priceSize: r.parts.priceSize } : {}, carousels: r.parts.carousels, ...r.parts.sections?.length ? { sections: r.parts.sections } : {}, ...only?.length ? { widthOnly: only } : {}, ...popups.length ? { popups } : {}, ...r.parts.type && Object.keys(r.parts.type).length ? { type: r.parts.type } : {}, ...r.parts.sizes?.length ? { sizes: r.parts.sizes } : {}, ...r.parts.icons?.length ? { icons: r.parts.icons } : {}, ...r.parts.reviews ? { reviews: r.parts.reviews } : {} });
   }
   return out2;
 }
@@ -32402,6 +32424,7 @@ function partsFindings(old, preview, pathOf2 = (u) => new URL(u).pathname) {
     if (o.sizes?.length && n2.sizes?.length) for (const line of fontChanges(o.sizes, n2.sizes)) found.push({ id: `fonts:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
     if (o.prices && n2.prices && o.prices !== n2.prices) found.push({ id: `prices:${o.page}:${o.width}`, page: o.page, width: o.width, what: `a sale shows the struck old price ${n2.prices === "first" ? "before" : "after"} the new one in reading order, and the old site ${o.prices === "first" ? "before" : "after"} (on a Hebrew page, ${o.prices === "first" ? "to its right" : "to its left"}). Keep the old order` });
     if (o.priceSize && n2.priceSize && Math.abs(o.priceSize - n2.priceSize) >= 4 && Math.max(o.priceSize, n2.priceSize) / Math.min(o.priceSize, n2.priceSize) > 1.2) found.push({ id: `priceSize:${o.page}:${o.width}`, page: o.page, width: o.width, what: `the prices are ${n2.priceSize}px, the old ones ${o.priceSize}px` });
+    if (n2.garbled?.length && !o.garbled?.length) found.push({ id: `garbled:${o.page}:${o.width}`, page: o.page, width: o.width, what: garbledLine(n2.garbled) });
     for (const line of topChanges(o, n2)) found.push({ id: `tops:${o.page}:${o.width}:${said(line)}`, page: o.page, width: o.width, what: line });
     if (o.wide?.length && n2.wide?.length) for (const line of wideChanges(o.wide, n2.wide)) found.push({ id: `wide:${o.page}:${said(line)}`, page: o.page, width: o.width, what: line });
     if (o.stuck && n2.stuck) for (const line of stuckChanges(o.stuck, n2.stuck)) found.push({ id: `stuck:${o.page}:${o.width}:${said(line)}`, page: o.page, width: o.width, what: line });
@@ -33614,6 +33637,34 @@ function redirectLines(inv, rss = "/rss.xml") {
   }
   return [...lines];
 }
+var SCREEN_READ = /matchMedia\s*\(|\binnerWidth\b|\bouterWidth\b|\bclientWidth\b|ResizeObserver|addEventListener\(\s*['"]resize['"]/;
+var LAYOUT_WRITE = /\.style\.(?:width|minWidth|maxWidth|height|minHeight|left|right|order|flexDirection|flexBasis|gridTemplateColumns|columnCount)\s*=(?!=)|style\.setProperty\(\s*['"](?:width|min-width|max-width|height|min-height|left|right|order|flex-direction|flex-basis|grid-template-columns|column-count)['"]/;
+var BUILTIN_PATCH = /\b(?:Element|HTMLElement|Node|Document|EventTarget|Window|Array|Object|String)\.prototype\.[A-Za-z]+\s*=(?!=)/;
+function layoutInScripts(root) {
+  const hits = [];
+  const walk2 = (rel2, depth) => {
+    const abs = join24(root, rel2);
+    if (!existsSync21(abs) || depth > 6 || hits.length >= 20) return;
+    for (const e3 of readdirSync7(abs, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const child = posix.join(rel2, e3.name);
+      if (e3.isDirectory()) {
+        if (!/^(node_modules|dist|\.astro|\.git|\.wrangler|\.deployai)$/.test(e3.name)) walk2(child, depth + 1);
+        continue;
+      }
+      if (!e3.isFile() || !/\.(astro|html|js|mjs|ts|tsx|jsx|vue|svelte)$/i.test(e3.name) || /\.min\.|\.d\.ts$/i.test(e3.name) || statSync3(join24(root, child)).size > 200 * 1024) continue;
+      const lines = readFileSync23(join24(root, child), "utf8").split("\n");
+      const reads = lines.some((l) => SCREEN_READ.test(l));
+      lines.forEach((l, i) => {
+        if (hits.length >= 20) return;
+        if (BUILTIN_PATCH.test(l)) hits.push({ file: child, line: i + 1, what: `patches a browser built in: ${(l.match(BUILTIN_PATCH) ?? [""])[0].replace(/\s*=$/, "")}` });
+        else if (reads && LAYOUT_WRITE.test(l)) hits.push({ file: child, line: i + 1, what: `sets ${(l.match(/setProperty\(\s*['"]([a-zA-Z-]+)/) ?? l.match(/\.style\.([a-zA-Z]+)/) ?? [])[1] ?? "a size"} from a script that reads the screen size` });
+      });
+    }
+  };
+  walk2("src", 0);
+  walk2("public", 0);
+  return hits;
+}
 var MARKDOWN_POST_DIRS = ["src/content/posts", "src/content/blog", "content/posts", "content/blog", "content/post", "_posts"];
 function markdownPostFiles(root) {
   const files = [];
@@ -33985,6 +34036,14 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
     for (const [name, path] of vendors) out(`  ${readableUrl(path)}  ${name}`);
     out("Remove them. Write what the page needs into the site's own stylesheet and scripts, or use a UI source, so it looks and works the same, then deploy again and run verify again.");
     blockedBy("vendor_files");
+    process.exitCode = 1;
+  }
+  const scripted = layoutInScripts(root);
+  if (scripted.length) {
+    out("A script lays the page out instead of the stylesheet:");
+    for (const h of scripted) out(`  ${h.file}:${h.line}  ${h.what}`);
+    out("Move each size, place and order into CSS: media queries, clamp(), grid and flex, or a CSS variable the script only switches. A script may open a menu or move a slider with transform, never set widths or patch built ins. Deploy again and run verify again.");
+    blockedBy("layout_in_script");
     process.exitCode = 1;
   }
   if (flaws.size) {
