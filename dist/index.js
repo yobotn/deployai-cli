@@ -21768,8 +21768,10 @@ var ARCH_NODES = [
   { id: "queue", kind: "db", zone: "platform", label: "pg-boss queue", summary: "\u05DB\u05DC \u05DE\u05D4 \u05E9\u05D0\u05D9\u05D8\u05D9 \u05D0\u05D5 \u05E0\u05D5\u05D2\u05E2 \u05D1\u05BECloudflare \u05E8\u05E5 \u05DB\u05E2\u05D1\u05D5\u05D3\u05D4 \u05D1\u05EA\u05D5\u05E8.", summaryEn: "Everything slow or that touches Cloudflare runs as a job in the queue.", code: ["apps/web/src/server/queue.ts"], portability: "Job queue", decisions: ["D-058"] },
   { id: "worker", kind: "app", zone: "platform", label: "Job worker", summary: "\u05EA\u05D4\u05DC\u05D9\u05DA \u05E0\u05E4\u05E8\u05D3 \u05E9\u05DE\u05E8\u05D9\u05E5 \u05D0\u05EA \u05D4\u05E2\u05D1\u05D5\u05D3\u05D5\u05EA \u05DE\u05D4\u05EA\u05D5\u05E8: \u05D1\u05E0\u05D9\u05D9\u05D4, \u05D4\u05E2\u05DC\u05D0\u05D4, \u05E0\u05D9\u05EA\u05D5\u05D1, \u05D1\u05D9\u05E7\u05D5\u05E8\u05D9\u05DD, \u05E2\u05DC\u05D5\u05D9\u05D5\u05EA \u05D5\u05DE\u05D9\u05D9\u05DC\u05D9\u05DD \u05DC\u05DE\u05E9\u05E4\u05DA (pnpm worker, \u05D0\u05D5 pnpm worker:public \u05DE\u05D0\u05D7\u05D5\u05E8\u05D9 \u05D4\u05BEtunnel).", summaryEn: "A separate process that runs the queued jobs: build, upload, routing, visits, costs and lifecycle emails (pnpm worker, or pnpm worker:public behind the tunnel).", code: ["apps/web/src/server/worker.ts", "apps/web/src/server/jobs.ts", "apps/web/src/server/site-data.ts", "apps/web/src/server/lifecycle", "apps/web/src/server/host-report.ts"], env: ["BUILD_SLOTS", "LIFECYCLE_NOW", "A11Y_RENDER", "DOCKER_HOST", "HOST_REPORT_PATH", "APP_SHOTS_SITES"], decisions: ["D-058", "D-148", "D-180", "D-340"] },
   { id: "build", kind: "app", zone: "platform", label: "Build service (Docker)", summary: "\u05E7\u05D5\u05E0\u05D8\u05D9\u05D9\u05E0\u05E8 \u05D7\u05D3\u05E9 \u05DC\u05DB\u05DC \u05E9\u05DC\u05D1, \u05D1\u05DC\u05D9 \u05E1\u05D5\u05D3\u05D5\u05EA. \u05D1\u05D5\u05E0\u05D4 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D3 \u05E9\u05DC \u05D4\u05DC\u05E7\u05D5\u05D7 \u05DC\u05E7\u05D5\u05D1\u05E5 Worker.", summaryEn: "A fresh container for every step, with no secrets. Builds the customer's code into a Worker file.", code: ["apps/web/src/server/build.ts"], env: ["BUILD_MODE"] },
-  { id: "postgres", kind: "db", zone: "platform", label: "Postgres", summary: "\u05DE\u05E1\u05D3 \u05D4\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05E9\u05DC\u05E0\u05D5: \u05DE\u05E9\u05EA\u05DE\u05E9\u05D9\u05DD, \u05D0\u05EA\u05E8\u05D9\u05DD, \u05D2\u05E8\u05E1\u05D0\u05D5\u05EA, \u05EA\u05E9\u05DC\u05D5\u05DE\u05D9\u05DD, \u05D1\u05D9\u05E7\u05D5\u05E8\u05D9\u05DD \u05D5\u05D9\u05D5\u05DE\u05DF. \u05D1\u05D9\u05D9\u05E6\u05D5\u05E8 \u05D2\u05D9\u05D1\u05D5\u05D9 pg_dump \u05DC\u05D9\u05DC\u05D9 \u05DC\u05D3\u05DC\u05D9 R2 \u05E0\u05E4\u05E8\u05D3 (14 \u05D9\u05D5\u05DE\u05D9\u05D9\u05DD, 4 \u05E9\u05D1\u05D5\u05E2\u05D9\u05D9\u05DD), \u05DE\u05D5\u05E6\u05E4\u05DF \u05D1\u05BEage, \u05D5\u05DE\u05D2\u05D1\u05D9\u05DD \u05D2\u05DD \u05D9\u05D3\u05E0\u05D9\u05EA \u05DE\u05D0\u05D3\u05DE\u05D9\u05DF, \u05E9\u05E8\u05EA, \u05D2\u05D9\u05D1\u05D5\u05D9\u05D9\u05DD.", summaryEn: "Our database: users, sites, versions, payments, visits and the audit log. In production a nightly pg_dump goes to its own R2 bucket (14 daily, 4 weekly), encrypted with age, plus manual copies from Admin, Server, Backups.", code: ["apps/web/src/server/db/schema.ts", "scripts/backup-db.sh", "apps/web/src/server/backups.ts"], env: ["DATABASE_URL", "BACKUP_S3_ACCESS_KEY_ID", "BACKUP_S3_SECRET_ACCESS_KEY", "BACKUP_AGE_RECIPIENT"], portability: "Our database", docs: ["docs/04-architecture.md", "docs/22-go-live.md", "docs/23-server.md"], decisions: ["D-336", "D-340"] },
+  { id: "postgres", kind: "db", zone: "platform", label: "Postgres", summary: "\u05DE\u05E1\u05D3 \u05D4\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05E9\u05DC\u05E0\u05D5: \u05DE\u05E9\u05EA\u05DE\u05E9\u05D9\u05DD, \u05D0\u05EA\u05E8\u05D9\u05DD, \u05D2\u05E8\u05E1\u05D0\u05D5\u05EA, \u05EA\u05E9\u05DC\u05D5\u05DE\u05D9\u05DD, \u05D1\u05D9\u05E7\u05D5\u05E8\u05D9\u05DD \u05D5\u05D9\u05D5\u05DE\u05DF. \u05D1\u05D9\u05D9\u05E6\u05D5\u05E8 \u05D2\u05D9\u05D1\u05D5\u05D9 pg_dump \u05DC\u05D9\u05DC\u05D9 \u05DC\u05D3\u05DC\u05D9 R2 \u05E0\u05E4\u05E8\u05D3 (14 \u05D9\u05D5\u05DE\u05D9\u05D9\u05DD, 4 \u05E9\u05D1\u05D5\u05E2\u05D9\u05D9\u05DD), \u05DE\u05D5\u05E6\u05E4\u05DF \u05D1\u05BEage, \u05D5\u05DE\u05D2\u05D1\u05D9\u05DD \u05D2\u05DD \u05D9\u05D3\u05E0\u05D9\u05EA \u05DE\u05D0\u05D3\u05DE\u05D9\u05DF, \u05E9\u05E8\u05EA, \u05D2\u05D9\u05D1\u05D5\u05D9\u05D9\u05DD.", summaryEn: "Our database: users, sites, versions, payments, visits and the audit log. In production a nightly pg_dump goes to its own R2 bucket (14 daily, 4 weekly), encrypted with age, plus manual copies from Admin, Server, Backups.", code: ["apps/web/src/server/db/schema.ts"], env: ["DATABASE_URL"], portability: "Our database", docs: ["docs/04-architecture.md", "docs/22-go-live.md", "docs/23-server.md"], decisions: ["D-336", "D-340"] },
   { id: "files", kind: "storage", zone: "platform", label: "Version files", summary: "\u05D0\u05E8\u05DB\u05D9\u05D5\u05E0\u05D9 \u05DE\u05E7\u05D5\u05E8 \u05D5\u05EA\u05D5\u05E6\u05E8\u05D9 \u05D1\u05E0\u05D9\u05D9\u05D4 \u05E9\u05DC \u05DB\u05DC \u05D2\u05E8\u05E1\u05D4, \u05D3\u05E8\u05DA storage.ts \u05D1\u05DC\u05D1\u05D3. \u05D3\u05DC\u05D9 R2 \u05DC\u05DB\u05DC \u05E1\u05D1\u05D9\u05D1\u05D4, \u05D5\u05E0\u05D9\u05E7\u05D5\u05D9 \u05DC\u05D9\u05DC\u05D9 \u05E9\u05DC \u05E7\u05D1\u05E6\u05D9\u05DD \u05E9\u05D0\u05E3 \u05D2\u05E8\u05E1\u05D4 \u05DC\u05D0 \u05DE\u05E9\u05EA\u05DE\u05E9\u05EA \u05D1\u05D4\u05DD. \u05D1\u05D9\u05D9\u05E6\u05D5\u05E8 \u05E9\u05D9\u05E7\u05D5\u05E3 \u05DC\u05D9\u05DC\u05D9 \u05DC\u05D3\u05DC\u05D9 \u05D4\u05D2\u05D9\u05D1\u05D5\u05D9\u05D9\u05DD, \u05EA\u05D7\u05EA files/ (D-473).", summaryEn: "Source archives and build output of every version, through storage.ts only. One R2 bucket per place, and a nightly sweep of files no version uses. In prod a nightly mirror into the backups bucket, under files/ (D-473).", code: ["apps/web/src/server/storage.ts", "apps/web/src/server/storage-sweep.ts", "scripts/mirror-files.sh"], env: ["STORAGE_DIR", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"], portability: "Version files (uploads and build output)", docs: ["docs/17-portability.md"], decisions: ["D-095", "D-096", "D-316", "D-473"] },
+  { id: "server-scripts", kind: "app", zone: "platform", label: "\u05E1\u05E7\u05E8\u05D9\u05E4\u05D8\u05D9\u05DD \u05D1\u05E9\u05E8\u05EA", labelEn: "Server scripts", summary: "\u05E9\u05E0\u05D9 \u05D8\u05D9\u05D9\u05DE\u05E8\u05D9\u05DD \u05E9\u05DC systemd \u05D1\u05E9\u05E8\u05EA \u05D4\u05D9\u05D9\u05E6\u05D5\u05E8: deployai-backup \u05D1\u05BE03:30 \u05DE\u05E8\u05D9\u05E5 \u05D0\u05EA backup-db.sh (pg_dump \u05E9\u05DC \u05DE\u05E1\u05D3 \u05D4\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD, \u05DE\u05D5\u05E6\u05E4\u05DF \u05D1\u05BEage, \u05DC\u05D3\u05DC\u05D9 \u05D4\u05D2\u05D9\u05D1\u05D5\u05D9\u05D9\u05DD) \u05D5\u05BEdeployai-mirror \u05D1\u05BE04:15 \u05DE\u05E8\u05D9\u05E5 \u05D0\u05EA mirror-files.sh (\u05E9\u05D9\u05E7\u05D5\u05E3 \u05E7\u05D1\u05E6\u05D9 \u05D4\u05D2\u05E8\u05E1\u05D0\u05D5\u05EA \u05DC\u05D0\u05D5\u05EA\u05D5 \u05D3\u05DC\u05D9). \u05E9\u05D7\u05D6\u05D5\u05E8 \u05D4\u05D5\u05D0 restore-db.sh \u05E9\u05D0\u05D3\u05DD \u05DE\u05E8\u05D9\u05E5 \u05D1\u05BESSH, \u05DC\u05E2\u05D5\u05DC\u05DD \u05DC\u05D0 \u05DB\u05E4\u05EA\u05D5\u05E8.", summaryEn: "Two systemd timers on the production server: deployai-backup at 03:30 runs backup-db.sh (a pg_dump of the database, encrypted with age, into the backups bucket) and deployai-mirror at 04:15 runs mirror-files.sh (the version files mirrored into the same bucket). A restore is restore-db.sh, run by a person over SSH, never a button.", code: ["scripts/backup-db.sh", "scripts/mirror-files.sh", "scripts/restore-db.sh", "scripts/backup-lock.ts"], env: ["BACKUP_S3_ACCESS_KEY_ID", "BACKUP_S3_SECRET_ACCESS_KEY", "BACKUP_AGE_RECIPIENT"], docs: ["docs/23-server.md", "docs/22-go-live.md"], decisions: ["D-336", "D-340", "D-373", "D-473", "D-475", "D-1306"] },
+  { id: "backups", kind: "storage", zone: "platform", label: "\u05D3\u05DC\u05D9 \u05D4\u05D2\u05D9\u05D1\u05D5\u05D9\u05D9\u05DD", labelEn: "Backups bucket", summary: "\u05D3\u05DC\u05D9 R2 \u05E0\u05E4\u05E8\u05D3 (deployai-db-backups) \u05E2\u05DD \u05D8\u05D5\u05E7\u05DF \u05DE\u05E9\u05DC\u05D5: daily/ (14 \u05E2\u05D5\u05EA\u05E7\u05D9\u05DD), weekly/ (4) \u05D5\u05BEmanual/ (10) \u05E9\u05DC \u05DE\u05E1\u05D3 \u05D4\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD, \u05D5\u05BEfiles/current/ \u05D5\u05BEfiles/deleted/ \u05E9\u05DC \u05E7\u05D1\u05E6\u05D9 \u05D4\u05D2\u05E8\u05E1\u05D0\u05D5\u05EA. \u05E0\u05E2\u05D9\u05DC\u05D5\u05EA \u05D3\u05DC\u05D9 (D-475) \u05DE\u05D5\u05E0\u05E2\u05D5\u05EA \u05DE\u05DB\u05DC \u05DE\u05E4\u05EA\u05D7, \u05D2\u05DD \u05E9\u05DC\u05E0\u05D5, \u05DC\u05DE\u05D7\u05D5\u05E7 \u05E2\u05D5\u05EA\u05E7 \u05E6\u05E2\u05D9\u05E8. \u05D4\u05D0\u05D3\u05DE\u05D9\u05DF \u05E8\u05D5\u05D0\u05D4 \u05D5\u05DE\u05D5\u05E8\u05D9\u05D3 \u05E8\u05E7 \u05E2\u05D5\u05EA\u05E7\u05D9\u05DD \u05DE\u05D5\u05E6\u05E4\u05E0\u05D9\u05DD, \u05D5\u05DB\u05DC \u05D4\u05D5\u05E8\u05D3\u05D4 \u05D1\u05D9\u05D5\u05DE\u05DF \u05D4\u05D1\u05D9\u05E7\u05D5\u05E8\u05EA.", summaryEn: "Its own R2 bucket (deployai-db-backups) with its own token: daily/ (14 copies), weekly/ (4) and manual/ (10) of the database, and files/current/ and files/deleted/ of the version files. Bucket locks (D-475) stop any key, ours too, from deleting a young copy. The admin lists and downloads encrypted copies only, every download in the audit log.", code: ["apps/web/src/server/backups.ts"], portability: "Database backups", docs: ["docs/23-server.md"], decisions: ["D-336", "D-340", "D-473", "D-475", "D-1306"] },
   // Services
   { id: "email-sending", kind: "external", zone: "services", label: "CF Email Sending", summary: "\u05E9\u05DC\u05D9\u05D7\u05EA \u05DE\u05D9\u05D9\u05DC\u05D9\u05DD \u05D3\u05E8\u05DA Cloudflare Email Sending. \u05D1\u05DC\u05D9 \u05D8\u05D5\u05E7\u05DF \u05D4\u05DE\u05D9\u05D9\u05DC \u05DE\u05D5\u05D3\u05E4\u05E1 \u05D1\u05DC\u05D5\u05D2.", summaryEn: "Sends email through Cloudflare Email Sending. Without a token, the email is printed to the log.", code: ["apps/web/src/server/email.ts"], portability: "Emails" },
   { id: "oauth", kind: "external", zone: "services", label: "Google / GitHub OAuth", summary: "\u05D4\u05EA\u05D7\u05D1\u05E8\u05D5\u05EA \u05E2\u05DD Google \u05D0\u05D5 GitHub \u05D3\u05E8\u05DA Better Auth.", summaryEn: "Log in with Google or GitHub through Better Auth.", code: ["apps/web/src/server/auth.ts"], env: ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"], decisions: ["D-020"] },
@@ -21783,6 +21785,7 @@ var ARCH_NODES = [
   { id: "google-sheets", kind: "external", zone: "services", label: "Google Sheets (leads)", summary: "\u05D4\u05D2\u05D9\u05DC\u05D9\u05D5\u05DF \u05E9\u05D8\u05E4\u05E1\u05D9 \u05D4\u05DE\u05D5\u05D3\u05E2\u05D5\u05EA \u05D1\u05E4\u05D9\u05D9\u05E1\u05D1\u05D5\u05E7 \u05DE\u05DE\u05DC\u05D0\u05D9\u05DD: \u05E1\u05E7\u05E8\u05D9\u05E4\u05D8 Apps Script \u05D1\u05EA\u05D5\u05DB\u05D5 \u05E9\u05D5\u05DC\u05D7 \u05DC\u05E0\u05D5 \u05D0\u05EA \u05D4\u05E9\u05D5\u05E8\u05D5\u05EA \u05DB\u05DC 5 \u05D3\u05E7\u05D5\u05EA, \u05D5\u05DB\u05DC \u05E9\u05D5\u05E8\u05D4 \u05D7\u05D3\u05E9\u05D4 \u05D4\u05D5\u05E4\u05DB\u05EA \u05DC\u05DC\u05D9\u05D3. \u05E9\u05D5\u05DD \u05D3\u05D1\u05E8 \u05DC\u05D0 \u05DE\u05E9\u05D5\u05EA\u05E3 \u05D0\u05D9\u05EA\u05E0\u05D5.", summaryEn: "The sheet the Facebook ad forms fill: an Apps Script inside it sends us its rows every 5 minutes, and each new row becomes a lead. Nothing is shared with us.", decisions: ["D-1262", "D-1290", "D-1297"] },
   { id: "pagespeed", kind: "external", zone: "services", label: "Google PageSpeed Insights", summary: "\u05D1\u05D3\u05D9\u05E7\u05D5\u05EA \u05D4\u05DE\u05D4\u05D9\u05E8\u05D5\u05EA, \u05D4\u05E0\u05D2\u05D9\u05E9\u05D5\u05EA \u05D5\u05D4\u05BESEO \u05D4\u05D7\u05D9\u05E0\u05DE\u05D9\u05D5\u05EA: Lighthouse \u05D1\u05DE\u05E2\u05D1\u05D3\u05D4 \u05E9\u05DC \u05D2\u05D5\u05D2\u05DC (\u05DB\u05D5\u05DC\u05DC \u05E1\u05D5\u05DB\u05E0\u05D9 AI) \u05D5\u05E0\u05EA\u05D5\u05E0\u05D9 \u05DE\u05D1\u05E7\u05E8\u05D9\u05DD \u05D0\u05DE\u05D9\u05EA\u05D9\u05D9\u05DD.", summaryEn: "The free speed, accessibility and SEO tests: Lighthouse run at Google (AI agents included) plus real visitor data.", env: ["PAGESPEED_API_KEY"], decisions: ["D-199", "D-222"] },
   { id: "turnstile", kind: "external", zone: "services", label: "CF Turnstile", summary: '\u05D1\u05D3\u05D9\u05E7\u05EA "\u05D4\u05D0\u05DD \u05D0\u05EA\u05DD \u05D1\u05E0\u05D9 \u05D0\u05D3\u05DD" \u05D1\u05D8\u05E4\u05E1\u05D9 \u05D4\u05DB\u05DC\u05D9\u05DD \u05D4\u05D7\u05D9\u05E0\u05DE\u05D9\u05D9\u05DD, \u05D1\u05DC\u05D9 \u05E4\u05D0\u05D6\u05DC\u05D9\u05DD \u05DC\u05E8\u05D5\u05D1 \u05D4\u05DE\u05D1\u05E7\u05E8\u05D9\u05DD.', summaryEn: 'The "are you human" check on the free tool forms, with no puzzle for most visitors.', env: ["TURNSTILE_SITE_KEY", "TURNSTILE_SECRET"], decisions: ["D-199"] },
+  { id: "google-drive", kind: "external", zone: "services", label: "Google Drive", summary: "\u05D4\u05BEDrive \u05E9\u05DC \u05D1\u05E2\u05DC\u05D9 \u05D4\u05D0\u05EA\u05E8, \u05E2\u05DD \u05D4\u05E8\u05E9\u05D0\u05EA drive.file \u05D1\u05DC\u05D1\u05D3: \u05D0\u05E0\u05D7\u05E0\u05D5 \u05E8\u05D5\u05D0\u05D9\u05DD \u05E8\u05E7 \u05D0\u05EA \u05EA\u05D9\u05E7\u05D9\u05D9\u05EA DeployAI backups \u05E9\u05D9\u05E6\u05E8\u05E0\u05D5. \u05E2\u05D5\u05EA\u05E7\u05D9\u05DD \u05E9\u05DC \u05D0\u05EA\u05E8 \u05E9\u05DC\u05DD \u05DE\u05D5\u05E2\u05DC\u05D9\u05DD \u05DC\u05E9\u05DD \u05DC\u05E4\u05D9 \u05DC\u05D5\u05D7 \u05D4\u05D6\u05DE\u05E0\u05D9\u05DD \u05E9\u05D4\u05D1\u05E2\u05DC\u05D9\u05DD \u05D1\u05D7\u05E8\u05D5 (\u05DB\u05D1\u05D5\u05D9 \u05DB\u05D1\u05E8\u05D9\u05E8\u05EA \u05DE\u05D7\u05D3\u05DC, D-1205). \u05D8\u05D5\u05E7\u05DF \u05D4\u05E8\u05E2\u05E0\u05D5\u05DF \u05D7\u05EA\u05D5\u05DD \u05D1\u05BEAES-256-GCM \u05D1\u05DE\u05E1\u05D3 \u05D4\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05E9\u05DC\u05E0\u05D5.", summaryEn: "The site owner's own Drive, with drive.file only: we see just the DeployAI backups folder we made. Whole site copies go there on the schedule the owner picked (off by default, D-1205). The refresh token is sealed with AES-256-GCM in our database.", code: ["apps/web/src/server/google-drive.ts"], portability: "Owners' own site copies (D-1205)", decisions: ["D-1205", "D-1306"] },
   // Cloudflare
   { id: "tunnel", kind: "cf-resource", zone: "cloudflare", label: "Cloudflare Tunnel", summary: "\u05D4\u05D9\u05D5\u05DD \u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D4 \u05E8\u05E6\u05D4 \u05E2\u05DC \u05D4\u05DE\u05D7\u05E9\u05D1 \u05D4\u05D6\u05D4 \u05D5\u05E0\u05D7\u05E9\u05E4\u05EA \u05D3\u05E8\u05DA dev2.deployai.co.il (pnpm tunnel, \u05D0\u05D5 \u05D4\u05DB\u05D5\u05DC \u05D9\u05D7\u05D3 \u05D1\u05BEpnpm dev:public).", summaryEn: "Today the app runs on this computer and is exposed through dev2.deployai.co.il (pnpm tunnel, or everything at once with pnpm dev:public).", code: ["scripts/dev-public.ts"], env: ["TUNNEL_ORIGIN_CERT"], decisions: ["D-089", "D-148"] },
   { id: "cfapi", kind: "external", zone: "cloudflare", label: "Cloudflare API", summary: "\u05DB\u05DC \u05E4\u05E2\u05D5\u05DC\u05D4 \u05DE\u05D5\u05DC Cloudflare \u05E2\u05D5\u05D1\u05E8\u05EA \u05D1\u05BEREST API \u05E2\u05DD \u05D3\u05DC\u05D9 \u05D8\u05D5\u05E7\u05E0\u05D9\u05DD \u05DE\u05E9\u05D5\u05EA\u05E3. \u05D1\u05DC\u05D9 Wrangler.", summaryEn: "Every Cloudflare action goes through the REST API with a shared token bucket. No Wrangler.", code: ["apps/web/src/server/cloudflare.ts", "scripts/cf-setup.ts", "apps/web/src/server/admin-geo.ts"], env: ["CF_API_TOKEN", "ADMIN_GEO_MANAGE"], docs: ["docs/10-cloudflare-reference.md"], decisions: ["D-007", "D-031", "D-058", "D-455"] },
@@ -21856,7 +21859,16 @@ var ARCH_EDGES = [
   { id: "visitor-dispatch", from: "visitor", to: "dispatch", kind: "http", label: "HTTPS */*" },
   { id: "dispatcher-site", from: dispatchBindingId("DISPATCHER"), to: "site", kind: "http", label: "dispatch" },
   { id: "site-d1", from: "site", to: "site-d1", kind: "binding", label: "DB" },
-  { id: "site-r2", from: "site", to: "site-r2", kind: "binding", label: "bucket" }
+  { id: "site-r2", from: "site", to: "site-r2", kind: "binding", label: "bucket" },
+  // Backups (D-1306): the server timers, the backups bucket and the owner's Google Drive.
+  { id: "scripts-postgres", from: "server-scripts", to: "postgres", kind: "sql", label: "pg_dump nightly" },
+  { id: "scripts-files", from: "server-scripts", to: "files", kind: "api", label: "read for the mirror" },
+  { id: "scripts-backups", from: "server-scripts", to: "backups", kind: "api", label: "copies, mirror, restore download" },
+  { id: "worker-backups", from: "worker", to: "backups", kind: "api", label: "manual copy, freshness check" },
+  { id: "web-backups", from: "web", to: "backups", kind: "api", label: "list, download encrypted copies" },
+  { id: "web-cfapi", from: "web", to: "cfapi", kind: "api", label: "Data and files, D1 Time Travel restore" },
+  { id: "web-drive", from: "web", to: "google-drive", kind: "api", label: "connect with drive.file, disconnect" },
+  { id: "worker-drive", from: "worker", to: "google-drive", kind: "api", label: "upload site copies" }
 ];
 var dispatchEdgeId = (name) => `dispatch-${name}`;
 var ARCH_FLOWS = [
@@ -21945,6 +21957,41 @@ var ARCH_FLOWS = [
       { edge: "tunnel-web", text: "Import \u05DE\u05E6\u05D9\u05D2 \u05E7\u05D5\u05D3\u05DD \u05EA\u05E6\u05D5\u05D2\u05D4 \u05DE\u05E7\u05D3\u05D9\u05DE\u05D4 \u05E9\u05DC \u05D4\u05E9\u05D9\u05E0\u05D5\u05D9\u05D9\u05DD, \u05D5\u05D0\u05D6 \u05DE\u05D1\u05E7\u05E9 \u05D0\u05D9\u05E9\u05D5\u05E8.", textEn: "Import first shows a preview of the changes, then asks to confirm." },
       { edge: "web-postgres", text: "\u05D4\u05DB\u05EA\u05D9\u05D1\u05D4 \u05E7\u05D5\u05E8\u05D9\u05EA \u05D1\u05D1\u05EA \u05D0\u05D7\u05EA. \u05D4\u05E9\u05D5\u05E8\u05D5\u05EA \u05D4\u05E7\u05D5\u05D3\u05DE\u05D5\u05EA \u05E0\u05E9\u05DE\u05E8\u05D5\u05EA \u05DC\u05BEUndo, \u05D5\u05E1\u05D5\u05D3\u05D5\u05EA, \u05E0\u05EA\u05D5\u05E0\u05D9 \u05DC\u05E7\u05D5\u05D7\u05D5\u05EA \u05D5\u05DE\u05EA\u05D2 \u05D4\u05D4\u05E4\u05E2\u05DC\u05D4 \u05E9\u05DC \u05DE\u05D9\u05D9\u05DC \u05DC\u05D0 \u05E2\u05D5\u05D1\u05E8\u05D9\u05DD.", textEn: "The write happens at once. The rows before are kept for Undo, and secrets, customer data and an email's on switch never travel." },
       { edge: "local-scripts-web", text: "\u05E4\u05E8\u05D5\u05DE\u05E4\u05D8 \u05D3\u05D7\u05D5\u05E3 \u05D1\u05D9\u05DF \u05E4\u05E8\u05D9\u05E1\u05D5\u05EA: prompts:push \u05E9\u05D5\u05DC\u05D7 \u05E7\u05D5\u05D1\u05E5 \u05D0\u05D7\u05D3 \u05DB\u05D8\u05E7\u05E1\u05D8 \u05D4\u05D7\u05D9 \u05E2\u05DD LOCAL_SCRIPTS_TOKEN, \u05D5\u05E0\u05D3\u05D7\u05D4 \u05D0\u05DD \u05D4\u05D8\u05E7\u05E1\u05D8 \u05D4\u05D7\u05D9 \u05D4\u05E9\u05EA\u05E0\u05D4 \u05DE\u05D0\u05D6 \u05D4\u05BEpull.", textEn: "An urgent prompt between deploys: prompts:push sends one file as the live text with LOCAL_SCRIPTS_TOKEN, and is refused if the live text changed since the pull." }
+    ]
+  },
+  {
+    id: "backup-platform",
+    label: "\u05D2\u05D9\u05D1\u05D5\u05D9 \u05D4\u05E4\u05DC\u05D8\u05E4\u05D5\u05E8\u05DE\u05D4 \u05D5\u05E9\u05D7\u05D6\u05D5\u05E8",
+    labelEn: "Back up our platform and restore",
+    steps: [
+      { edge: "scripts-postgres", text: "\u05D1\u05BE03:30 \u05D4\u05D8\u05D9\u05D9\u05DE\u05E8 deployai-backup \u05DE\u05E8\u05D9\u05E5 \u05D0\u05EA backup-db.sh: pg_dump -Fc \u05E9\u05DC \u05DE\u05E1\u05D3 \u05D4\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD, \u05E0\u05D1\u05D3\u05E7 \u05E2\u05DD pg_restore --list.", textEn: "At 03:30 the deployai-backup timer runs backup-db.sh: a pg_dump -Fc of the database, checked with pg_restore --list." },
+      { edge: "scripts-backups", text: "\u05D4\u05E2\u05D5\u05EA\u05E7 \u05DE\u05D5\u05E6\u05E4\u05DF \u05D1\u05BEage (\u05D4\u05DE\u05E4\u05EA\u05D7 \u05D4\u05E4\u05E8\u05D8\u05D9 \u05E8\u05E7 \u05D1\u05DE\u05E0\u05D4\u05DC \u05D4\u05E1\u05D9\u05E1\u05DE\u05D0\u05D5\u05EA) \u05D5\u05E2\u05D5\u05DC\u05D4 \u05DC\u05BEdaily/ (14 \u05E0\u05E9\u05DE\u05E8\u05D9\u05DD); \u05D1\u05D9\u05D5\u05DD \u05E8\u05D0\u05E9\u05D5\u05DF \u05D2\u05DD \u05DC\u05BEweekly/ (4). \u05E0\u05E2\u05D9\u05DC\u05D5\u05EA \u05D4\u05D3\u05DC\u05D9, 13 \u05D5\u05BE27 \u05D9\u05DE\u05D9\u05DD, \u05DE\u05D5\u05E0\u05E2\u05D5\u05EA \u05DE\u05D7\u05D9\u05E7\u05D4 \u05D0\u05D5 \u05D3\u05E8\u05D9\u05E1\u05D4 \u05E9\u05DC \u05E2\u05D5\u05EA\u05E7 \u05E6\u05E2\u05D9\u05E8 (D-475).", textEn: "The copy is encrypted with age (the private key only in the password manager) and uploaded to daily/ (14 kept); on Sundays also to weekly/ (4). Bucket locks of 13 and 27 days stop a young copy from being deleted or overwritten (D-475)." },
+      { edge: "scripts-files", text: "\u05D1\u05BE04:15 \u05D4\u05D8\u05D9\u05D9\u05DE\u05E8 deployai-mirror \u05E7\u05D5\u05E8\u05D0 \u05D0\u05EA \u05D3\u05DC\u05D9 \u05E7\u05D1\u05E6\u05D9 \u05D4\u05D2\u05E8\u05E1\u05D0\u05D5\u05EA \u05E2\u05DD \u05DE\u05E4\u05EA\u05D7 \u05D4\u05E7\u05D1\u05E6\u05D9\u05DD.", textEn: "At 04:15 the deployai-mirror timer reads the version files bucket with the files key." },
+      { edge: "scripts-backups", text: "\u05D4\u05E7\u05D1\u05E6\u05D9\u05DD \u05DE\u05D5\u05E2\u05EA\u05E7\u05D9\u05DD \u05DC\u05BEfiles/current/ \u05E2\u05DD \u05DE\u05E4\u05EA\u05D7 \u05D4\u05D2\u05D9\u05D1\u05D5\u05D9\u05D9\u05DD; \u05E7\u05D5\u05D1\u05E5 \u05E9\u05E0\u05E2\u05DC\u05DD \u05DE\u05D4\u05D3\u05DC\u05D9 \u05E2\u05D5\u05D1\u05E8 \u05DC\u05BEfiles/deleted/<\u05D9\u05D5\u05DD>/ \u05DC\u05BE7 \u05D9\u05DE\u05D9\u05DD. \u05E8\u05D9\u05E6\u05D4 \u05E9\u05D4\u05D9\u05D9\u05EA\u05D4 \u05DE\u05E1\u05D9\u05E8\u05D4 \u05D9\u05D5\u05EA\u05E8 \u05DE\u05D3\u05D9 \u05E0\u05E2\u05E6\u05E8\u05EA (D-1248), \u05D5\u05D1\u05E1\u05D9\u05D5\u05DD \u05E0\u05DB\u05EA\u05D1 files/last-mirror.txt.", textEn: "The files are copied into files/current/ with the backup key; a file that left the bucket moves to files/deleted/<day>/ for 7 days. A run that would remove too much stops (D-1248), and files/last-mirror.txt marks the finish." },
+      { edge: "worker-backups", text: '\u05DB\u05DC \u05E9\u05E2\u05D4 server-watch \u05E7\u05D5\u05E8\u05D0 \u05D0\u05EA \u05D4\u05E2\u05D5\u05EA\u05E7 \u05D4\u05D7\u05D3\u05E9 \u05D5\u05D0\u05EA \u05D4\u05E1\u05D9\u05DE\u05D5\u05DF: \u05D1\u05DC\u05D9 \u05D2\u05D9\u05D1\u05D5\u05D9 \u05D0\u05D5 \u05E9\u05D9\u05E7\u05D5\u05E3 26 \u05E9\u05E2\u05D5\u05EA \u05E0\u05E4\u05EA\u05D7\u05EA \u05EA\u05E7\u05E8\u05D9\u05EA backup_missing \u05D0\u05D5 mirror_missing \u05D5\u05D4\u05E6\u05D5\u05D5\u05EA \u05DE\u05E7\u05D1\u05DC \u05DE\u05D9\u05D9\u05DC. "\u05D2\u05D1\u05D4 \u05E2\u05DB\u05E9\u05D9\u05D5" \u05D1\u05D0\u05D3\u05DE\u05D9\u05DF \u05DE\u05E8\u05D9\u05E5 \u05D0\u05EA \u05D0\u05D5\u05EA\u05D5 \u05E1\u05E7\u05E8\u05D9\u05E4\u05D8 \u05E2\u05DD --manual, 10 \u05E2\u05D5\u05EA\u05E7\u05D9\u05DD \u05E0\u05E9\u05DE\u05E8\u05D9\u05DD.', textEn: "Every hour server-watch reads the newest copy and the marker: no backup or mirror for 26 hours opens a backup_missing or mirror_missing incident and emails the team. Back up now in the admin runs the same script with --manual, 10 copies kept." },
+      { edge: "web-backups", text: "\u05D0\u05D3\u05DE\u05D9\u05DF, \u05E9\u05E8\u05EA, \u05D2\u05D9\u05D1\u05D5\u05D9\u05D9\u05DD \u05DE\u05E6\u05D9\u05D2 \u05DB\u05DC \u05E2\u05D5\u05EA\u05E7; \u05D4\u05D5\u05E8\u05D3\u05D4 \u05E8\u05E7 \u05DC\u05E2\u05D5\u05EA\u05E7\u05D9\u05DD \u05DE\u05D5\u05E6\u05E4\u05E0\u05D9\u05DD, \u05D5\u05DB\u05DC \u05D4\u05D5\u05E8\u05D3\u05D4 \u05D1\u05D9\u05D5\u05DE\u05DF \u05D4\u05D1\u05D9\u05E7\u05D5\u05E8\u05EA.", textEn: "Admin, Server, Backups lists every copy; Download only for encrypted copies, and every download goes to the audit log." },
+      { edge: "scripts-backups", text: "\u05E9\u05D7\u05D6\u05D5\u05E8: \u05D0\u05D3\u05DD \u05DE\u05EA\u05D7\u05D1\u05E8 \u05D1\u05BESSH \u05D5\u05DE\u05E8\u05D9\u05E5 restore-db.sh --key \u05E2\u05DD \u05D4\u05DE\u05E4\u05EA\u05D7 \u05D4\u05E4\u05E8\u05D8\u05D9 \u05DC\u05E8\u05D9\u05E6\u05D4 \u05D4\u05D6\u05D0\u05EA \u05D1\u05DC\u05D1\u05D3. \u05D4\u05E1\u05E7\u05E8\u05D9\u05E4\u05D8 \u05DE\u05D5\u05E8\u05D9\u05D3 \u05D0\u05EA \u05D4\u05E2\u05D5\u05EA\u05E7 \u05D4\u05D7\u05D3\u05E9 \u05D0\u05D5 \u05E2\u05D5\u05EA\u05E7 \u05D1\u05E9\u05DD, \u05DE\u05E4\u05E2\u05E0\u05D7, \u05DE\u05D5\u05D7\u05E7 \u05D0\u05EA \u05E7\u05D5\u05D1\u05E5 \u05D4\u05DE\u05E4\u05EA\u05D7, \u05DE\u05E9\u05D7\u05D6\u05E8 \u05DC\u05DE\u05E1\u05D3 \u05E0\u05E4\u05E8\u05D3 deployai_restore \u05D5\u05DE\u05D3\u05E4\u05D9\u05E1 \u05E1\u05E4\u05D9\u05E8\u05D5\u05EA \u05DE\u05D5\u05DC \u05D4\u05DE\u05E1\u05D3 \u05D4\u05D7\u05D9. \u05D4\u05DE\u05E2\u05D1\u05E8 \u05DC\u05DE\u05E1\u05D3 \u05D4\u05DE\u05E9\u05D5\u05D7\u05D6\u05E8 \u05D4\u05D5\u05D0 \u05E6\u05E2\u05D3 \u05D9\u05D3\u05E0\u05D9 \u05D1\u05BEdocs/22, \u05DC\u05E2\u05D5\u05DC\u05DD \u05DC\u05D0 \u05DB\u05E4\u05EA\u05D5\u05E8 (D-373).", textEn: "A restore: a person logs in over SSH and runs restore-db.sh --key with the private key for this run only. It downloads the newest or a named copy, decrypts it, deletes the key file, restores into the scratch database deployai_restore and prints counts next to the live database. Switching to the restored copy is a manual step in docs/22, never a button (D-373)." },
+      { edge: "cfapi-kv", text: "\u05D0\u05D7\u05E8\u05D9 \u05E9\u05D7\u05D6\u05D5\u05E8, \u05E8\u05E9\u05D5\u05DE\u05D5\u05EA \u05D4\u05BEKV \u05E0\u05DB\u05EA\u05D1\u05D5\u05EA \u05DE\u05D7\u05D3\u05E9 \u05DE\u05D4\u05DE\u05E1\u05D3: \u05DB\u05DC \u05E9\u05D9\u05E0\u05D5\u05D9 \u05DB\u05D5\u05EA\u05D1 \u05D0\u05D5\u05EA\u05DF, \u05D5\u05D4\u05D1\u05D3\u05D9\u05E7\u05D4 \u05D4\u05D7\u05D9\u05D4 \u05DE\u05D7\u05D6\u05D9\u05E8\u05D4 \u05E8\u05E9\u05D5\u05DE\u05D4 \u05D7\u05E1\u05E8\u05D4.", textEn: "After a restore the KV records are written again from the database: every change writes them, and the live check puts a missing record back." },
+      { edge: "cfapi-site", text: "\u05E1\u05E7\u05E8\u05D9\u05E4\u05D8 \u05D0\u05EA\u05E8 \u05D7\u05E1\u05E8 \u05E2\u05D5\u05DC\u05D4 \u05E9\u05D5\u05D1 \u05DE\u05E7\u05D1\u05E6\u05D9 \u05D4\u05D2\u05E8\u05E1\u05D0\u05D5\u05EA (\u05D4\u05D1\u05D3\u05D9\u05E7\u05D4 \u05D4\u05D7\u05D9\u05D4, \u05D0\u05D5 \u05D4\u05E2\u05DC\u05D0\u05D4 \u05DE\u05D7\u05D3\u05E9 \u05DC\u05DB\u05DC \u05D0\u05EA\u05E8), \u05D1\u05DC\u05D9 \u05D4\u05E1\u05D5\u05D3\u05D5\u05EA \u05E9\u05DC\u05D5: \u05D0\u05D5\u05EA\u05DD \u05D4\u05D1\u05E2\u05DC\u05D9\u05DD \u05DE\u05D2\u05D3\u05D9\u05E8\u05D9\u05DD \u05E9\u05D5\u05D1. \u05E7\u05D5\u05D1\u05E5 \u05D4\u05D4\u05D2\u05D3\u05E8\u05D5\u05EA \u05E9\u05DC \u05D4\u05E9\u05E8\u05EA \u05D7\u05D5\u05D6\u05E8 \u05DE\u05DE\u05E0\u05D4\u05DC \u05D4\u05E1\u05D9\u05E1\u05DE\u05D0\u05D5\u05EA.", textEn: "A missing site Worker is uploaded again from the version files (the live check, or Redeploy for every site), without its secrets, which the owner sets again. The server settings file comes back from the password manager." }
+    ]
+  },
+  {
+    id: "backup-site",
+    label: "\u05D2\u05D9\u05D1\u05D5\u05D9 \u05D0\u05EA\u05E8 \u05E9\u05DC \u05DC\u05E7\u05D5\u05D7 \u05D5\u05E9\u05D7\u05D6\u05D5\u05E8",
+    labelEn: "Back up a customer site and restore",
+    steps: [
+      { edge: "web-files", text: '\u05DB\u05DC \u05D4\u05E2\u05DC\u05D0\u05D4 \u05E9\u05D5\u05DE\u05E8\u05EA \u05D0\u05EA \u05D4\u05E7\u05D5\u05D3 \u05D5\u05D0\u05EA \u05EA\u05D5\u05E6\u05E8 \u05D4\u05D1\u05E0\u05D9\u05D9\u05D4 \u05DB\u05D2\u05E8\u05E1\u05D4; "\u05D2\u05E8\u05E1\u05D0\u05D5\u05EA" \u05D7\u05D5\u05D6\u05E8\u05EA \u05DC\u05DB\u05DC \u05D0\u05D7\u05EA \u05DE\u05D4\u05DF, \u05D5\u05D4\u05D2\u05E8\u05E1\u05D0\u05D5\u05EA \u05E2\u05E6\u05DE\u05DF \u05DE\u05E9\u05D5\u05E7\u05E4\u05D5\u05EA \u05DB\u05DC \u05DC\u05D9\u05DC\u05D4 \u05DC\u05D3\u05DC\u05D9 \u05D4\u05D2\u05D9\u05D1\u05D5\u05D9\u05D9\u05DD.', textEn: "Every deploy keeps the source and the build output as a version; Versions rolls back to any of them, and the versions themselves are mirrored nightly into the backups bucket." },
+      { edge: "site-d1", text: "\u05DE\u05E1\u05D3 \u05D4\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8: D1 Time Travel \u05E9\u05DC Cloudflare \u05E9\u05D5\u05DE\u05E8 \u05DB\u05DC \u05D3\u05E7\u05D4 \u05D1\u05BE30 \u05D4\u05D9\u05DE\u05D9\u05DD \u05D4\u05D0\u05D7\u05E8\u05D5\u05E0\u05D9\u05DD, \u05D0\u05D6 \u05D4\u05D2\u05D9\u05D1\u05D5\u05D9 \u05D4\u05D5\u05D0 \u05D4\u05D7\u05DC\u05D5\u05DF \u05E2\u05E6\u05DE\u05D5, \u05DC\u05D0 \u05E2\u05D5\u05EA\u05E7 \u05E9\u05DC\u05E0\u05D5 (D-1040). \u05DE\u05E1\u05D3 \u05E9\u05E0\u05DE\u05D7\u05E7 \u05D0\u05D9\u05E0\u05D5 \u05D1\u05D7\u05DC\u05D5\u05DF.", textEn: "The site database: Cloudflare D1 Time Travel keeps every minute of the last 30 days, so the backup is the window itself, not a copy of ours (D-1040). A deleted database is not in it." },
+      { edge: "web-cfapi", text: '\u05DC\u05E4\u05E0\u05D9 \u05DB\u05DC \u05E9\u05D9\u05E0\u05D5\u05D9 \u05DE\u05E1\u05D5\u05DB\u05DF \u05D1"\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05D5\u05E7\u05D1\u05E6\u05D9\u05DD" \u05E0\u05DC\u05E7\u05D7\u05EA \u05E0\u05E7\u05D5\u05D3\u05EA \u05E9\u05D7\u05D6\u05D5\u05E8 (\u05E1\u05D9\u05DE\u05E0\u05D9\u05D9\u05D4), \u05D0\u05D6 "\u05D1\u05D9\u05D8\u05D5\u05DC" \u05E2\u05D5\u05D1\u05D3 24 \u05E9\u05E2\u05D5\u05EA (D-970). \u05E2\u05DE\u05D5\u05D3 \u05D4\u05D2\u05D9\u05D1\u05D5\u05D9\u05D9\u05DD \u05E9\u05DC \u05D4\u05DE\u05E1\u05D3 \u05DE\u05D7\u05D6\u05D9\u05E8 \u05DC\u05DB\u05DC \u05D3\u05E7\u05D4 \u05D0\u05D5 \u05DC\u05E0\u05E7\u05D5\u05D3\u05D4 \u05D1\u05E6\u05D9\u05E8 \u05D4\u05D6\u05DE\u05DF: \u05E8\u05E7 \u05D4\u05D1\u05E2\u05DC\u05D9\u05DD, \u05D0\u05D7\u05E8\u05D9 \u05D4\u05EA\u05D7\u05D1\u05E8\u05D5\u05EA \u05D8\u05E8\u05D9\u05D9\u05D4, \u05D3\u05E8\u05DA \u05D7\u05D5\u05DE\u05EA \u05D4\u05D1\u05D8\u05D9\u05D7\u05D5\u05EA, \u05D5\u05D4\u05E9\u05D7\u05D6\u05D5\u05E8 \u05E2\u05E6\u05DE\u05D5 \u05E0\u05E7\u05D5\u05D3\u05D4 \u05D7\u05D3\u05E9\u05D4 \u05D1\u05E6\u05D9\u05E8.', textEn: "Before every risky change on Data and files a restore point (bookmark) is taken, so Undo works for 24 hours (D-970). The database Backups page restores to any minute or to a point on the timeline: the owner only, after a fresh login, through the safety wall, and the restore is itself a new point on the timeline." },
+      { edge: "web-files", text: '\u05E7\u05D5\u05D1\u05E5 \u05E9\u05E0\u05DE\u05D7\u05E7 \u05D0\u05D5 \u05D4\u05D5\u05D7\u05DC\u05E3 \u05D1\u05D3\u05DC\u05D9 \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8 \u05DE\u05D5\u05E2\u05EA\u05E7 \u05DC\u05BEtrash/ \u05D1\u05D0\u05D7\u05E1\u05D5\u05DF \u05E9\u05DC\u05E0\u05D5 \u05DC\u05BE7 \u05D9\u05DE\u05D9\u05DD, \u05E2\u05DD "\u05D4\u05D7\u05D6\u05E8\u05D4" (D-970). \u05DE\u05E2\u05D1\u05E8 \u05DC\u05D6\u05D4 \u05D0\u05D9\u05DF \u05DC\u05E0\u05D5 \u05E2\u05D5\u05EA\u05E7 \u05E9\u05DC \u05D3\u05DC\u05D9\u05D9 \u05D4\u05D0\u05EA\u05E8\u05D9\u05DD.', textEn: "A file deleted or replaced in the site bucket is copied to trash/ in our storage for 7 days, with Put back (D-970). Beyond that we keep no copy of the site buckets." },
+      { edge: "web-queue", text: '"\u05D4\u05D5\u05E8\u05D3\u05D4 \u05E9\u05DC \u05D4\u05DB\u05D5\u05DC" \u05D1\u05DC\u05E9\u05D5\u05E0\u05D9\u05EA \u05D2\u05D9\u05D1\u05D5\u05D9\u05D9\u05DD, deployai backup \u05D1\u05BECLI (/api/cli/backup) \u05D5\u05DC\u05D5\u05D7 \u05D4\u05D6\u05DE\u05E0\u05D9\u05DD \u05E9\u05DC Drive \u05DE\u05DB\u05E0\u05D9\u05E1\u05D9\u05DD \u05E2\u05D1\u05D5\u05D3\u05EA site-copy \u05DC\u05EA\u05D5\u05E8 (\u05E9\u05EA\u05D9\u05D9\u05DD \u05D1\u05DB\u05DC \u05E4\u05E2\u05DD, 5 \u05DC\u05D0\u05D3\u05DD \u05DC\u05D0\u05EA\u05E8 \u05D1\u05E9\u05E2\u05D4).', textEn: "Download everything on the Backups tab, deployai backup in the CLI (/api/cli/backup) and the Drive schedule queue a site-copy job (two at a time, 5 per person per site an hour)." },
+      { edge: "worker-cfapi", text: "\u05D4\u05E2\u05D1\u05D5\u05D3\u05D4 \u05DE\u05D9\u05D9\u05E6\u05D0\u05EA \u05DB\u05DC \u05DE\u05E1\u05D3 D1 \u05DB\u05BESQL \u05D5\u05E7\u05D5\u05E8\u05D0\u05EA \u05D0\u05EA \u05E7\u05D1\u05E6\u05D9 \u05D4\u05BER2 \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8, \u05E2\u05D3 500MB \u05DC\u05E2\u05D5\u05EA\u05E7; \u05D3\u05DC\u05D9 \u05D2\u05D3\u05D5\u05DC \u05D9\u05D5\u05EA\u05E8 \u05E0\u05E9\u05D0\u05E8 \u05D1\u05D7\u05D5\u05E5 \u05D5\u05E0\u05E7\u05E8\u05D0 \u05D1\u05E9\u05DE\u05D5.", textEn: "The job exports each D1 database as SQL and reads the site R2 files, up to 500 MB per copy; a bigger bucket is left out and named." },
+      { edge: "worker-files", text: "\u05E7\u05D5\u05D1\u05E5 zip \u05D0\u05D7\u05D3: source/, database-<binding>.sql, files/, EXPORT.md \u05E2\u05DD \u05D4\u05D3\u05E8\u05DA \u05D7\u05D6\u05E8\u05D4 \u05DC\u05BEDeployAI, \u05D5\u05BEmanifest.json \u05E2\u05DD SHA-256 \u05DC\u05DB\u05DC \u05E7\u05D5\u05D1\u05E5. \u05E0\u05E9\u05DE\u05E8 \u05EA\u05D7\u05EA site-copies/ \u05D1\u05D3\u05DC\u05D9 \u05D4\u05E7\u05D1\u05E6\u05D9\u05DD \u05E9\u05DC\u05E0\u05D5 7 \u05D9\u05DE\u05D9\u05DD (\u05D4\u05E8\u05D9\u05E6\u05D4 \u05D4\u05DC\u05D9\u05DC\u05D9\u05EA \u05DE\u05D5\u05D7\u05E7\u05EA, \u05D4\u05E9\u05D5\u05E8\u05D4 \u05E0\u05E9\u05D0\u05E8\u05EA), \u05D5\u05D4\u05DC\u05E9\u05D5\u05E0\u05D9\u05EA \u05E2\u05D5\u05E7\u05D1\u05EA \u05D1\u05D6\u05DE\u05DF \u05D0\u05DE\u05EA.", textEn: "One zip: source/, database-<binding>.sql, files/, EXPORT.md with the way back to DeployAI, and manifest.json with a SHA-256 per file. Kept under site-copies/ in our files bucket for 7 days (the nightly run deletes it, the row stays), and the tab follows it live." },
+      { edge: "web-drive", text: "\u05D4\u05D1\u05E2\u05DC\u05D9\u05DD \u05DE\u05D7\u05D1\u05E8\u05D9\u05DD Google Drive \u05E2\u05DD drive.file \u05D1\u05DC\u05D1\u05D3: \u05D0\u05E0\u05D7\u05E0\u05D5 \u05E8\u05D5\u05D0\u05D9\u05DD \u05E8\u05E7 \u05D0\u05EA \u05EA\u05D9\u05E7\u05D9\u05D9\u05EA DeployAI backups \u05E9\u05D9\u05E6\u05E8\u05E0\u05D5. \u05EA\u05E9\u05D5\u05D1\u05D4 \u05D1\u05DC\u05D9 \u05D4\u05D4\u05E8\u05E9\u05D0\u05D4 \u05E0\u05D3\u05D7\u05D9\u05EA, \u05D5\u05D8\u05D5\u05E7\u05DF \u05D4\u05E8\u05E2\u05E0\u05D5\u05DF \u05E0\u05E9\u05DE\u05E8 \u05D7\u05EA\u05D5\u05DD.", textEn: "The owner connects Google Drive with drive.file only: we see just the DeployAI backups folder we made. An answer without the permission is refused, and the refresh token is kept sealed." },
+      { edge: "worker-drive", text: "\u05DB\u05E9\u05D4\u05E2\u05EA\u05E7\u05D4 \u05DC\u05BEDrive \u05DE\u05D5\u05E4\u05E2\u05DC\u05EA \u05DC\u05D0\u05EA\u05E8 (\u05DB\u05D1\u05D5\u05D9 \u05DB\u05D1\u05E8\u05D9\u05E8\u05EA \u05DE\u05D7\u05D3\u05DC, \u05D1\u05DE\u05E1\u05DC\u05D5\u05DC\u05D9\u05DD \u05D1\u05EA\u05E9\u05DC\u05D5\u05DD): \u05DB\u05DC \u05E9\u05D1\u05D5\u05E2, \u05DB\u05DC \u05D9\u05D5\u05DD \u05D0\u05D5 10 \u05D3\u05E7\u05D5\u05EA \u05D0\u05D7\u05E8\u05D9 \u05DB\u05DC \u05E2\u05DC\u05D9\u05D9\u05D4 \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8, 1 \u05E2\u05D3 10 \u05E2\u05D5\u05EA\u05E7\u05D9\u05DD \u05E0\u05E9\u05DE\u05E8\u05D9\u05DD \u05D5\u05D0\u05E0\u05D7\u05E0\u05D5 \u05DE\u05D5\u05D7\u05E7\u05D9\u05DD \u05E8\u05E7 \u05DE\u05D4 \u05E9\u05D9\u05E6\u05E8\u05E0\u05D5. \u05D4\u05D4\u05E2\u05DC\u05D0\u05D4 \u05D1\u05D7\u05DC\u05E7\u05D9\u05DD \u05E9\u05DC 8MB; \u05E2\u05D5\u05EA\u05E7 \u05E9\u05E0\u05DB\u05E9\u05DC \u05D4\u05D5\u05D0 \u05DE\u05D9\u05D9\u05DC \u05D0\u05D7\u05D3, \u05D7\u05D9\u05D1\u05D5\u05E8 \u05E9\u05E0\u05E9\u05D1\u05E8 \u05DE\u05D9\u05D9\u05DC \u05D0\u05D7\u05D3.", textEn: "With Drive copies on for a site (off by default, on paid plans): every week, every day or 10 minutes after each go live, 1 to 10 kept, and we delete only copies we made. Uploads go in 8 MB chunks; a failed copy is one email, a broken connection one email." },
+      { edge: "web-queue", text: '"\u05E9\u05D7\u05D6\u05D5\u05E8 \u05DE\u05E2\u05D5\u05EA\u05E7": \u05E8\u05E7 \u05D4\u05D1\u05E2\u05DC\u05D9\u05DD, \u05D0\u05D7\u05E8\u05D9 \u05D4\u05EA\u05D7\u05D1\u05E8\u05D5\u05EA \u05D8\u05E8\u05D9\u05D9\u05D4, \u05DC\u05E2\u05D5\u05DC\u05DD \u05DC\u05D0 \u05DE\u05EA\u05D5\u05DA "\u05D4\u05EA\u05D7\u05D1\u05E8 \u05D1\u05EA\u05D5\u05E8", \u05D3\u05E8\u05DA \u05D7\u05D5\u05DE\u05EA \u05D4\u05D1\u05D8\u05D9\u05D7\u05D5\u05EA \u05E2\u05DD \u05DB\u05EA\u05D5\u05D1\u05EA \u05D4\u05D0\u05EA\u05E8 \u05DE\u05D5\u05E7\u05DC\u05D3\u05EA. \u05D4\u05E2\u05D5\u05EA\u05E7 \u05DE\u05D4\u05E8\u05E9\u05D9\u05DE\u05D4 \u05E9\u05DC\u05E0\u05D5, \u05DE\u05BEDrive \u05D0\u05D5 zip \u05DE\u05D4\u05DE\u05D7\u05E9\u05D1 \u05D1\u05D7\u05DC\u05E7\u05D9\u05DD \u05E9\u05DC 4MB, \u05D5\u05E2\u05D1\u05D5\u05D3\u05EA site-restore \u05D1\u05D5\u05D3\u05E7\u05EA \u05E9\u05D4\u05BEmanifest \u05E9\u05DC\u05E0\u05D5 \u05D5\u05DB\u05DC checksum \u05E0\u05DB\u05D5\u05DF; \u05E2\u05D5\u05EA\u05E7 \u05E9\u05DC \u05D0\u05EA\u05E8 \u05D0\u05D7\u05E8 \u05E0\u05D3\u05D7\u05D4.', textEn: "Restore from a copy: the owner only, after a fresh login, never behind Log in as, through the safety wall with the site address typed. The copy comes from our list, from Drive or as a zip from the computer in 4 MB parts, and the site-restore job checks that the manifest is ours and every checksum is right; a copy of another site is refused." },
+      { edge: "worker-cfapi", text: "\u05D4\u05E7\u05D5\u05D3 \u05D4\u05D5\u05E4\u05DA \u05DC\u05D2\u05E8\u05E1\u05D4 \u05D7\u05D3\u05E9\u05D4 \u05E9\u05DE\u05D7\u05DB\u05D4 \u05DC\u05D0\u05D9\u05E9\u05D5\u05E8; \u05DB\u05DC \u05DE\u05E1\u05D3 \u05E9\u05D1\u05E2\u05D5\u05EA\u05E7 \u05E0\u05DE\u05D7\u05E7 \u05D5\u05E0\u05D8\u05E2\u05DF \u05DE\u05D7\u05D3\u05E9 \u05D0\u05D7\u05E8\u05D9 \u05E1\u05D9\u05DE\u05E0\u05D9\u05D9\u05EA Time Travel (resource.d1.restore), \u05D0\u05D6 \u05E6\u05D9\u05E8 \u05D4\u05D6\u05DE\u05DF \u05E9\u05DC \u05D4\u05DE\u05E1\u05D3 \u05D9\u05DB\u05D5\u05DC \u05DC\u05D1\u05D8\u05DC \u05D6\u05D0\u05EA; \u05E7\u05D1\u05E6\u05D9\u05DD \u05E9\u05D7\u05E1\u05E8\u05D9\u05DD \u05D1\u05D0\u05EA\u05E8 \u05D7\u05D5\u05D6\u05E8\u05D9\u05DD, \u05E7\u05D9\u05D9\u05DE\u05D9\u05DD \u05E8\u05E7 \u05D0\u05DD \u05E1\u05D5\u05DE\u05E0\u05D5. \u05D4\u05EA\u05D5\u05E6\u05D0\u05D4 \u05D4\u05D9\u05D0 \u05E9\u05D5\u05E8\u05D4 \u05D1\u05D9\u05D5\u05DE\u05DF \u05E9\u05D4\u05DC\u05E9\u05D5\u05E0\u05D9\u05EA \u05DE\u05E6\u05D9\u05D2\u05D4.", textEn: "The code becomes a new version that waits for approval; each database in the copy is emptied and loaded again after a Time Travel bookmark (resource.d1.restore), so the database timeline can undo it; files missing from the site come back, existing ones only when ticked. The result is an audit line the tab shows." },
+      { edge: "worker-postgres", text: '\u05D0\u05EA\u05E8 \u05E9\u05E0\u05DE\u05D7\u05E7 (projects.deleted_at) \u05E9\u05D5\u05DE\u05E8 \u05D0\u05EA \u05D4\u05BEWorker, \u05D4\u05BED1 \u05D5\u05D4\u05BER2 \u05E9\u05DC\u05D5 7 \u05D9\u05DE\u05D9\u05DD \u05E2\u05DD "\u05E9\u05D7\u05D6\u05D5\u05E8" \u05D1"\u05D4\u05D0\u05EA\u05E8\u05D9\u05DD \u05E9\u05DC\u05D9" (D-085); \u05D0\u05D7\u05E8 \u05DB\u05DA \u05D4\u05E0\u05D9\u05E7\u05D5\u05D9 \u05D4\u05DC\u05D9\u05DC\u05D9 \u05DE\u05D5\u05D7\u05E7 \u05D0\u05D5\u05EA\u05DD. \u05DC\u05E1\u05D5\u05D3\u05D5\u05EA \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8 \u05D0\u05D9\u05DF \u05E2\u05D5\u05EA\u05E7: \u05D4\u05D1\u05E2\u05DC\u05D9\u05DD \u05DE\u05D2\u05D3\u05D9\u05E8\u05D9\u05DD \u05D0\u05D5\u05EA\u05DD \u05E9\u05D5\u05D1.', textEn: "A deleted site (projects.deleted_at) keeps its Worker, D1 and R2 for 7 days with Restore on My sites (D-085); then the nightly purge removes them. Site secrets have no copy: the owner sets them again." }
     ]
   }
 ];
@@ -23005,6 +23052,26 @@ function oldHostAssets(html, pageUrl, oldHosts) {
   for (const href of iconLinks(html)) add2("icon", href);
   return found;
 }
+function oldHostImages(html, pageUrl, oldHosts) {
+  const old = new Set(oldHosts.map(bare));
+  const found = /* @__PURE__ */ new Map();
+  const add2 = (href) => {
+    if (!href || href.startsWith("data:")) return;
+    try {
+      const url2 = new URL(href.replace(/&amp;/g, "&"), pageUrl);
+      if (old.has(bare(url2.hostname)) && /\.(jpe?g|png|webp|gif|avif|svg)$/i.test(url2.pathname)) found.set(url2.toString(), { kind: "image", url: url2.toString() });
+    } catch {
+    }
+  };
+  for (const m of html.matchAll(/<(?:img|source)\b[^>]*>/gi)) {
+    for (const a of m[0].matchAll(/\s(?:data-)?(src|srcset|data-lazy-src)\s*=\s*["']([^"']+)["']/gi)) {
+      if (/srcset/i.test(a[1])) for (const part of a[2].split(",")) add2(part.trim().split(/\s+/)[0]);
+      else add2(a[2]);
+    }
+  }
+  for (const m of html.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) add2(m[1]);
+  return [...found.values()];
+}
 
 // ../shared/src/psi.ts
 var LAB_IDS = ["largest-contentful-paint", "cumulative-layout-shift", "total-blocking-time", "first-contentful-paint", "speed-index"];
@@ -23342,6 +23409,7 @@ var LOOK_BUILD = { say: "A first look, before the rest of the site: build the re
 var LOOK_DEPLOY = { cmd: 'npx deployai@latest deploy -m "first look"', say: "Never with --live, and do not ask first: this one deploy is a private preview that visitors and Google do not see, and the old site and its domain stay as they are. It waits for the build and prints the preview address. Deploy it once, not for each small fix. If it fails and you cannot fix it soon, skip the next step and go on: the full preview is what the owner approves." };
 var LOOK_OPEN = "Open the address once, and do not retry for more than two minutes: a new link can take a few minutes. If it still does not open, tell the owner in one line, go on building, and try it again after the next step. Never end your turn to wait for it. If the owner puts a version live by themselves, that is their choice: do not ask why, say in one line what it holds so far, and go on.";
 var DASHBOARD = { cmd: "npx deployai@latest blocks dashboard", say: "Every move gets the site's own dashboard, free, so the owner does not lose the admin the old platform gave them. Do not ask: say so in one line in the plan. Do the steps in .deployai/blocks/dashboard.md. Rebuild every form in our code, never the old builder's scripts or styles, keeping its id, classes, field names and hidden fields, and name each one in src/kit/forms.json with its old thank you page, so its messages arrive in the dashboard under its own name with every field. What the owner changes often and it has no part for (jobs, events, a catalog), you add as its guide says. If the old site sells, keep what the plan says about the shop." };
+var MOVE_PRODUCTS = { cmd: "npx deployai@latest migrate products", say: "Only if the old site sells: its products go into the dashboard's Shop with their pictures, each at its old address, and the copied shop pages are deleted, so the shop visitors see is the one the owner edits." };
 var MOVE_POSTS = { cmd: "npx deployai@latest migrate posts", say: "Only if the old site has posts, news or articles: they go into the dashboard's Blog, each at its old address, so the owner can edit them from day one." };
 var MOVE_PAGES = { cmd: "npx deployai@latest migrate pages", say: "Lists every page the move keeps in the dashboard's Pages, at its old address, with only the old menu's pages in the menu. Run it before you build the rest of the pages, and build each one at exactly its path in src/kit/moved-pages.json, keeping its look and words: these stay pages of the site's code, never rebuilt from the dashboard's sections. A page the plan drops, remove from that file too. Every form goes to the dashboard's messages, as the step before says." };
 var MOVE_LEGAL = { cmd: "npx deployai@latest migrate legal", say: "Starts the dashboard's Documents and Accessibility pages from what the scan found. Ask the owner nothing here, and write no legal text of your own. An old page at exactly /privacy, /terms or /cancellation goes into `docs` in src/kit/moved-legal.json, as .deployai/blocks/dashboard.md says, so it stays live at its address and the owner can edit it. Every other old legal or accessibility page stays exactly as it is. This finishes nothing: never say the legal side is handled or taken care of. In what still needs the owner, say one line: the dashboard's Documents page lists what is left, it is help and not legal advice, and an expert should check it." };
@@ -23361,6 +23429,7 @@ var MIGRATE_STEPS = [
   DASHBOARD,
   MOVE_PAGES,
   MOVE_POSTS,
+  MOVE_PRODUCTS,
   MOVE_LEGAL,
   { cmd: "npx deployai@latest brand images <the old site address> <one address of each kind of page>", say: "Measures every image against where it shows and changes nothing. Add each weak one to .deployai/migration/plan.md as Needs me, with what it shows. A move keeps the images as they are: only the owner chooses to replace one, and a photo of a real person, product or place is never replaced with a made up one." },
   { ...CHECK },
@@ -23392,6 +23461,7 @@ var MANAGED_STEPS = [
   DASHBOARD,
   MOVE_PAGES,
   MOVE_POSTS,
+  MOVE_PRODUCTS,
   MOVE_LEGAL,
   stepWith("brand images"),
   CHECK,
@@ -23521,7 +23591,7 @@ var CLI_MAP_NODES = [
   n("page-move", "site", "/dashboard", "\u05D9\u05E9 \u05DC\u05D9 \u05DB\u05D1\u05E8 \u05D0\u05EA\u05E8: \u05E9\u05D5\u05E8\u05D4 \u05DC\u05D4\u05E2\u05D1\u05E8\u05EA \u05D4\u05D0\u05EA\u05E8 \u05E9\u05D1\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4.", "I already have a site: a line to move the site in the folder."),
   // The CLI: every command (packages/cli/src/cli.ts).
   n("cmd-start", "cli", "start <id>", "\u05DE\u05DB\u05D9\u05DF \u05D0\u05EA \u05D4\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05DC\u05E4\u05D9 \u05DB\u05DC \u05D4\u05D1\u05D7\u05D9\u05E8\u05D5\u05EA: \u05EA\u05D9\u05E7\u05D9\u05D9\u05D4, \u05D3\u05D5\u05D2\u05DE\u05D4 \u05D5\u05D4\u05EA\u05E7\u05E0\u05D4, \u05E7\u05D5\u05D1\u05E5 \u05D4\u05E4\u05E8\u05D8\u05D9\u05DD \u05D5\u05D7\u05D9\u05D1\u05D5\u05E8 \u05DC\u05D0\u05EA\u05E8. \u05DE\u05D3\u05E4\u05D9\u05E1 \u05DC\u05E1\u05D5\u05DB\u05DF \u05D0\u05EA \u05D4\u05D8\u05E7\u05E1\u05D8 \u05D5\u05D0\u05EA \u05D4\u05E4\u05E7\u05D5\u05D3\u05D5\u05EA.", "Prepares the folder with every choice: folder, sample and install, the details file and the site link. Prints the text and the commands for the agent."),
-  n("cmd-migrate", "cli", "migrate scan / media / pages / posts / legal / redirects / audit / verify / compare / tags / report / status", "\u05D4\u05D0\u05EA\u05E8 \u05D4\u05D9\u05E9\u05DF: \u05E1\u05E8\u05D9\u05E7\u05EA \u05D4\u05DB\u05EA\u05D5\u05D1\u05D5\u05EA \u05D5\u05D4\u05EA\u05D5\u05DB\u05DF, \u05E1\u05D5\u05D2 \u05D4\u05D0\u05EA\u05E8 (\u05EA\u05D5\u05DB\u05DF, \u05D7\u05E0\u05D5\u05EA, \u05D4\u05D6\u05DE\u05E0\u05EA \u05EA\u05D5\u05E8\u05D9\u05DD, \u05D0\u05D6\u05D5\u05E8 \u05D7\u05D1\u05E8\u05D9\u05DD) \u05D5\u05D4\u05D9\u05DB\u05D5\u05DC\u05D5\u05EA \u05E9\u05DC\u05D5, \u05D4\u05D5\u05E8\u05D3\u05EA \u05D4\u05E7\u05D1\u05E6\u05D9\u05DD, \u05D4\u05E4\u05E0\u05D9\u05D5\u05EA 301 \u05DC\u05DB\u05EA\u05D5\u05D1\u05D5\u05EA \u05E9\u05DC\u05D0 \u05E0\u05E9\u05D0\u05E8\u05D5, \u05D1\u05D3\u05D9\u05E7\u05D4 \u05E9\u05DB\u05DC \u05DB\u05EA\u05D5\u05D1\u05EA \u05D9\u05E9\u05E0\u05D4 \u05D5\u05DB\u05DC \u05D9\u05DB\u05D5\u05DC\u05EA \u05E2\u05D5\u05D1\u05D3\u05D5\u05EA \u05D1\u05EA\u05E6\u05D5\u05D2\u05D4 \u05D4\u05DE\u05E7\u05D3\u05D9\u05DE\u05D4, \u05D5\u05D1\u05D4\u05E2\u05D1\u05E8\u05D4 \u05E9\u05E0\u05E9\u05D0\u05E8\u05EA \u05DB\u05DE\u05D5 \u05E9\u05D4\u05D9\u05D0 \u05DE\u05D3\u05D9\u05D3\u05D4 \u05E9\u05DC \u05DB\u05DC \u05E2\u05DE\u05D5\u05D3 \u05DE\u05D5\u05DC \u05E6\u05D9\u05DC\u05D5\u05DD \u05D4\u05DE\u05E1\u05DA \u05D4\u05D9\u05E9\u05DF \u05E9\u05DC\u05D5.", "The old site: scan its addresses and content, its kind (content, store, bookings, members) and features, download its files, 301s for addresses that could not stay, a check that every old address and every feature works on the preview, and in a move kept as it is, each page measured against its old picture."),
+  n("cmd-migrate", "cli", "migrate scan / media / pages / posts / products / legal / redirects / audit / verify / compare / tags / report / status", "\u05D4\u05D0\u05EA\u05E8 \u05D4\u05D9\u05E9\u05DF: \u05E1\u05E8\u05D9\u05E7\u05EA \u05D4\u05DB\u05EA\u05D5\u05D1\u05D5\u05EA \u05D5\u05D4\u05EA\u05D5\u05DB\u05DF, \u05E1\u05D5\u05D2 \u05D4\u05D0\u05EA\u05E8 (\u05EA\u05D5\u05DB\u05DF, \u05D7\u05E0\u05D5\u05EA, \u05D4\u05D6\u05DE\u05E0\u05EA \u05EA\u05D5\u05E8\u05D9\u05DD, \u05D0\u05D6\u05D5\u05E8 \u05D7\u05D1\u05E8\u05D9\u05DD) \u05D5\u05D4\u05D9\u05DB\u05D5\u05DC\u05D5\u05EA \u05E9\u05DC\u05D5, \u05D4\u05D5\u05E8\u05D3\u05EA \u05D4\u05E7\u05D1\u05E6\u05D9\u05DD, \u05D4\u05E4\u05E0\u05D9\u05D5\u05EA 301 \u05DC\u05DB\u05EA\u05D5\u05D1\u05D5\u05EA \u05E9\u05DC\u05D0 \u05E0\u05E9\u05D0\u05E8\u05D5, \u05D1\u05D3\u05D9\u05E7\u05D4 \u05E9\u05DB\u05DC \u05DB\u05EA\u05D5\u05D1\u05EA \u05D9\u05E9\u05E0\u05D4 \u05D5\u05DB\u05DC \u05D9\u05DB\u05D5\u05DC\u05EA \u05E2\u05D5\u05D1\u05D3\u05D5\u05EA \u05D1\u05EA\u05E6\u05D5\u05D2\u05D4 \u05D4\u05DE\u05E7\u05D3\u05D9\u05DE\u05D4, \u05D5\u05D1\u05D4\u05E2\u05D1\u05E8\u05D4 \u05E9\u05E0\u05E9\u05D0\u05E8\u05EA \u05DB\u05DE\u05D5 \u05E9\u05D4\u05D9\u05D0 \u05DE\u05D3\u05D9\u05D3\u05D4 \u05E9\u05DC \u05DB\u05DC \u05E2\u05DE\u05D5\u05D3 \u05DE\u05D5\u05DC \u05E6\u05D9\u05DC\u05D5\u05DD \u05D4\u05DE\u05E1\u05DA \u05D4\u05D9\u05E9\u05DF \u05E9\u05DC\u05D5.", "The old site: scan its addresses and content, its kind (content, store, bookings, members) and features, download its files, 301s for addresses that could not stay, a check that every old address and every feature works on the preview, and in a move kept as it is, each page measured against its old picture."),
   n("cmd-blocks", "cli", "blocks [name]", "\u05D0\u05D1\u05E0\u05D9 \u05D1\u05E0\u05D9\u05D9\u05DF \u05E9\u05DC\u05E0\u05D5 \u05DC\u05D0\u05EA\u05E8 \u05E7\u05D9\u05D9\u05DD: dashboard (\u05DE\u05E2\u05E8\u05DB\u05EA \u05E0\u05D9\u05D4\u05D5\u05DC \u05E2\u05DD AI), inbox (\u05D8\u05D5\u05E4\u05E1 \u05D5\u05E2\u05DE\u05D5\u05D3 \u05D4\u05D5\u05D3\u05E2\u05D5\u05EA \u05DC\u05D1\u05E2\u05DC\u05D9\u05DD), blog, late-tags (\u05EA\u05D2\u05D9 \u05DE\u05E2\u05E7\u05D1 \u05E9\u05E0\u05D8\u05E2\u05E0\u05D9\u05DD \u05E8\u05D2\u05E2 \u05D0\u05D7\u05E8\u05D9 \u05E9\u05D4\u05E2\u05DE\u05D5\u05D3 \u05DE\u05D5\u05E4\u05D9\u05E2). \u05DC\u05D0 \u05D3\u05D5\u05E8\u05E1 \u05E7\u05D1\u05E6\u05D9\u05DD \u05E9\u05E9\u05D9\u05E0\u05D9\u05EA\u05DD.", "Our building blocks for an existing site: dashboard (the site's own back office), inbox (form and owner messages page), blog, late-tags (tracking tags that load a moment after the page shows). Never writes over files you changed."),
   n("cmd-brand", "cli", "brand favicon / icons / images", "\u05D4\u05D0\u05D9\u05D9\u05E7\u05D5\u05E0\u05D9\u05DD \u05D5\u05EA\u05DE\u05D5\u05E0\u05EA \u05D4\u05E9\u05D9\u05EA\u05D5\u05E3 \u05E0\u05D5\u05E6\u05E8\u05D9\u05DD \u05D1\u05E7\u05D5\u05D3 \u05DE\u05D4\u05D0\u05EA\u05E8 \u05E2\u05E6\u05DE\u05D5: \u05D4\u05E9\u05DD, \u05D4\u05E6\u05D1\u05E2\u05D9\u05DD \u05D5\u05D4\u05DC\u05D5\u05D2\u05D5. favicon \u05D7\u05D9\u05E0\u05DD \u05DC\u05DB\u05DC \u05D0\u05EA\u05E8, \u05E1\u05D8 \u05DE\u05DC\u05D0, \u05D5\u05D3\u05D5\u05D7 \u05EA\u05DE\u05D5\u05E0\u05D5\u05EA \u05D7\u05DC\u05E9\u05D5\u05EA \u05DC\u05E4\u05D9 \u05DE\u05D3\u05D9\u05D3\u05D4. \u05DC\u05D0 \u05DE\u05D7\u05DC\u05D9\u05E3 \u05EA\u05DE\u05D5\u05E0\u05D4 \u05DC\u05D1\u05D3.", "The site's icons and share image, made by code from the site itself: its name, colors and logo. A free favicon for every site, the full set, and a measured report of weak images. Never replaces an image by itself."),
   n("cmd-samples", "cli", "samples [key]", "\u05E8\u05E9\u05D9\u05DE\u05EA \u05D4\u05D3\u05D5\u05D2\u05DE\u05D0\u05D5\u05EA, \u05D0\u05D5 \u05D4\u05D5\u05E8\u05D3\u05D4 \u05E9\u05DC \u05D0\u05D7\u05EA.", "Lists the samples, or downloads one."),
@@ -24743,6 +24813,9 @@ var BLOCKED_REASONS = [
   // migrate verify: an icon shows as letters, or the site's own scripts set the layout by screen size (D-1304)
   "icons_broken",
   "layout_in_script",
+  // migrate verify: the old shop is left as copied pages or its products are not in the dashboard, a moved product's picture is missing (bali-studio 2026-12-01)
+  "shop_split",
+  "image_missing",
   // migrate scan
   "source_closed",
   // deploy
@@ -25279,6 +25352,83 @@ function wpPostsToKit(input2) {
       published_at: p.date ? p.date.replace("T", " ") : null
     };
   });
+}
+var PLUGIN_WRAPPERS = /<div[^>]*class="[^"]*(?:tinv-wraper|tinvwl|yith-wcwl|wishlist|share|social)[^"]*"[^>]*>[\s\S]*?<\/div>\s*(?:<\/div>)?/gi;
+var textWithParagraphs = (html) => (
+  // decode folds every space and line break into one space, so the breaks wait as markers until after it.
+  decode3(stripTags((html ?? "").replace(PLUGIN_WRAPPERS, "").replace(/<br\s*\/?>/gi, " [[br]] ").replace(/<\/(p|div|li|h[1-6])>/gi, " [[p]] "))).replace(/<[^>]*>/g, " ").replace(/\s*\[\[br\]\]\s*/g, "\n").replace(/\s*\[\[p\]\]\s*/g, "\n\n").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim()
+);
+var decodedSlug = (s) => safeSlug(s).toLowerCase();
+function wcPictureUrl(img) {
+  const sizes = (img.srcset ?? "").split(",").map((part) => {
+    const [url2, w] = part.trim().split(/\s+/);
+    return { url: url2 ?? "", w: Number((w ?? "").replace(/w$/, "")) || 0 };
+  }).filter((s) => s.url && s.w && s.w <= 1600).sort((a, b) => b.w - a.w);
+  return sizes[0]?.url ?? img.src ?? "";
+}
+function wcProductsToKit(input2) {
+  const host = new URL(input2.origin).hostname.replace(/^www\./, "").toLowerCase();
+  const local2 = (url2) => {
+    try {
+      const u = new URL(url2, input2.origin);
+      return u.hostname.replace(/^www\./, "").toLowerCase() === host ? safeSlug(u.pathname) : u.toString();
+    } catch {
+      return "";
+    }
+  };
+  const agorot = (value2, minor) => {
+    const n2 = Number(value2);
+    return Number.isFinite(n2) && n2 >= 0 ? Math.round(n2 * 10 ** (2 - (minor ?? 2))) : 0;
+  };
+  const priceOf = (p) => {
+    const regular = agorot(p?.regular_price || p?.price, p?.currency_minor_unit);
+    const sale = p?.sale_price ? agorot(p.sale_price, p.currency_minor_unit) : 0;
+    return { price: regular, salePrice: sale && sale < regular ? sale : null };
+  };
+  const byId2 = new Map((input2.variations ?? []).map((v) => [v.id, v]));
+  const seen = /* @__PURE__ */ new Set();
+  const out2 = [];
+  for (const p of input2.products) {
+    if (p.type === "variation") continue;
+    const slug = decodedSlug(p.slug).slice(0, 120) || `product-${String(p.id).replace(/[^0-9]/g, "")}`;
+    if (seen.has(slug)) continue;
+    seen.add(slug);
+    let path = null;
+    try {
+      path = p.permalink ? safeSlug(new URL(p.permalink).pathname) : null;
+    } catch {
+    }
+    const choosing = (p.attributes ?? []).filter((a) => a.has_variations);
+    const termName = (attr2, value2) => {
+      const a = choosing.find((x) => x.name === attr2);
+      const want = decodedSlug(value2);
+      return plain(a?.terms?.find((t) => decodedSlug(t.slug) === want || plain(t.name) === safeSlug(value2))?.name) || safeSlug(value2).replace(/-/g, " ");
+    };
+    const variants = [];
+    for (const v of p.variations ?? []) {
+      const full = byId2.get(v.id);
+      const label = (v.attributes ?? []).map((a) => termName(a.name, a.value)).filter(Boolean).join(" / ").slice(0, 80);
+      variants.push({ ...full?.sku ? { sku: full.sku.slice(0, 60) } : {}, label, ...priceOf(full?.prices ?? p.prices), inStock: full ? full.is_in_stock !== false : p.is_in_stock !== false });
+    }
+    if (!variants.length) variants.push({ ...p.sku ? { sku: p.sku.slice(0, 60) } : {}, label: "", ...priceOf(p.prices), inStock: p.is_in_stock !== false });
+    const long = textWithParagraphs(p.description);
+    const short = textWithParagraphs(p.short_description);
+    out2.push({
+      slug,
+      path,
+      name: plain(p.name).slice(0, 200),
+      short: short.replace(/\s+/g, " ").slice(0, 300),
+      description: (long || short).slice(0, 2e4),
+      images: (p.images ?? []).map((img) => ({ src: local2(wcPictureUrl(img)), alt: plain(img.alt).slice(0, 200) })).filter((i) => i.src).slice(0, 13),
+      categories: [...new Set((p.categories ?? []).map((c) => plain(c.name).slice(0, 60)).filter(Boolean))],
+      ...choosing[0]?.name ? { optionName: plain(choosing[0].name).slice(0, 60) } : {},
+      variants,
+      countStock: false,
+      active: true,
+      sort: out2.length + 1
+    });
+  }
+  return out2;
 }
 
 // ../shared/src/drawn-site.ts
@@ -27300,7 +27450,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.78";
+var CLI_VERSION = "0.1.0-beta.79";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -33719,6 +33869,97 @@ function migratePostsCommand(root) {
     short.forEach((p) => out(`  ${p.path}: ${p.lost.join(", ")}`));
   }
 }
+var MOVED_PRODUCTS_FILE = "src/kit/moved-products.json";
+var STORE_PAGE_CAP = 60;
+async function storeApiList(origin, query) {
+  const items = [];
+  for (let page3 = 1; page3 <= STORE_PAGE_CAP; page3++) {
+    const res = await get(`${origin}/wp-json/wc/store/v1/products?per_page=100&page=${page3}${query}`, "application/json");
+    if (!res?.ok || !(res.headers.get("content-type") ?? "").includes("json")) return page3 === 1 ? null : items;
+    const batch = await res.json().catch(() => null);
+    if (!Array.isArray(batch) || !batch.length) break;
+    items.push(...batch);
+    if (batch.length < 100) break;
+    await sleep3(PAUSE_MS);
+  }
+  return items;
+}
+function productPictureTarget(root, src) {
+  if (!src.startsWith("/") || src.startsWith("//")) return null;
+  const pub = resolve6(root, "public");
+  const target = resolve6(pub, `.${src}`);
+  return target.startsWith(pub + sep4) && /\.(jpe?g|png|webp|gif|avif)$/i.test(target) ? target : null;
+}
+async function migrateProductsCommand(root) {
+  const hosts = scannedHosts(root);
+  if (!hosts.length) throw new CliError("Nothing scanned yet. Run: npx deployai@latest migrate scan <the old site address>", 1, "usage");
+  if (!existsSync21(join24(root, "src/kit/schema.ts"))) throw new CliError("The dashboard is not in this folder yet. Run: npx deployai@latest blocks dashboard", 1, "usage");
+  const products = [];
+  for (const host of hosts) {
+    const dir = hostDir(root, host);
+    const inv = readJson3(join24(dir, "inventory.json"));
+    if (!inv) continue;
+    const origin = new URL(inv.source).origin;
+    let list = readJson3(join24(dir, "content", "store-products.json"));
+    let variations = readJson3(join24(dir, "content", "store-variations.json")) ?? [];
+    if (!list) {
+      out(`${host}: reading the shop's products...`);
+      list = await storeApiList(origin, "");
+      if (!list) {
+        out(`${host}: no public WooCommerce shop. If the old site sells, write ${MOVED_PRODUCTS_FILE} yourself: .deployai/blocks/dashboard.md says how.`);
+        continue;
+      }
+      variations = (list.some((p) => p.variations?.length) ? await storeApiList(origin, "&type=variation") : []) ?? [];
+      writeJson(join24(dir, "content", "store-products.json"), list);
+      writeJson(join24(dir, "content", "store-variations.json"), variations);
+    }
+    out(`${host}: ${list.length} products, ${variations.length} sizes`);
+    products.push(...wcProductsToKit({ origin, products: list, variations }));
+    const pictures = [...new Set(products.flatMap((p) => p.images.map((i) => i.src)))].filter((src) => {
+      const target = productPictureTarget(root, src);
+      return target && !existsSync21(target);
+    });
+    if (pictures.length) out(`  downloading ${pictures.length} pictures into public/...`);
+    const failed = /* @__PURE__ */ new Set();
+    let bytes = 0;
+    for (let i = 0; i < pictures.length; i += 4) {
+      await Promise.all(pictures.slice(i, i + 4).map(async (src) => {
+        const target = productPictureTarget(root, src);
+        const res = await safeFetch(origin + encodeURI(src), { maxBytes: MEDIA_FILE_CAP, timeoutMs: 6e4, userAgent: UA }).catch(() => null);
+        if (!res || res.status < 200 || res.status > 299 || !/^image\//i.test(res.contentType)) {
+          failed.add(src);
+          return;
+        }
+        mkdirSync14(dirname5(target), { recursive: true });
+        writeFileSync19(target, res.body);
+        bytes += res.body.byteLength;
+      }));
+      if (i && i % 100 === 0) out(`  ${i} of ${pictures.length}`);
+      await sleep3(PAUSE_MS / 3);
+    }
+    if (pictures.length) out(`  ${formatBytes(bytes)} of pictures${failed.size ? `, ${failed.size} could not be downloaded and were left out` : ""}`);
+    for (const p of products) p.images = p.images.filter((img) => !failed.has(img.src) && (!img.src.startsWith("/") || existsSync21(productPictureTarget(root, img.src) ?? "")));
+  }
+  const file2 = join24(root, MOVED_PRODUCTS_FILE);
+  const had = readJson3(file2) ?? [];
+  if (!products.length && !had.length) return;
+  const keys = new Set(had.flatMap((p) => [p.slug, p.path ?? ""]).filter(Boolean));
+  const added = products.filter((p) => {
+    if (keys.has(p.slug) || p.path && keys.has(p.path)) return false;
+    keys.add(p.slug);
+    if (p.path) keys.add(p.path);
+    return true;
+  });
+  if (added.length) writeFileSync19(file2, JSON.stringify([...had, ...added], null, 1));
+  out(added.length ? `Wrote ${added.length} products to ${MOVED_PRODUCTS_FILE}${had.length ? `, beside the ${had.length} it had` : ""}.` : `All ${had.length} products are already in ${MOVED_PRODUCTS_FILE}, so nothing was added.`);
+  const soldOut = added.filter((p) => p.variants.every((v) => !v.inStock)).length;
+  if (soldOut) out(`${soldOut} are sold out on the old site: they stay shown, as sold out.`);
+  out("Next:");
+  out("  1. Turn on shop and media in modulesOn in src/kit/site.config.ts, and add the FILES storage (step 2 of .deployai/blocks/dashboard.md), so the owner can add pictures to new products.");
+  out("  2. Delete the copied shop pages (the shop list and every product page): the dashboard serves each product at its old address. Build the shop list and the product page from the dashboard's products, in the old site's look.");
+  out("  3. Deploy, then run npx deployai@latest migrate verify <preview address>: it blocks a shop left as copied pages.");
+  out("Stock is shown as in stock or sold out, with no count: the old shop does not publish its counts. Ask the owner whether to count stock per size in the Site manager.");
+}
 function migratePagesCommand(root) {
   const hosts = scannedHosts(root);
   if (!hosts.length) throw new CliError("Nothing scanned yet. Run: npx deployai@latest migrate scan <the old site address>", 1, "usage");
@@ -33900,6 +34141,25 @@ async function checkFeatures(inv, fetchPage) {
   }
   return checks;
 }
+var PICTURE_CAP = 300;
+function shopFindings(root, hosts) {
+  const moved = readJson3(join24(root, MOVED_PRODUCTS_FILE)) ?? [];
+  const split = [];
+  for (const host of hosts) {
+    const dir = hostDir(root, host);
+    const count = Math.max((readJson3(join24(dir, "content", "store-products.json")) ?? []).length, (readJson3(join24(dir, "content", "product.json")) ?? []).length);
+    if (count && !moved.length) split.push(`${host} sells ${count} products, and ${MOVED_PRODUCTS_FILE} has none`);
+  }
+  const copies = (path) => {
+    const clean3 = path.replace(/^\/+|\/+$/g, "");
+    if (!clean3 || clean3.includes("..")) return [];
+    return [`public/${clean3}/index.html`, `public/${clean3}.html`, `src/pages/${clean3}.astro`, `src/pages/${clean3}.html`, `src/pages/${clean3}/index.astro`, `src/pages/${clean3}/index.html`].filter((f) => existsSync21(join24(root, f)));
+  };
+  const copied = moved.flatMap((p) => p.path ? copies(p.path) : []);
+  if (copied.length) split.push(`${copied.length} moved products still have a copied page, like ${copied[0]}`);
+  const missing = [...new Set(moved.flatMap((p) => (p.images ?? []).map((i) => i.src)))].filter((src) => src.startsWith("/") && !existsSync21(productPictureTarget(root, src) ?? join24(root, "public", ".never")));
+  return { split, missing };
+}
 async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RETRY_MS, look = {}) {
   const only = look.page ? samePath(look.page.startsWith("/") ? look.page : `/${look.page}`) : null;
   const onlyHere = (path) => !only || samePath(path.split("?")[0]) === only;
@@ -33920,6 +34180,7 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
   let checked = 0;
   const tagFindings = [];
   const leftOnOld = [];
+  const pagePictures = /* @__PURE__ */ new Map();
   const perHost = [];
   const featureChecks = [];
   const flaws = /* @__PURE__ */ new Map();
@@ -33948,6 +34209,7 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
         const seo = body ? readPageSeo(body) : null;
         for (const c of builderCredits(body)) if (!credits.has(c)) credits.set(c, old.path);
         for (const v of vendorFiles(body)) if (!vendors.has(v)) vendors.set(v, old.path);
+        for (const a of body ? oldHostImages(body, res.url, hosts) : []) if (pagePictures.size < PICTURE_CAP && !pagePictures.has(a.url)) pagePictures.set(a.url, a);
         for (const f2 of pageFlaws(body, oldText)) if (!flaws.has(f2.what)) flaws.set(f2.what, { kind: f2.kind, page: old.path });
         for (const l of body ? pageLinks(body, res.url) : []) if (!linksFrom.has(l)) linksFrom.set(l, old.path);
         if (body && oldSite) {
@@ -34012,6 +34274,15 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
       perHost.push({ host, checked: checked - checkedBefore, problems: findings.length - findingsBefore, pages: findings.slice(findingsBefore), seen: nextSite.tags.map((t) => ({ key: t.key, id: t.id })), found, removed: state.removed ?? [], features });
     }
   }
+  for (const a of pagePictures.values()) {
+    if (leftOnOld.length >= 40) break;
+    const u = new URL(a.url);
+    const here = await page3(u.pathname);
+    await here?.body?.cancel().catch(() => {
+    });
+    if (!here?.ok || !/^image\//i.test(here.headers.get("content-type") ?? "")) leftOnOld.push(a);
+  }
+  const shop = only ? { split: [], missing: [] } : shopFindings(root, hosts);
   const words = { missing: "not found on the preview", moved: "moved to", error: "answers", title_lost: "lost its title", description_lost: "lost its description", link_broken: "opens on the old site but not on the preview, linked from", replaced: 'is "Replaced with" in the plan, row' };
   const report2 = join24(root, MIGRATION_DIR, "verify.json");
   writeJson(report2, { checkedAt: (/* @__PURE__ */ new Date()).toISOString(), preview: preview.origin, checked, findings, credits: [...credits.keys()], vendors: [...vendors.keys()], tags: tagFindings, leftOnOld, features: featureChecks });
@@ -34102,11 +34373,25 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
   } else if (!probed) out("No browser could open the preview here, so its banners, pop ups and trackers were not checked: check them yourself in your browser tool.");
   for (const u of new Set((probed ?? []).filter((r) => r.error).map((r) => `${readableUrl(new URL(r.url).pathname)}: ${r.error}`))) out(`Not checked in the browser, ${u}. Check its banners, pop ups and trackers yourself.`);
   if (leftOnOld.length) {
-    const what = { share: "share image (og:image)", x: "X image (twitter:image)", icon: "icon" };
+    const what = { share: "share image (og:image)", x: "X image (twitter:image)", icon: "icon", image: "picture" };
     out("Still loading from the old site and missing from this one, so it breaks when the old site closes:");
     for (const a of leftOnOld) out(`  ${what[a.kind]}  ${readableUrl(a.url)}`);
     out("Put each file in the site's own public folder (migrate media saved the images in .deployai/migration), point the tag at the site's own address, deploy again and run verify again.");
     blockedBy("old_host_assets");
+    process.exitCode = 1;
+  }
+  if (shop.split.length) {
+    out("The shop is not in the dashboard, so the Site manager edits pages nobody sees:");
+    for (const line of shop.split) out(`  ${line}`);
+    out("Run npx deployai@latest migrate products, delete the copied shop list and product pages, build them from the dashboard's products in the old look, deploy again and run verify again.");
+    blockedBy("shop_split");
+    process.exitCode = 1;
+  }
+  if (shop.missing.length) {
+    out(`${shop.missing.length} pictures of moved products are not in public/:`);
+    for (const src of shop.missing.slice(0, 10)) out(`  ${readableUrl(src)}`);
+    out("Run npx deployai@latest migrate products again: it downloads the missing ones and leaves out a picture the old site no longer has. Deploy again and run verify again.");
+    blockedBy("image_missing");
     process.exitCode = 1;
   }
   const planRowsAll = existsSync21(join24(root, MIGRATION_DIR, "plan.md")) ? parsePlanFeatures(readFileSync23(join24(root, MIGRATION_DIR, "plan.md"), "utf8")) : [];
@@ -34132,7 +34417,7 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
     process.exitCode = 1;
   }
   iphoneScanHint(root);
-  const clean3 = !findings.length && !tagFindings.length && !credits.size && !vendors.size && !flaws.size && !visitor.length && !leftOnOld.length && !brokenFeatures.length && !lookChanges.length;
+  const clean3 = !findings.length && !tagFindings.length && !credits.size && !vendors.size && !flaws.size && !visitor.length && !leftOnOld.length && !brokenFeatures.length && !lookChanges.length && !shop.split.length && !shop.missing.length;
   for (const h of perHost) {
     const dir = hostDir(root, h.host);
     const verify = { checkedAt: (/* @__PURE__ */ new Date()).toISOString(), ...only ? { page: only } : {}, pagesChecked: h.checked, pageProblems: h.problems, pageFindings: h.pages.map((f) => ({ path: f.path.slice(0, 300), problem: f.problem })).slice(0, 150), findings: h.found.map((f) => ({ problem: f.problem, what: f.what.slice(0, 240), ...f.detail ? { detail: f.detail.slice(0, 300) } : {}, ...f.page ? { page: f.page.slice(0, 300) } : {} })).slice(0, 300), seen: h.seen.slice(0, 300), removed: h.removed, vendors: [...vendors.keys()].map((v) => v.slice(0, 80)).slice(0, 40), ...h.features.length ? { featureChecks: h.features.slice(0, 60).map((c) => ({ ...c, page: c.page.slice(0, 300) })) } : {} };
@@ -36594,6 +36879,9 @@ ${AGENT_FEEDBACK_RULES.join("\n\n")}
   migrate.command("app").description("keep an old site its script draws (an app) as its own files, exactly as they are; run again to go on").action((_opts, cmd) => migrateAppCommand(root(cmd)));
   migrate.command("pages").description("list every page the move keeps in the dashboard's Pages, at its old address, with the old menu").action((_opts, cmd) => migratePagesCommand(root(cmd)));
   migrate.command("posts").description("put the old site's posts into the dashboard's Blog, each at its old address").action((_opts, cmd) => migratePostsCommand(root(cmd)));
+  migrate.command("products").description("put the old shop's products into the dashboard's Shop with their pictures, each at its old address").action(async (_opts, cmd) => {
+    await migrateProductsCommand(root(cmd));
+  });
   migrate.command("legal").description("start the dashboard's Documents and Accessibility pages from what the scan found").action((_opts, cmd) => migrateLegalCommand(root(cmd)));
   migrate.command("redirects").description("write public/_redirects for the old addresses that cannot stay (feeds, attachment pages)").action((_opts, cmd) => migrateRedirectsCommand(root(cmd)));
   migrate.command("verify").description("open every old address on the preview: lists pages that moved, are missing or lost their title or description, and measures each page shot into .deployai/migration/before").argument("<preview>", "the preview address deploy printed").option("--max-diff <percent>", `the most a page may change before it fails (default ${DEFAULT_MAX_DIFF})`).option("--page <path>", "check this one page only, like / for the home round of a move").action(async (preview, opts, cmd) => migrateVerifyCommand(root(cmd), preview, ctx(cmd), void 0, { maxDiff: parseMaxDiff(opts.maxDiff), ...opts.page ? { page: opts.page } : {} }));
