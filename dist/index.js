@@ -27450,7 +27450,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.79";
+var CLI_VERSION = "0.1.0-beta.80";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -31871,7 +31871,7 @@ var INSPECT = String.raw`() => {
   const consentMode = dl.some((e) => e && e[0] === 'consent' && e[1] === 'default' && e[2] && (e[2].analytics_storage === 'denied' || e[2].ad_storage === 'denied'));
   return { overlays, overflow, total, small, smallSample, faint, faintSample, consentMode };
 }`;
-var PARTS_VERSION = 5;
+var PARTS_VERSION = 6;
 var PARTS = String.raw`() => {
   const PARTS_V = ${PARTS_VERSION};
   const PRICE_RE = /^\s*([₪$€£]\s*[\d.,]+|[\d.,]+\s*[₪$€£])\s*$/;
@@ -32104,7 +32104,7 @@ var PARTS = String.raw`() => {
       // (bali-studio 2026-11-30: a light teal footer band sat in a white wrapper, and the copy's footer came back white).
       // Read at points across it, the deepest painted box at each point (D-1302, bali-studio v77: the phone header's teal came
       // from five 78px columns side by side, none of them half the header, so it read as white).
-      const solid = [b, ...b.querySelectorAll('*')].slice(0, 3000).map((e) => { const c = rgb(getComputedStyle(e).backgroundColor); if (!c || c.a < 0.5) return null; const er = e.getBoundingClientRect(); if (er.width < 3 || er.height < 3 || (er.height < r.height * 0.5 && er.width < r.width * 0.5)) return null; let d = 0; for (let x = e; x && x !== b; x = x.parentElement) d++; return { c, er, d }; }).filter(Boolean);
+      const solid = [b, ...b.querySelectorAll('*')].slice(0, 3000).map((e) => { const c = rgb(getComputedStyle(e).backgroundColor); if (!c || c.a < 0.5) return null; if (e.checkVisibility && !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return null; const er = e.getBoundingClientRect(); if (er.width < 3 || er.height < 3 || (er.height < r.height * 0.5 && er.width < r.width * 0.5)) return null; let d = 0; for (let x = e; x && x !== b; x = x.parentElement) d++; return { c, er, d }; }).filter(Boolean);
       let under = null; for (let x = b.parentElement; !under && x; x = x.parentElement) { const c = rgb(getComputedStyle(x).backgroundColor); if (c && c.a >= 0.5) under = c; }
       const tally = {};
       for (let i = 0; i < 24; i++) for (let j = 0; j < 4; j++) {
@@ -32329,6 +32329,15 @@ const STUCK = () => {
     return { top: Math.round(r.top), height: Math.round(r.height), words };
   });
 };
+// Each open pop up's own close button, as a visitor closes it before scrolling.
+const CLOSE_POPUPS = () => {
+  for (const d of document.querySelectorAll('[role=dialog], [aria-modal=true], dialog[open], .elementor-popup-modal')) {
+    const r = d.getBoundingClientRect();
+    if (r.width < 150 || r.height < 100 || getComputedStyle(d).display === 'none') continue;
+    const b = d.querySelector('.dialog-close-button, [aria-label*="close" i], [aria-label*="סגור"], [aria-label*="סגירה"], button[class*="close" i], .close');
+    if (b) b.click();
+  }
+};
 const WIDTHS = [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', width: 1440, height: 900 }];
 (async () => {
   const urls = JSON.parse(fs.readFileSync(listFile, 'utf8'));
@@ -32339,13 +32348,22 @@ const WIDTHS = [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', w
     const context = await browser.newContext({ viewport: { width: w.width, height: w.height }, serviceWorkers: 'block', isMobile: w.name === 'phone', hasTouch: w.name === 'phone' });
     const page = await context.newPage();
     if (trackers) page.on('request', (r) => { try { const h = new URL(r.url()).hostname; if (TRACK.test(h)) trackers.add(h); } catch {} });
+    // A stylesheet the busy host did not send is no design of the site (D-1313, bali-studio 2026-12-01: one read of the old
+    // site had no CSS, its teal header and footer read as white, and the copy was painted white to match).
+    const badCss = [];
+    page.on('response', (r) => { try { const s = r.status(); if (r.request().resourceType() === 'stylesheet' && (s >= 500 || s === 429)) badCss.push(s + ' for ' + r.url()); } catch {} });
+    page.on('requestfailed', (r) => { try { if (r.resourceType() === 'stylesheet' && !/ERR_ABORTED/.test((r.failure() || {}).errorText || '')) badCss.push('no answer for ' + r.url()); } catch {} });
     // An error answer is not the page (bali-studio 2026-11-30: its busy host answered 503 "Service Unavailable", and that page
     // was measured as the old site): a busy answer is asked again twice, 15 seconds apart, then the look fails and says so.
     for (let k = 0; ; k++) {
+      badCss.length = 0;
       const res = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
       const code = res ? res.status() : 200;
-      if (code < 400) break;
-      if (k >= 2 || (code < 500 && code !== 429)) { await context.close(); throw new Error('the site answered ' + code + (code >= 500 || code === 429 ? ' (busy or down) three times' : ' (not found or refused)')); }
+      if (code < 400) {
+        await page.waitForLoadState('load', { timeout: 15000 }).catch(() => {});
+        if (!badCss.length) break;
+        if (k >= 2) { await context.close(); throw new Error('its stylesheet answered ' + badCss[0].slice(0, 160) + ' three times (busy or down), so the page showed without its design'); }
+      } else if (k >= 2 || (code < 500 && code !== 429)) { await context.close(); throw new Error('the site answered ' + code + (code >= 500 || code === 429 ? ' (busy or down) three times' : ' (not found or refused)')); }
       await page.waitForTimeout(15000);
     }
     await page.waitForLoadState('load', { timeout: 15000 }).catch(() => {});
@@ -32408,9 +32426,18 @@ const WIDTHS = [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', w
             if (s1.v > p.carousels[k].perView) p.carousels[k].perView = s1.v;
           }
           delete p.states;
-          await page.evaluate(() => { scrollTo(0, Math.min(document.documentElement.scrollHeight - innerHeight, innerHeight * 1.5)); dispatchEvent(new Event('scroll')); });
+          // Scrolled as a visitor scrolls (D-1313, bali-studio 2026-12-01: the old desktop header sticks once the page scrolls,
+          // and no read of it ever kept it): an open pop up is closed first, then the mouse wheel moves the page; a page the
+          // wheel did not move is scrolled by script. A page that did not move at all keeps no reading, never "nothing stays".
+          await page.keyboard.press('Escape').catch(() => {});
+          await page.evaluate(CLOSE_POPUPS).catch(() => {});
+          const goal = await page.evaluate(() => Math.round(Math.min(document.documentElement.scrollHeight - innerHeight, innerHeight * 1.5))).catch(() => 0);
+          await page.mouse.move(w.width / 2, Math.round(w.height * 0.4)).catch(() => {});
+          for (let y = 0; y < goal; y += 150) { await page.mouse.wheel(0, 150).catch(() => {}); await page.waitForTimeout(50); }
+          let moved = await page.evaluate(() => scrollY).catch(() => 0);
+          if (moved < goal * 0.6) { await page.evaluate((g) => { scrollTo(0, g); dispatchEvent(new Event('scroll')); }, goal).catch(() => {}); moved = await page.evaluate(() => scrollY).catch(() => 0); }
           await page.waitForTimeout(1500);
-          p.stuck = await page.evaluate(STUCK).catch(() => []);
+          if (goal < 80 || moved >= Math.min(goal * 0.6, 300)) p.stuck = await page.evaluate(STUCK).catch(() => []);
           await page.evaluate(() => scrollTo(0, 0));
           // Which way each slider's left arrow moves its items (D-1302): a right to left slider's arrows flipped, under any name.
           const here = page.url();
@@ -32760,7 +32787,7 @@ function fontChanges(o, n2) {
 }
 function stuckChanges(o, n2) {
   const say = (s) => `the bar${s.words.length ? ` with ${listWords(s.words.map((w) => `"${shortKey(w)}"`))}` : ""} (${s.height}px)`;
-  if (o.length && !n2.length) return [`on the old site ${o.map(say).join(" and ")} stays at the top while a visitor scrolls; on the preview nothing does. Keep it at the top as the old one does`];
+  if (o.length && !n2.length) return [`on the old site ${o.map(say).join(" and ")} stays at the top while a visitor scrolls; on the preview nothing does. Keep it at the top as the old one does. position: sticky sticks only inside its parent: put it on the header itself, a direct child of body, or make the bar position: fixed with a spacer of its height`];
   if (!o.length && n2.length) return [`the preview keeps ${n2.map(say).join(" and ")} at the top while a visitor scrolls; the old site lets it scroll away`];
   const lines = [];
   const oh = o.reduce((a, s) => a + s.height, 0), nh = n2.reduce((a, s) => a + s.height, 0);
