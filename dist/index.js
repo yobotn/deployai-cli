@@ -23022,14 +23022,14 @@ function vendorFiles(html) {
 }
 function builderCredits(html) {
   const found = /* @__PURE__ */ new Set();
-  const say = (text4) => {
+  const say2 = (text4) => {
     const t = text4.replace(/\s+/g, " ").trim();
     found.add(t.length > 80 ? `${t.slice(0, 77)}...` : t);
   };
   const footers = [...html.matchAll(/<footer\b[\s\S]*?<\/footer\s*>/gi)].map((m) => pageText(m[0])).join(" ");
   const end = footers || pageText(html).slice(-FOOTER_TAIL);
-  for (const re of BUILDER_CREDITS) for (const m of end.matchAll(re)) say(m[0]);
-  for (const re of BUILDER_TRACES) for (const m of html.matchAll(re)) say(m[0]);
+  for (const re of BUILDER_CREDITS) for (const m of end.matchAll(re)) say2(m[0]);
+  for (const re of BUILDER_TRACES) for (const m of html.matchAll(re)) say2(m[0]);
   return [...found];
 }
 
@@ -23442,7 +23442,7 @@ var MIGRATE_STEPS = [
   AFTER_LIVE
 ];
 var MOVE_ADDONS = { cmd: "npx deployai@latest addons", say: 'The move is done, so offer the second part: the free add-ons. This lists the ones this site has; never offer the ones to buy here. If none is waiting, finish. The dashboard came with the move: do not offer it again. Else tell the owner in one short line what the waiting ones add, in plain words, and ask once: "Your site moved. Go on to the free add-ons?" with two answers. Run them now (recommended): run npx deployai@latest addons run, and do what it prints; they run one after another with no question between them, side by side when it prints how, and one publish comes at the end. Not now: finish here, and tell them the add-ons stay with this site, on its page in the dashboard, with no time limit. Never start an add-on without their answer.' };
-var managedStatus = (stage, note, say) => ({ cmd: `npx deployai@latest migrate status ${stage} "${note}"`, say });
+var managedStatus = (stage, note, say2) => ({ cmd: `npx deployai@latest migrate status ${stage} "${note}"`, say: say2 });
 var stepWith = (part) => MIGRATE_STEPS.find((step) => step.cmd?.includes(part));
 var MANAGED_STEPS = [
   TAGS_SEEN,
@@ -27450,7 +27450,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.80";
+var CLI_VERSION = "0.1.0-beta.81";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -29851,8 +29851,8 @@ function playSound(name, cfg, line) {
   try {
     writeSoundFiles();
     const file2 = join14(soundsDir(), `${name}.wav`);
-    const say = line && voiceWanted(cfg) ? { text: VOICE_LINES[line.key][cfg.voiceLang ?? line.lang], lang: cfg.voiceLang ?? line.lang } : null;
-    const player = say ? speakerFor(process.platform, file2, say.text, say.lang) : playerFor(process.platform, file2);
+    const say2 = line && voiceWanted(cfg) ? { text: VOICE_LINES[line.key][cfg.voiceLang ?? line.lang], lang: cfg.voiceLang ?? line.lang } : null;
+    const player = say2 ? speakerFor(process.platform, file2, say2.text, say2.lang) : playerFor(process.platform, file2);
     if (!player) return;
     const child = spawn2(player.cmd, player.args, { detached: true, stdio: "ignore", windowsHide: true });
     child.on("error", () => void 0);
@@ -31251,12 +31251,12 @@ function agoText(root, iso, now = Date.now()) {
   const t = messages(root);
   const min = Math.max(0, Math.round((now - new Date(iso).getTime()) / 6e4));
   if (min < 1) return t("agoNow");
-  const say = (one, many, n2) => n2 === 1 ? t(one) : t(many, { n: n2 });
-  if (min < 60) return say("agoMinute", "agoMinutes", min);
+  const say2 = (one, many, n2) => n2 === 1 ? t(one) : t(many, { n: n2 });
+  if (min < 60) return say2("agoMinute", "agoMinutes", min);
   const hours = Math.round(min / 60);
-  if (min < 48 * 60) return hours === 2 ? t("agoHoursTwo") : say("agoHour", "agoHours", hours);
+  if (min < 48 * 60) return hours === 2 ? t("agoHoursTwo") : say2("agoHour", "agoHours", hours);
   const days = Math.round(min / 1440);
-  return days === 2 ? t("agoDaysTwo") : say("agoDay", "agoDays", days);
+  return days === 2 ? t("agoDaysTwo") : say2("agoDay", "agoDays", days);
 }
 async function saveCommand(root, ctx, opts = {}) {
   const t = messages(root);
@@ -31741,7 +31741,7 @@ async function compareLooks(root, previewRaw, opts = {}, shoot = shotCommand) {
   mkdirSync11(afterDir, { recursive: true });
   const maxDiff = opts.maxDiff ?? DEFAULT_MAX_DIFF;
   const lines = [];
-  const say = (line) => {
+  const say2 = (line) => {
     if (!opts.json) out(line);
   };
   const fixes = measuredFixes(root);
@@ -31750,7 +31750,7 @@ async function compareLooks(root, previewRaw, opts = {}, shoot = shotCommand) {
     last = JSON.parse(readFileSync20(join21(root, REPORT), "utf8")).pages ?? [];
   } catch {
   }
-  say(`Measuring ${new Set(before.map((e3) => e3.url)).size} pages against their before pictures, at most ${maxDiff}% changed:`);
+  say2(`Measuring ${new Set(before.map((e3) => e3.url)).size} pages against their before pictures, at most ${maxDiff}% changed:`);
   for (const url2 of [...new Set(before.map((e3) => e3.url))]) {
     const old = new URL(url2);
     const path = old.pathname + old.search + old.hash;
@@ -31769,7 +31769,7 @@ async function compareLooks(root, previewRaw, opts = {}, shoot = shotCommand) {
       const a = shot ? readOrNull(afterFile) : null;
       if (!b || !a) {
         lines.push({ ...base, percent: null, maskedPercent: null, pass: false, after: a ? rel(root, afterFile) : null, diff: null, problem: a ? "unreadable" : "no_after" });
-        say(`  ${path}  ${entry.width.padEnd(7)}  ${a ? "the before picture cannot be read: take it again" : "no picture of the preview page: check that it opens"}  FAIL`);
+        say2(`  ${path}  ${entry.width.padEnd(7)}  ${a ? "the before picture cannot be read: take it again" : "no picture of the preview page: check that it opens"}  FAIL`);
         continue;
       }
       const result = compareLook2(b, a, { beforeAgain: readOrNull(entry.again ? join21(beforeDir, entry.again) : null), afterAgain: readOrNull(againName(afterFile)), maxDiff });
@@ -31789,16 +31789,16 @@ async function compareLooks(root, previewRaw, opts = {}, shoot = shotCommand) {
       }
       lines.push(line);
       const verdict = line.fixed ? `changed on purpose: ${line.fixed}` : line.kept ? `kept as it is after ${line.tries} tries: write it in plan.md as Partly moved and tell the owner` : line.pass ? "pass" : `FAIL (try ${line.tries} of ${COMPARE_TRIES})`;
-      say(`  ${path}  ${entry.width.padEnd(7)}  ${result.percent.toFixed(2)}% changed${maskedPercent ? `, ${maskedPercent}% moves by itself` : ""}  ${verdict}  ${rel(root, diffFile)}`);
+      say2(`  ${path}  ${entry.width.padEnd(7)}  ${result.percent.toFixed(2)}% changed${maskedPercent ? `, ${maskedPercent}% moves by itself` : ""}  ${verdict}  ${rel(root, diffFile)}`);
     }
   }
   const report2 = { checkedAt: (/* @__PURE__ */ new Date()).toISOString(), preview: preview.origin, maxDiff, pass: lines.every((l) => l.pass), pages: lines };
   writeFileSync16(join21(root, REPORT), JSON.stringify(report2, null, 2) + "\n");
   if (opts.json) out(JSON.stringify(report2));
   else {
-    if (lines.some((l) => l.mostlyMoving)) say("Most of a page moves by itself, so its number says little: look at that page yourself too.");
-    if (report2.pass) say("Every page looks as on the old site.");
-    else say(`Open each .diff.png that failed: red changed, blue moves by itself and is left out. Make the page match the old one, deploy again and run this again. A page may differ only for a fix in .deployai/migration/fixes.json that points at a finding of migrate audit on that page.`);
+    if (lines.some((l) => l.mostlyMoving)) say2("Most of a page moves by itself, so its number says little: look at that page yourself too.");
+    if (report2.pass) say2("Every page looks as on the old site.");
+    else say2(`Open each .diff.png that failed: red changed, blue moves by itself and is left out. Make the page match the old one, deploy again and run this again. A page may differ only for a fix in .deployai/migration/fixes.json that points at a finding of migrate audit on that page.`);
   }
   if (!report2.pass) {
     blockedBy("look_differs");
@@ -31871,7 +31871,7 @@ var INSPECT = String.raw`() => {
   const consentMode = dl.some((e) => e && e[0] === 'consent' && e[1] === 'default' && e[2] && (e[2].analytics_storage === 'denied' || e[2].ad_storage === 'denied'));
   return { overlays, overflow, total, small, smallSample, faint, faintSample, consentMode };
 }`;
-var PARTS_VERSION = 6;
+var PARTS_VERSION = 7;
 var PARTS = String.raw`() => {
   const PARTS_V = ${PARTS_VERSION};
   const PRICE_RE = /^\s*([₪$€£]\s*[\d.,]+|[\d.,]+\s*[₪$€£])\s*$/;
@@ -31938,6 +31938,47 @@ var PARTS = String.raw`() => {
     }
     return best ? { px: best.px, color: best.color } : null;
   };
+  const far = (c, d) => Math.abs(c.r - d.r) + Math.abs(c.g - d.g) + Math.abs(c.b - d.b);
+  // A thin line where one header band meets the next (D-1318, bali-studio 2026-12-02: the sale bar has a 1px #f1f1f1 line under
+  // it, fainter than lineUnder's hint, and the owner sees it). A border on a wide box at that height, 20 apart from its background.
+  // Every thin line across the page's top 400px (D-1318, bali-studio 2026-12-02: the sale bar has a 1px #f1f1f1 line under it,
+  // outside the header box and fainter than lineUnder's hint, and the owner sees it): a wide box's top or bottom border or a thin
+  // bar, 20 apart from its background, by its height on the page and the short text just above it.
+  const topLines = () => {
+    const out = [];
+    for (const e of document.querySelectorAll('body *')) {
+      if (out.length >= 8) break;
+      const er = e.getBoundingClientRect();
+      if (er.width < W * 0.8 || er.top + scrollY > 400 || e.closest('script,style,noscript,svg,[role=dialog]')) continue;
+      const st = getComputedStyle(e);
+      if (st.position === 'fixed') continue;
+      const cand = [];
+      if (st.borderBottomStyle !== 'none' && parseFloat(st.borderBottomWidth) > 0) cand.push([er.bottom, parseFloat(st.borderBottomWidth), rgb(st.borderBottomColor)]);
+      if (st.borderTopStyle !== 'none' && parseFloat(st.borderTopWidth) > 0) cand.push([er.top, parseFloat(st.borderTopWidth), rgb(st.borderTopColor)]);
+      if (er.height > 0 && er.height <= 4 && !e.children.length) cand.push([er.top + er.height / 2, er.height, rgb(st.backgroundColor)]);
+      for (const [y, px, c] of cand) {
+        if (!c || c.a < 0.15 || far(c, bgUnder(e)) < 20) continue;
+        const at = Math.round(y + scrollY);
+        if (at > 400 || out.some((x) => Math.abs(x[0] - at) <= 4)) continue;
+        const above = [...document.querySelectorAll('body *')].filter((t) => !t.children.length && (t.textContent || '').trim().length >= 4 && (t.textContent || '').trim().length <= 60 && shown(t)).map((t) => [t, t.getBoundingClientRect()]).filter(([, q]) => q.bottom <= y + 1 && q.bottom >= y - 60).sort((p, q) => q[1].bottom - p[1].bottom)[0];
+        out.push([at, Math.max(1, Math.round(px)) + 'px ' + hex(c), above ? (above[0].textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40) : '']);
+      }
+    }
+    return out;
+  };
+  // A box's shape as a visitor sees it (D-1318): a pill, rounded corners, square corners, or no box at all (only its words).
+  const frameOf = (el, stop) => {
+    for (let e = el, k = 0; e && e !== stop && k < 4; e = e.parentElement, k++) {
+      const st = getComputedStyle(e);
+      const bw = st.borderTopStyle !== 'none' ? parseFloat(st.borderTopWidth) || 0 : 0;
+      const c = rgb(st.backgroundColor);
+      // A see-through fill counts: over a picture it shows as a box (bali-studio's white 70% label boxes on the category photos).
+      const filled = c && c.a >= 0.3 && (c.a < 0.95 || far(c, bgUnder(e.parentElement || e)) >= 20);
+      if (bw > 0 || filled || (st.boxShadow && st.boxShadow !== 'none')) return e;
+    }
+    return null;
+  };
+  const shapeOf = (e) => { if (!e) return 'none'; const q = e.getBoundingClientRect(); const st = getComputedStyle(e); const rad = st.borderTopLeftRadius.endsWith('%') ? (parseFloat(st.borderTopLeftRadius) * q.height) / 100 : parseFloat(st.borderTopLeftRadius) || 0; return rad >= q.height * 0.4 ? 'pill' : rad > 3 ? 'rounded' : 'square'; };
   // A reviews widget's own slider counts too (bali-studio 2026-11-30: Trustindex's moving reviews came back as a still row).
   const LIB = '.swiper, .swiper-container, .slick-slider, .splide, .flickity-enabled, .glide, .owl-carousel, .keen-slider, .elementor-slides-wrapper, [aria-roledescription=carousel], .ti-reviews-container-wrapper';
   const ITEM = '.swiper-slide, .slick-slide, .splide__slide, .glide__slide, .owl-item, .keen-slider__slide, [aria-roledescription=slide], .flickity-slider > *, .ti-review-item';
@@ -32141,6 +32182,9 @@ var PARTS = String.raw`() => {
         const wideKids = [...b.querySelectorAll('*')].filter((e) => { const er = e.getBoundingClientRect(); return er.width >= W * 0.8 && er.height >= 12 && er.height < r.height - 4 && shown(e) && getComputedStyle(e).position !== 'fixed'; });
         const bands = wideKids.filter((e) => !wideKids.some((o) => o !== e && o.contains(e))).map((e) => e.getBoundingClientRect()).sort((p, q) => p.top - q.top);
         if (bands.length >= 2 && bands.length <= 5) layout.bands = bands.map((x) => Math.round(x.height));
+        // The search box's own look (D-1318, bali-studio 2026-12-02: a framed 237x41 box with 3px corners came back as bare words).
+        const sb = [...b.querySelectorAll(BOX)].find(seen);
+        if (sb) { const fr = frameOf(sb, b); const q = (fr || sb).getBoundingClientRect(); const st = fr ? getComputedStyle(fr) : null; const bw = st && st.borderTopStyle !== 'none' ? Math.round(parseFloat(st.borderTopWidth) || 0) : 0; layout.search = { w: Math.round(q.width), h: Math.round(q.height), shape: shapeOf(fr), border: bw ? bw + 'px ' + hex(rgb(st.borderTopColor) || { r: 0, g: 0, b: 0 }) : 'none', ph: (sb.getAttribute('placeholder') || '').trim().slice(0, 30) }; }
         // What each band holds (D-1300, bali-studio v76: the bands came back 131px and 48px as the old ones, but the old first
         // band held the logo, the search and the menu beside it over an empty 48px band, and the copy put the menu in the second).
         const lg = [...b.querySelectorAll('img, svg')].find((i) => shown(i) && isLogo(i));
@@ -32152,6 +32196,19 @@ var PARTS = String.raw`() => {
       } else {
         const lefts = [...b.querySelectorAll('ul, ol, h2, h3, h4, h5, h6')].filter(shown).map((e) => e.getBoundingClientRect()).filter((x) => x.width < r.width * 0.6).map((x) => Math.round(x.left / 40));
         if (lefts.length) layout.cols = new Set(lefts).size;
+        // Each column's words from top to bottom, columns in reading order, and which words are buttons (D-1318, bali-studio
+        // 2026-12-02: the old footer's third column held the icons, the hours and a button, and the copy made four columns with
+        // the email apart and the button a plain link; the count of lists matched, so nothing said so).
+        const rtl = getComputedStyle(b).direction === 'rtl';
+        // A floating chat button is no footer column (bali-studio: the WhatsApp bubble read as column 1).
+        const leaves = [...b.querySelectorAll('a, button, h2, h3, h4, h5, h6, p, li, span')].filter((e) => !e.querySelector('a, button, p, li, h2, h3, h4, h5, h6') && seen(e) && !fixedEls.some((x) => x.contains(e))).map((e) => [e, (e.textContent || '').replace(/\s+/g, ' ').trim()]).filter(([, t]) => t.length >= 2 && t.length <= 60 && /[^\d\s#₪$.,:-]/.test(t));
+        const colOf = (e) => { let c = e; for (let x = e.parentElement; x && x !== b; x = x.parentElement) { if (x.getBoundingClientRect().width < r.width * 0.6) c = x; else break; } return c; };
+        const groups = new Map();
+        for (const [e, t] of leaves) { const c = colOf(e); if (!groups.has(c)) groups.set(c, []); const g = groups.get(c); const k = t.slice(0, 24); if (!g.includes(k)) g.push(k); }
+        const ordered = [...groups.entries()].filter(([, g]) => g.length).sort((p, q) => { const a = p[0].getBoundingClientRect(), z = q[0].getBoundingClientRect(); const apart = a.right <= z.left + 4 || z.right <= a.left + 4; return apart ? (rtl ? z.right - a.right : a.left - z.left) : a.top - z.top; });
+        if (ordered.length >= 2 && ordered.length <= 8) layout.foot = ordered.map(([, g]) => g.slice(0, 14));
+        const btns = leaves.filter(([e]) => e.matches('a, button')).filter(([e]) => { const fr = frameOf(e, b); return fr && fr.getBoundingClientRect().height >= 26 && fr.getBoundingClientRect().width < r.width * 0.5; }).map(([, t]) => t.slice(0, 24));
+        if (btns.length) layout.btns = [...new Set(btns)].slice(0, 8);
       }
     }
     // A line under any section, as under the header (D-1299, bali-studio 2026-11-30: the top bar's divider was left out).
@@ -32224,18 +32281,39 @@ var PARTS = String.raw`() => {
   const reviews = vendor || revHeight >= 80 ? { vendor, height: revHeight } : null;
   // Where a sale's struck price sits, in reading order (D-1299, bali-studio 2026-11-30: the old site shows the struck price
   // first, on the right in Hebrew, and the copy put it last). The side most of the page's sale prices take.
+  // Struck by its look, not only by del or s (D-1318, bali-studio 2026-12-02: the copy struck a span with CSS, so verify found
+  // no sale on it and compared nothing), and its side on screen by the page's direction, not its own box's: a price box set to
+  // left to right keeps the screen sides and turned the answer over.
+  const pageRtl = getComputedStyle(document.body).direction === 'rtl';
+  const struck = (e) => e.matches('del, s, strike') || /line-through/.test(getComputedStyle(e).textDecorationLine || '');
   let first = 0, last = 0;
-  for (const d of document.querySelectorAll('del, s')) {
-    if (!shown(d) || !/\d/.test(d.textContent || '')) continue;
-    const box = d.parentElement; if (!box) continue;
-    const other = [...box.children].find((x) => x !== d && !x.contains(d) && /\d/.test(x.textContent || '') && shown(x));
+  for (const d of document.querySelectorAll('body *')) {
+    if (first + last >= 20) break;
+    if (d.children.length > 3 || (d.textContent || '').length > 24 || !/\d/.test(d.textContent || '') || !struck(d) || (d.parentElement && struck(d.parentElement)) || !shown(d)) continue;
+    let other = null;
+    for (let box = d.parentElement, k = 0; box && !other && k < 2; box = box.parentElement, k++) other = [...box.querySelectorAll('*')].find((x) => x !== d && !x.contains(d) && !d.contains(x) && !struck(x) && !x.closest('del, s, strike') && x.children.length <= 2 && /\d/.test(x.textContent || '') && (x.textContent || '').length <= 24 && shown(x));
     if (!other) continue;
     const a = d.getBoundingClientRect(), o = other.getBoundingClientRect();
     if (Math.abs(a.top - o.top) > a.height) continue;
-    const rtl = getComputedStyle(box).direction === 'rtl';
-    if (rtl ? a.left > o.left : a.left < o.left) first++; else last++;
-    if (first + last >= 20) break;
+    if (pageRtl ? a.left > o.left : a.left < o.left) first++; else last++;
   }
+  // A short label over a picture, like a category's name on its tile (D-1318, bali-studio 2026-12-02: wide square boxes near the
+  // bottom of each photo came back as round pills in the middle): its box's shape, its width against the tile and how far down.
+  const labels = [];
+  for (const el of document.querySelectorAll('a, span, div, h2, h3, h4, p, button')) {
+    if (labels.length >= 30) break;
+    const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (t.length < 2 || t.length > 24 || el.querySelector('img') || el.closest('header, footer, nav, [role=dialog], ' + LIB) || [...el.children].some((k) => (k.textContent || '').trim() === t) || !seen(el)) continue;
+    const q = el.getBoundingClientRect();
+    let tile = null;
+    for (let x = el.parentElement, k = 0; x && k < 5 && !tile; x = x.parentElement, k++) { const pic = [x, ...x.querySelectorAll('img, [style*=background]')].find((p) => (p.tagName === 'IMG' || bgUrl(p)) && shown(p)); if (!pic) continue; const pq = pic.getBoundingClientRect(); if (pq.width >= q.width * 1.5 && pq.height >= q.height * 2 && q.left >= pq.left - 2 && q.right <= pq.right + 2 && q.top >= pq.top - 2 && q.bottom <= pq.bottom + 2) tile = pq; }
+    if (!tile || labels.some((l) => l[0] === t.slice(0, 24))) continue;
+    const fr = frameOf(el, null); const fq = (fr || el).getBoundingClientRect();
+    labels.push([t.slice(0, 24), shapeOf(fr), Math.round((100 * fq.width) / tile.width), Math.round((100 * (fq.top + fq.height / 2 - tile.top)) / tile.height)]);
+  }
+  // The web fonts the page loaded (D-1318, bali-studio 2026-12-02: the copy named the old font in its CSS, the file never loaded
+  // and the browser showed a fallback, while every text's font name matched).
+  const fontFiles = document.fonts ? [...new Set([...document.fonts].filter((x) => x.status === 'loaded').map((x) => x.family.replace(/["']/g, '').trim().toLowerCase()))].slice(0, 30) : [];
   const prices = first + last ? (first >= last ? 'first' : 'last') : undefined;
   // The size of the prices a visitor reads (D-1300, bali-studio v76: 30px for 18px). Price text has no letters, so the sizes
   // by words never held it. The middle size of the shown prices that are not struck.
@@ -32275,7 +32353,7 @@ var PARTS = String.raw`() => {
     const bs = getComputedStyle(blk);
     tops.push([t.slice(0, 60), lines, Math.round(blk.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight)), Math.round(rg.getBoundingClientRect().width)]);
   }
-  return { v: PARTS_V, ...(garbled.length ? { garbled } : {}), ...(tops.length ? { tops } : {}), ...(prices ? { prices } : {}), ...(priceSize ? { priceSize } : {}), carousels, sections, states: found.map(state), media: [...media].slice(0, 400), big: [...big].slice(0, 200), sizes, text: words.join(' ').slice(0, 200000), type, icons, ...(reviews ? { reviews } : {}) };
+  return { v: PARTS_V, ...(garbled.length ? { garbled } : {}), ...(tops.length ? { tops } : {}), ...(prices ? { prices } : {}), ...(priceSize ? { priceSize } : {}), carousels, sections, states: found.map(state), media: [...media].slice(0, 400), big: [...big].slice(0, 200), sizes, text: words.join(' ').slice(0, 200000), type, icons, ...(reviews ? { reviews } : {}), ...(labels.length ? { labels } : {}), fontFiles, hl: topLines() };
 }`;
 var MARK = String.raw`() => { let i = 0; const out = []; for (const el of document.querySelectorAll('body *')) { if (el.__dpi === undefined) el.__dpi = i; i++; if (el.closest('script,style,noscript')) continue; const r = el.getBoundingClientRect(); if (r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== 'hidden') out.push(el.__dpi); } return out; }`;
 var ONLY = String.raw`(only) => {
@@ -32372,7 +32450,11 @@ const WIDTHS = [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', w
     // A page that keeps loading after load (bali-studio 2026-11-30: its reviews and widgets came in up to 15 seconds later):
     // read only once its fonts are in and its parts, height and pictures stayed the same for 4 seconds, up to 25 seconds.
     // A mouse move first, as a visitor makes one: some sites start their scripts only then.
-    if (settle) { await page.mouse.move(w.width / 2, 200).catch(() => {}); await page.mouse.move(w.width / 2 + 40, 260).catch(() => {}); await page.evaluate(SETTLE).catch(() => {}); }
+    if (settle) { await page.mouse.move(w.width / 2, 200).catch(() => {}); await page.mouse.move(w.width / 2 + 40, 260).catch(() => {}); await page.evaluate(SETTLE).catch(() => {});
+      // A widget laid out before its styles came keeps a desktop layout on a phone until the window says its size (D-1318,
+      // bali-studio 2026-12-02: Trustindex showed 3 reviews of 99px, then 1 of 297px; read early, the old site said 3, the copy
+      // said 3 and verify passed). Told twice, a second apart, then read.
+      for (let k = 0; k < 2; k++) { await page.evaluate(() => { dispatchEvent(new Event('resize')); }).catch(() => {}); await page.waitForTimeout(1200); } }
     return { context, page };
   };
   for (let i = 0; i < urls.length; i++) {
@@ -32471,6 +32553,8 @@ const WIDTHS = [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', w
             const again = await page.evaluate('(' + PARTS.parts + ')()');
             if (w.name === 'desktop') p.wide = (again.sections || []).filter((s) => s.cx).map((s) => ({ label: s.label, keys: s.keys.slice(0, 8), part: s.part, cx: s.cx }));
             else if (again.tops) p.narrow = again.tops;
+            // And a tablet's 768px for the top bar's lines (D-1318, bali-studio 2026-12-02: the bar broke between phone and desktop).
+            if (w.name === 'phone') { await page.setViewportSize({ width: 768, height: 1024 }); await page.waitForTimeout(1500); const mid = await page.evaluate('(' + PARTS.parts + ')()'); if (mid.tops) p.mid = mid.tops; }
           } catch {}
           row.parts = p;
         } catch {}
@@ -32528,7 +32612,7 @@ function oldParts(rows2, pathOf2 = (u) => new URL(u).pathname) {
     const desktop = rows2.find((x) => x.url === r.url && x.width === "desktop");
     const only = desktop?.widthOnly?.[r.width];
     const popups = (r.overlays ?? []).filter((o) => o.kind === "popup" && o.shape).map((o) => o.shape);
-    out2.push({ page: pathOf2(r.url), width: r.width, ...r.parts.garbled?.length ? { garbled: r.parts.garbled } : {}, ...r.parts.tops?.length ? { tops: r.parts.tops } : {}, ...r.parts.narrow?.length ? { narrow: r.parts.narrow } : {}, ...r.parts.wide?.length ? { wide: r.parts.wide } : {}, ...r.parts.v ? { v: r.parts.v } : {}, ...r.parts.stuck ? { stuck: r.parts.stuck } : {}, ...r.parts.prices ? { prices: r.parts.prices } : {}, ...r.parts.priceSize ? { priceSize: r.parts.priceSize } : {}, carousels: r.parts.carousels, ...r.parts.sections?.length ? { sections: r.parts.sections } : {}, ...only?.length ? { widthOnly: only } : {}, ...popups.length ? { popups } : {}, ...r.parts.type && Object.keys(r.parts.type).length ? { type: r.parts.type } : {}, ...r.parts.sizes?.length ? { sizes: r.parts.sizes } : {}, ...r.parts.icons?.length ? { icons: r.parts.icons } : {}, ...r.parts.reviews ? { reviews: r.parts.reviews } : {} });
+    out2.push({ page: pathOf2(r.url), width: r.width, ...r.parts.hl?.length ? { hl: r.parts.hl } : {}, ...r.parts.labels?.length ? { labels: r.parts.labels } : {}, ...r.parts.fontFiles?.length ? { fontFiles: r.parts.fontFiles } : {}, ...r.parts.mid?.length ? { mid: r.parts.mid } : {}, ...r.parts.garbled?.length ? { garbled: r.parts.garbled } : {}, ...r.parts.tops?.length ? { tops: r.parts.tops } : {}, ...r.parts.narrow?.length ? { narrow: r.parts.narrow } : {}, ...r.parts.wide?.length ? { wide: r.parts.wide } : {}, ...r.parts.v ? { v: r.parts.v } : {}, ...r.parts.stuck ? { stuck: r.parts.stuck } : {}, ...r.parts.prices ? { prices: r.parts.prices } : {}, ...r.parts.priceSize ? { priceSize: r.parts.priceSize } : {}, carousels: r.parts.carousels, ...r.parts.sections?.length ? { sections: r.parts.sections } : {}, ...only?.length ? { widthOnly: only } : {}, ...popups.length ? { popups } : {}, ...r.parts.type && Object.keys(r.parts.type).length ? { type: r.parts.type } : {}, ...r.parts.sizes?.length ? { sizes: r.parts.sizes } : {}, ...r.parts.icons?.length ? { icons: r.parts.icons } : {}, ...r.parts.reviews ? { reviews: r.parts.reviews } : {} });
   }
   return out2;
 }
@@ -32599,6 +32683,10 @@ function partsFindings(old, preview, pathOf2 = (u) => new URL(u).pathname) {
     if (o.type && n2.type) for (const line of typeChanges(o.type, n2.type)) found.push({ id: `type:${o.page}:${o.width}:${said(line)}`, page: o.page, width: o.width, what: line });
     if (o.sizes?.length && n2.sizes?.length) for (const line of sizeChanges(o.sizes, n2.sizes)) found.push({ id: `sizes:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
     if (o.sizes?.length && n2.sizes?.length) for (const line of fontChanges(o.sizes, n2.sizes)) found.push({ id: `fonts:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
+    for (const line of fontFileChanges(o, n2)) found.push({ id: `fontfiles:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
+    for (const line of lineChanges(o.hl, n2.hl)) found.push({ id: `lines:${o.page}:${o.width}:${said(line)}`, page: o.page, width: o.width, what: line });
+    for (const line of labelChanges(o.labels, n2.labels)) found.push({ id: `labels:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
+    if (o.prices && !n2.prices && n2.priceSize) found.push({ id: `prices:${o.page}:${o.width}`, page: o.page, width: o.width, what: "the old page shows sale prices with the old price struck through, and the preview shows none struck. Mark the old price with <del> beside the new one, in the old order" });
     if (o.prices && n2.prices && o.prices !== n2.prices) found.push({ id: `prices:${o.page}:${o.width}`, page: o.page, width: o.width, what: `a sale shows the struck old price ${n2.prices === "first" ? "before" : "after"} the new one in reading order, and the old site ${o.prices === "first" ? "before" : "after"} (on a Hebrew page, ${o.prices === "first" ? "to its right" : "to its left"}). Keep the old order` });
     if (o.priceSize && n2.priceSize && Math.abs(o.priceSize - n2.priceSize) >= 4 && Math.max(o.priceSize, n2.priceSize) / Math.min(o.priceSize, n2.priceSize) > 1.2) found.push({ id: `priceSize:${o.page}:${o.width}`, page: o.page, width: o.width, what: `the prices are ${n2.priceSize}px, the old ones ${o.priceSize}px` });
     if (n2.garbled?.length && !o.garbled?.length) found.push({ id: `garbled:${o.page}:${o.width}`, page: o.page, width: o.width, what: garbledLine(n2.garbled) });
@@ -32653,11 +32741,23 @@ function wideChanges(old, now) {
 }
 function topChanges(o, n2) {
   const lines = [];
+  const reads = [[o.tops, n2.tops, o.width === "phone" ? "on a 390px phone" : "on a desktop"], [o.narrow, n2.narrow, "on a 360px phone"], [o.mid, n2.mid, "at 768px wide"]];
+  for (const [ot, nt, where] of reads) for (const [t, , room, w] of ot ?? []) {
+    const m = (nt ?? []).find((x) => x[0] === t);
+    if (w <= room + 2 && m && m[3] > m[2] + 4) {
+      lines.push(`"${shortKey(t)}" is ${m[3]}px wide in ${m[2]}px of room ${where}, so it runs past the screen; the old one is ${w}px in ${room}px. Keep the old font (its file loading) and size, and let it fit at every width`);
+      break;
+    }
+  }
   for (const [t, ol, room, w] of o.tops ?? []) {
     const m = (n2.tops ?? []).find((x) => x[0] === t);
     if (m && m[1] > ol) lines.push(`"${shortKey(t)}" takes ${m[1]} lines, the old one ${ol}: it has ${m[2]}px of room here, ${room}px on the old page. Keep it on ${ol === 1 ? "one line" : `${ol} lines`} with the old side padding and font size`);
     const s = o.width === "phone" && ol === 1 && w >= 230 ? (n2.narrow ?? []).find((x) => x[0] === t) : void 0;
     if (s && s[1] > 1 && !(m && m[1] > ol)) lines.push(`"${shortKey(t)}" breaks into ${s[1]} lines on a 360px phone. Keep it on one line there too: shrink its font with clamp(), never cut words`);
+  }
+  for (const [t, ol] of o.mid ?? []) {
+    const m = (n2.mid ?? []).find((x) => x[0] === t);
+    if (m && m[1] > ol) lines.push(`at 768px wide "${shortKey(t)}" takes ${m[1]} lines, the old one ${ol}. Keep the old font size and side padding between phone and desktop too`);
   }
   return lines;
 }
@@ -32728,10 +32828,11 @@ function sectionChanges(old, now) {
         if (off) lines.push(`the header's bands from top to bottom are ${n2.bands.map((h) => `${h}px`).join(", ")} tall, the old ones ${x.o.bands.map((h) => `${h}px`).join(", ")}. Keep each row's height and spacing (padding, logo size) as the old one`);
       }
       if (x.o.holds && n2.holds && x.o.holds.length === n2.holds.length) {
-        const say = (h) => h.logo ? `the logo${h.links ? ` and ${h.links} links` : ""}` : h.links ? `${h.links} links` : "nothing";
+        const say2 = (h) => h.logo ? `the logo${h.links ? ` and ${h.links} links` : ""}` : h.links ? `${h.links} links` : "nothing";
         const moved2 = x.o.holds.some((h, k) => h.logo !== n2.holds[k].logo || Math.abs(h.links - n2.holds[k].links) >= 3);
-        if (moved2) lines.push(`the header's bands from top to bottom hold ${n2.holds.map(say).join(", then ")}; the old ones ${x.o.holds.map(say).join(", then ")}. Put each link in the band the old one has it, beside the logo where the old one is`);
+        if (moved2) lines.push(`the header's bands from top to bottom hold ${n2.holds.map(say2).join(", then ")}; the old ones ${x.o.holds.map(say2).join(", then ")}. Put each link in the band the old one has it, beside the logo where the old one is`);
       }
+      if (x.o.search) lines.push(...searchChanges(x.o.search, n2.search));
       if (x.o.top !== void 0 && n2.top !== void 0 && Math.abs(x.o.top - n2.top) >= 12) lines.push(`the header starts ${n2.top}px from the top of the page, the old one ${x.o.top}px. Keep the old top bar's height and no space above it`);
       const at = (ls) => new Map((ls ?? []).flatMap((l) => l.xs ?? []));
       const [oa, na] = [at(x.o.lines), at(n2.lines)];
@@ -32747,6 +32848,7 @@ function sectionChanges(old, now) {
     if (x.o.part && x.o.part === n2.part && x.o.bg && n2.bg && colorFar(x.o.bg, n2.bg)) lines.push(`the ${x.o.part}'s background is ${n2.bg}, the old one ${x.o.bg}`);
     if (x.o.part === "footer" && n2.part === "footer") {
       if (x.o.cols && x.o.cols !== (n2.cols ?? 0)) lines.push(`the footer has ${n2.cols ?? 0} columns, the old one ${x.o.cols}`);
+      lines.push(...footChanges(x.o, n2));
       if (x.o.height >= 80 && (n2.height > x.o.height * 1.6 || n2.height < x.o.height / 1.6)) lines.push(`the footer is ${n2.height}px tall, the old one ${x.o.height}px`);
     }
     if (!x.o.part && x.o.line && !n2.line) lines.push(`${name(x.o)} has no line under it; the old one has a ${x.o.line.px}px ${x.o.line.color} line`);
@@ -32755,6 +32857,60 @@ function sectionChanges(old, now) {
     if ((x.o.heading || x.o.embed === false) && !x.o.part && x.o.height >= 120 && (n2.height > x.o.height * 2 || n2.height < x.o.height / 2)) lines.push(`${name(x.o)} is ${n2.height > x.o.height ? "more than twice as tall" : "less than half as tall"} (${n2.height}px, the old one ${x.o.height}px)`);
   });
   return lines;
+}
+function lineChanges(o, n2) {
+  if (!o?.length || !n2) return [];
+  return o.filter(([y]) => !n2.some(([z2]) => Math.abs(z2 - y) <= 12)).map(([y, look, above]) => `the page has no line ${y}px from its top${above ? ` under "${shortKey(above)}"` : ""}; the old one has a ${look} line there, faint but seen. Draw it across the same width`);
+}
+var say = (w) => listWords(w.map((v) => `"${shortKey(v)}"`));
+function footChanges(o, n2) {
+  const lines = [];
+  if (o.foot && n2.foot) {
+    const colIn = (cols, w) => cols.findIndex((c) => c.includes(w));
+    if (o.foot.length !== n2.foot.length) lines.push(`the footer shows ${n2.foot.length} columns of items, the old one ${o.foot.length}: ${o.foot.map((c, k) => `column ${k + 1} holds ${say(c.slice(0, 5))}`).join("; ")}. Build the same columns in the same order`);
+    else {
+      const moved = o.foot.flatMap((c, k) => c.filter((w) => {
+        const j = colIn(n2.foot, w);
+        return j >= 0 && j !== k;
+      }).map((w) => `"${shortKey(w)}" in column ${colIn(n2.foot, w) + 1} (old ${k + 1})`));
+      if (moved.length) lines.push(`the footer has ${moved.length} items in another column: ${moved.slice(0, 5).join(", ")}`);
+      o.foot.forEach((c, k) => {
+        const m = n2.foot[k];
+        const both = c.filter((w) => m.includes(w));
+        const mine = m.filter((w) => both.includes(w));
+        if (both.length >= 2 && both.join("|") !== mine.join("|")) lines.push(`the footer's column ${k + 1} has from top to bottom ${say(mine.slice(0, 6))}; the old one ${say(both.slice(0, 6))}`);
+      });
+    }
+  }
+  const lost = (o.btns ?? []).filter((w) => !(n2.btns ?? []).includes(w) && (n2.foot ?? []).some((c) => c.includes(w)));
+  if (lost.length) lines.push(`in the footer ${say(lost)} ${lost.length === 1 ? "is a button" : "are buttons"} on the old site (a filled or framed box) and plain text on the preview. Make each a button like the old one`);
+  return lines;
+}
+function searchChanges(o, n2) {
+  if (!n2) return [];
+  const d = [];
+  if (o.shape !== n2.shape) d.push(o.shape === "none" ? `has a ${n2.shape} frame, the old one none` : n2.shape === "none" ? `has no frame, the old one a ${o.shape === "pill" ? "pill" : `box with ${o.shape} corners`}` : `is a ${n2.shape === "pill" ? "pill" : `box with ${n2.shape} corners`}, the old one a ${o.shape === "pill" ? "pill" : `box with ${o.shape} corners`}`);
+  if (o.border !== n2.border && (o.border === "none" || n2.border === "none" || Math.abs(parseInt(o.border, 10) - parseInt(n2.border, 10)) >= 1)) d.push(`its border is ${n2.border}, the old one ${o.border}`);
+  if (Math.abs(o.h - n2.h) >= 8 && Math.max(o.h, n2.h) / Math.max(1, Math.min(o.h, n2.h)) > 1.2) d.push(`is ${n2.h}px tall, the old one ${o.h}px`);
+  if (Math.abs(o.w - n2.w) >= 40 && Math.max(o.w, n2.w) / Math.max(1, Math.min(o.w, n2.w)) > 1.25) d.push(`is ${n2.w}px wide, the old one ${o.w}px`);
+  if (o.ph && n2.ph !== o.ph) d.push(`says "${n2.ph}" inside, the old one "${o.ph}"`);
+  return d.length ? [`the header's search box ${d.join(", ")}. Build the box as the old one: the same frame, corners, size and placeholder`] : [];
+}
+function labelChanges(o, n2) {
+  if (!o?.length || !n2?.length) return [];
+  const now = new Map(n2.map((l) => [l[0], l]));
+  const shape = (s) => s === "pill" ? "a pill" : s === "none" ? "bare words" : `a box with ${s} corners`;
+  const off = o.map((a) => ({ a, b: now.get(a[0]) })).filter((x) => Boolean(x.b) && (x.b[1] !== x.a[1] || Math.abs(x.b[2] - x.a[2]) >= 15 || Math.abs(x.b[3] - x.a[3]) >= 20));
+  if (off.length < 2) return [];
+  const one = (l) => `${shape(l[1])} ${l[2]}% of the picture wide, its middle ${l[3]}% down`;
+  return [`${off.length} labels over pictures look different: ${off.slice(0, 3).map(({ a, b }) => `"${shortKey(a[0])}" is ${one(b)} (old ${one(a)})`).join("; ")}. Give each label the old box, width and place on its picture`];
+}
+function fontFileChanges(o, n2) {
+  if (!o.fontFiles?.length || !n2.fontFiles) return [];
+  const used = new Set([...(o.sizes ?? []).map((x) => x[2]), ...Object.values(o.type ?? {}).map((x) => x?.family)].filter(Boolean));
+  const lost = o.fontFiles.filter((x) => used.has(x) && !n2.fontFiles.includes(x));
+  if (!lost.length) return [];
+  return [`the old page loads the font file${lost.length === 1 ? "" : "s"} ${lost.join(", ")} for its texts, and the preview never loads ${lost.length === 1 ? "it" : "them"}, so the browser draws another font even where the CSS names ${lost.length === 1 ? "it" : "them"}. Copy the old site's font files (woff2) into the project, give each an @font-face with that name, and check the file answers 200`];
 }
 var colorFar = (a, b) => {
   const v = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) || 0);
@@ -32786,12 +32942,12 @@ function fontChanges(o, n2) {
   return [`${count} texts are in another font or weight than on the old site: ${off.join(", ")}${count > 6 ? ` and ${count - 6} more` : ""}. Load the old site's font files and set each text's font and weight as the old site has it`];
 }
 function stuckChanges(o, n2) {
-  const say = (s) => `the bar${s.words.length ? ` with ${listWords(s.words.map((w) => `"${shortKey(w)}"`))}` : ""} (${s.height}px)`;
-  if (o.length && !n2.length) return [`on the old site ${o.map(say).join(" and ")} stays at the top while a visitor scrolls; on the preview nothing does. Keep it at the top as the old one does. position: sticky sticks only inside its parent: put it on the header itself, a direct child of body, or make the bar position: fixed with a spacer of its height`];
-  if (!o.length && n2.length) return [`the preview keeps ${n2.map(say).join(" and ")} at the top while a visitor scrolls; the old site lets it scroll away`];
+  const say2 = (s) => `the bar${s.words.length ? ` with ${listWords(s.words.map((w) => `"${shortKey(w)}"`))}` : ""} (${s.height}px)`;
+  if (o.length && !n2.length) return [`on the old site ${o.map(say2).join(" and ")} stays at the top while a visitor scrolls; on the preview nothing does. Keep it at the top as the old one does. position: sticky sticks only inside its parent: put it on the header itself, a direct child of body, or make the bar position: fixed with a spacer of its height`];
+  if (!o.length && n2.length) return [`the preview keeps ${n2.map(say2).join(" and ")} at the top while a visitor scrolls; the old site lets it scroll away`];
   const lines = [];
   const oh = o.reduce((a, s) => a + s.height, 0), nh = n2.reduce((a, s) => a + s.height, 0);
-  if (oh >= 20 && Math.abs(nh - oh) >= 24 && (nh > oh * 1.25 || nh < oh / 1.25)) lines.push(`what stays at the top while a visitor scrolls is ${nh}px tall, the old one ${oh}px: ${o.map(say).join(" and ")}`);
+  if (oh >= 20 && Math.abs(nh - oh) >= 24 && (nh > oh * 1.25 || nh < oh / 1.25)) lines.push(`what stays at the top while a visitor scrolls is ${nh}px tall, the old one ${oh}px: ${o.map(say2).join(" and ")}`);
   return lines;
 }
 var TYPE_NAMES = { h1: "main heading", h2: "section headings", h3: "small headings", text: "body text", menu: "menu links" };
@@ -32857,6 +33013,14 @@ function partsLines(old) {
     for (const x of (o.sections ?? []).filter((y) => y.part && y.bg)) lines.push(`${o.page}  ${o.width}  ${x.part} background ${x.bg}`);
     if (o.reviews) lines.push(`${o.page}  ${o.width}  reviews${o.reviews.vendor ? ` from ${o.reviews.vendor}` : ""}, ${o.reviews.height}px tall`);
     for (const f of (o.sections ?? []).filter((x) => x.part === "footer" && x.cols)) lines.push(`${o.page}  ${o.width}  footer: ${f.cols} columns, ${f.height}px tall`);
+    for (const f of (o.sections ?? []).filter((x) => x.part === "footer" && x.foot)) lines.push(`${o.page}  ${o.width}  footer columns in reading order: ${f.foot.map((c, k) => `${k + 1}) ${c.slice(0, 6).map((w) => `"${shortKey(w)}"`).join(", ")}`).join("; ")}${f.btns?.length ? `; buttons: ${f.btns.map((w) => `"${shortKey(w)}"`).join(", ")}` : ""}`);
+    for (const h of (o.sections ?? []).filter((x) => x.part === "header")) {
+      if (h.search) lines.push(`${o.page}  ${o.width}  header search box: ${h.search.w}x${h.search.h}px, ${h.search.shape === "none" ? "no frame" : `${h.search.shape} corners`}, border ${h.search.border}${h.search.ph ? `, placeholder "${h.search.ph}"` : ""}`);
+    }
+    if (o.labels?.length) lines.push(`${o.page}  ${o.width}  labels over pictures: ${o.labels.slice(0, 4).map((l) => `"${shortKey(l[0])}" ${l[1] === "none" ? "bare words" : l[1]}, ${l[2]}% wide, middle ${l[3]}% down`).join("; ")}`);
+    for (const [y, look, above] of o.hl ?? []) lines.push(`${o.page}  ${o.width}  a ${look} line across the page ${y}px from the top${above ? `, under "${shortKey(above)}"` : ""}`);
+    if (o.fontFiles?.length) lines.push(`${o.page}  ${o.width}  font files loaded: ${o.fontFiles.slice(0, 6).join(", ")}`);
+    for (const [t, n2] of (o.mid ?? []).slice(0, 3)) lines.push(`${o.page}  768px  "${shortKey(t)}" takes ${n2} ${n2 === 1 ? "line" : "lines"}`);
     for (const p of o.popups ?? []) lines.push(`${o.page}  ${o.width}  pop up${p.title ? ` "${shortKey(p.title)}"` : ""}: ${p.fields} fields, ${p.width}x${p.height}px${p.picture ? p.pic ? `, the picture ${p.pic}` : ", a picture" : ""}${p.actions.length ? `, buttons ${p.actions.map((a) => `"${shortKey(a)}"`).join(", ")}` : ""}`);
     if (o.widthOnly?.length) lines.push(`${o.page}  ${o.width} only: ${o.widthOnly.slice(0, 5).map((p) => p.pics.length ? `picture ${p.pics[0]}` : `"${shortKey(p.texts[0] ?? "")}"`).join(", ")}${o.widthOnly.length > 5 ? ` and ${o.widthOnly.length - 5} more` : ""}`);
   }
@@ -33091,7 +33255,7 @@ function movePages(root) {
 }
 var AUDIT_WORDS = { phone_overflow: "wider than a phone", small_text: "text too small on a phone", low_contrast: "text too faint", widget_dead: "a button that does nothing", tracker_before_consent: "trackers before consent" };
 async function migrateAuditCommand(root, opts = {}, probe = probePages) {
-  const say = (line) => {
+  const say2 = (line) => {
     if (!opts.quiet) out(line);
   };
   const pages = movePages(root);
@@ -33104,31 +33268,31 @@ async function migrateAuditCommand(root, opts = {}, probe = probePages) {
     rmSync6(work, { recursive: true, force: true });
   }
   if (!rows2) {
-    say("No browser could open the old pages here, so nothing was measured. Install Chrome or set CHROME_PATH, then run: npx deployai@latest migrate audit");
+    say2("No browser could open the old pages here, so nothing was measured. Install Chrome or set CHROME_PATH, then run: npx deployai@latest migrate audit");
     return null;
   }
   const findings = probeFindings(rows2);
   const unread = [...new Set(rows2.filter((r) => r.error).map((r) => `${r.url}: ${r.error}`))];
   const parts2 = oldParts(rows2);
   writeJson(join24(root, AUDIT_FILE), { checkedAt: (/* @__PURE__ */ new Date()).toISOString(), pages, findings, parts: parts2, ...unread.length ? { unread } : {} });
-  for (const u of unread) say(`Not measured, ${u}`);
+  for (const u of unread) say2(`Not measured, ${u}`);
   if (rows2.length && unread.length === new Set(rows2.map((r) => r.url)).size) {
-    say("No old page could be read in the browser, so nothing was measured: look at the old site yourself before you plan.");
+    say2("No old page could be read in the browser, so nothing was measured: look at the old site yourself before you plan.");
     return null;
   }
   const kept = partsLines(parts2);
   if (kept.length) {
-    say(`Sliders and parts that show at one width only, each kept as it is (verify checks them, also in ${AUDIT_FILE.split(sep4).join("/")} under parts):`);
-    for (const l of kept.slice(0, 60)) say(`  ${l}`);
-    say("Build each slider with the same items, as many at a time, the same fade or slide, moving by itself when the old one does, with its arrows and dots, and each one width part at its own width only (a phone picture stays the phone picture).");
+    say2(`Sliders and parts that show at one width only, each kept as it is (verify checks them, also in ${AUDIT_FILE.split(sep4).join("/")} under parts):`);
+    for (const l of kept.slice(0, 60)) say2(`  ${l}`);
+    say2("Build each slider with the same items, as many at a time, the same fade or slide, moving by itself when the old one does, with its arrows and dots, and each one width part at its own width only (a phone picture stays the phone picture).");
   }
   if (!findings.length) {
-    say(`The old site has nothing measured to fix on ${pages.length} pages: keep every page as it is.`);
+    say2(`The old site has nothing measured to fix on ${pages.length} pages: keep every page as it is.`);
     return findings;
   }
-  say(`${findings.length} measured problems on the old site (also in ${AUDIT_FILE.split(sep4).join("/")}):`);
-  for (const f of findings) say(`  ${f.id}  ${AUDIT_WORDS[f.kind]}: ${f.what}`);
-  say(`Fix each one in the old site's own colors, fonts and order, and list it in ${FIXES_FILE.split(sep4).join("/")} as {"finding": "<id>", "page": "<path>", "what": "<what you changed, in a visitor's words>"}. Everything else stays as it is.`);
+  say2(`${findings.length} measured problems on the old site (also in ${AUDIT_FILE.split(sep4).join("/")}):`);
+  for (const f of findings) say2(`  ${f.id}  ${AUDIT_WORDS[f.kind]}: ${f.what}`);
+  say2(`Fix each one in the old site's own colors, fonts and order, and list it in ${FIXES_FILE.split(sep4).join("/")} as {"finding": "<id>", "page": "<path>", "what": "<what you changed, in a visitor's words>"}. Everything else stays as it is.`);
   return findings;
 }
 function ensureMigrationDir(root) {
@@ -35024,7 +35188,7 @@ async function logsCommand(root, ctx, opts) {
   const token = requireToken(ctx);
   const projectId = linkedProjectId(root);
   const t = messages(root);
-  const say = opts.json ? err : out;
+  const say2 = opts.json ? err : out;
   const abort = new AbortController();
   let stopped = false;
   const onSigint = () => {
@@ -35039,7 +35203,7 @@ async function logsCommand(root, ctx, opts) {
     try {
       res = await fetch(url2, { headers: { Authorization: `Bearer ${token}`, Accept: "text/event-stream", "User-Agent": userAgent(ctx.config) }, signal: abort.signal });
     } catch {
-      if (stopped) return say(t("logsStopped"));
+      if (stopped) return say2(t("logsStopped"));
       throw new CliError(t("unreachable", { url: ctx.apiUrl }), 1, "network");
     } finally {
       clearTimeout(headersWait);
@@ -35076,9 +35240,9 @@ async function logsCommand(root, ctx, opts) {
         if (e3.event === "ready") {
           const r = LogsReady.safeParse(data);
           if (!r.success) continue;
-          say(t("logsWatching", { name: r.data.name, url: r.data.url ?? "-", time: clock(r.data.until).slice(0, 5) }));
-          if (opts.errors) say(t("logsErrorsOnly"));
-          say(t("logsNote"));
+          say2(t("logsWatching", { name: r.data.name, url: r.data.url ?? "-", time: clock(r.data.until).slice(0, 5) }));
+          if (opts.errors) say2(t("logsErrorsOnly"));
+          say2(t("logsNote"));
         } else if (e3.event === "line") {
           const l = LogLine.safeParse(data);
           if (l.success) out(opts.json ? JSON.stringify(l.data) : formatLogLine(l.data));
@@ -35089,9 +35253,9 @@ async function logsCommand(root, ctx, opts) {
       }
       if (ended) break;
     }
-    if (stopped) return say(t("logsStopped"));
-    if (ended === "time") return say(t("logsEndTime"));
-    if (ended === "replaced") return say(t("logsEndReplaced"));
+    if (stopped) return say2(t("logsStopped"));
+    if (ended === "time") return say2(t("logsEndTime"));
+    if (ended === "replaced") return say2(t("logsEndReplaced"));
     if (ended === "cloudflare") throw new CliError(t("logsEndCloudflare"), 1, "logs_ended");
     throw new CliError(t("logsEndClosed"), 1, "logs_ended");
   } finally {
@@ -35422,45 +35586,45 @@ ${choices.brief}
   }
   out();
   const lines = [];
-  const say = (line = "") => {
+  const say2 = (line = "") => {
     lines.push(line);
     out(line);
   };
-  say("----- Instructions for the agent -----");
-  say();
+  say2("----- Instructions for the agent -----");
+  say2();
   if (root !== here) {
-    say(`Work only inside the folder ${relative5(here, root)} from now on (cd ${JSON.stringify(relative5(here, root))}).`);
-    say(`Tell the owner now, in one plain line in their language: this site has its own folder, ${root}, because the folder they opened had other files, which stayed as they were. Next time they should open their agent in that folder, never in another project's folder.`);
-    say();
+    say2(`Work only inside the folder ${relative5(here, root)} from now on (cd ${JSON.stringify(relative5(here, root))}).`);
+    say2(`Tell the owner now, in one plain line in their language: this site has its own folder, ${root}, because the folder they opened had other files, which stayed as they were. Next time they should open their agent in that folder, never in another project's folder.`);
+    say2();
   }
   if (choices.projectId) {
-    say(oneSiteRule({ name: choices.name, slug: choices.slug }, otherSiteFolders(here, root, choices.projectId)));
-    say();
+    say2(oneSiteRule({ name: choices.name, slug: choices.slug }, otherSiteFolders(here, root, choices.projectId)));
+    say2();
   }
-  say(agent.trim());
+  say2(agent.trim());
   if (stackText) {
-    say();
-    say(stackText.trim());
+    say2();
+    say2(stackText.trim());
   }
   if (kind === "migrate") {
-    say();
-    say(uiSourcesText());
+    say2();
+    say2(uiSourcesText());
   }
-  say();
-  say(rule(server, "sandboxHosts", SANDBOX_HOSTS_RULE));
-  say();
-  say("Then, in this order:");
-  steps.forEach((s, i) => say(`${i + 1}. ${s.cmd ? `Run ${s.cmd}. ` : ""}${s.say}`));
-  say();
+  say2();
+  say2(rule(server, "sandboxHosts", SANDBOX_HOSTS_RULE));
+  say2();
+  say2("Then, in this order:");
+  steps.forEach((s, i) => say2(`${i + 1}. ${s.cmd ? `Run ${s.cmd}. ` : ""}${s.say}`));
+  say2();
   const lang = langOf(choices.ownerLanguage);
-  say(rule(server, `runCommands.${lang}`, runCommandsRule(lang)));
-  say(rule(server, "modelFlag", MODEL_FLAG_RULE));
+  say2(rule(server, `runCommands.${lang}`, runCommandsRule(lang)));
+  say2(rule(server, "modelFlag", MODEL_FLAG_RULE));
   const askLine2 = toolAskLine(deployToolFromEnv(process.env));
-  if (askLine2) say(askLine2);
-  say(rule(server, "askOwner", ASK_OWNER_RULE));
-  say(rule(server, "ownerText", OWNER_TEXT_RULE));
-  for (const line of server.extra) say(line);
-  say(rule(server, "startFail", START_FAIL_LINE));
+  if (askLine2) say2(askLine2);
+  say2(rule(server, "askOwner", ASK_OWNER_RULE));
+  say2(rule(server, "ownerText", OWNER_TEXT_RULE));
+  for (const line of server.extra) say2(line);
+  say2(rule(server, "startFail", START_FAIL_LINE));
   ensureDeployaiDir(root);
   writeFileSync23(join29(root, START_FILE), `${lines.join("\n")}
 `);
@@ -35658,7 +35822,7 @@ function finalPublish(end) {
   if (end === "none") return "Do not deploy: this run was started with --end none, so do not ask the owner either. Run npx deployai@latest check until it shows no blockers, and commit. The changes go up with the next deploy.";
   return FINAL_PUBLISH;
 }
-function runEnd(given, saved, say) {
+function runEnd(given, saved, say2) {
   if (given !== void 0) {
     const end = given.trim().toLowerCase();
     if (!ADDON_RUN_ENDS.includes(end)) throw new CliError(`Not an end: ${given}. Use --end preview, --end live or --end none, for example: npx deployai@latest addons run --end preview`, 1, "usage");
@@ -35666,7 +35830,7 @@ function runEnd(given, saved, say) {
   }
   if (saved) return saved;
   if (!isCi()) return void 0;
-  if (say) out("CI is set and no --end was given, so this run ends with a preview and asks nobody. To choose: npx deployai@latest addons run --end preview, --end live or --end none");
+  if (say2) out("CI is set and no --end was given, so this run ends with a preview and asks nobody. To choose: npx deployai@latest addons run --end preview, --end live or --end none");
   return "preview";
 }
 async function addonsRunCommand(root, ctx, opts = {}) {
