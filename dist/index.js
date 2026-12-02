@@ -27450,7 +27450,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.81";
+var CLI_VERSION = "0.1.0-beta.82";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -31871,7 +31871,7 @@ var INSPECT = String.raw`() => {
   const consentMode = dl.some((e) => e && e[0] === 'consent' && e[1] === 'default' && e[2] && (e[2].analytics_storage === 'denied' || e[2].ad_storage === 'denied'));
   return { overlays, overflow, total, small, smallSample, faint, faintSample, consentMode };
 }`;
-var PARTS_VERSION = 7;
+var PARTS_VERSION = 8;
 var PARTS = String.raw`() => {
   const PARTS_V = ${PARTS_VERSION};
   const PRICE_RE = /^\s*([₪$€£]\s*[\d.,]+|[\d.,]+\s*[₪$€£])\s*$/;
@@ -32238,7 +32238,9 @@ var PARTS = String.raw`() => {
     // Each text's size, keyed by its words and how many times they came before (bali-studio 2026-11-29: the section titles
     // were 20px for 35px and the top bar 13px for 20px, while the middle size of each kind of text matched).
     const t = own.replace(/\s+/g, ' ').trim();
-    if (t.length >= 2 && t.length <= 60 && /[^\d\s#₪$.,:%-]/.test(t) && sizes.length < 400 && !layer(el)) { const n = (seenText[t] = (seenText[t] || 0) + 1); const st = getComputedStyle(el); sizes.push([n > 1 ? t + ' #' + n : t, Math.round(parseFloat(st.fontSize)), (st.fontFamily.split(',')[0] || '').replace(/["']/g, '').trim().toLowerCase(), parseInt(st.fontWeight, 10) || 400]); }
+    // A longer text by its first 60 characters (D-1323, alinl 2026-12-02: every paragraph came back in another weight and no
+    // read held a paragraph at all).
+    if (t.length >= 2 && t.length <= 600 && /[^\d\s#₪$.,:%-]/.test(t) && sizes.length < 400 && !layer(el)) { const k = t.length > 60 ? t.slice(0, 60) + '...' : t; const n = (seenText[k] = (seenText[k] || 0) + 1); const st = getComputedStyle(el); sizes.push([n > 1 ? k + ' #' + n : k, Math.round(parseFloat(st.fontSize)), (st.fontFamily.split(',')[0] || '').replace(/["']/g, '').trim().toLowerCase(), parseInt(st.fontWeight, 10) || 400]); }
   }
   // The type, the icons and the reviews (bali-studio 2026-11-29: other text sizes, redrawn icons, the reviews left out).
   // Type: the middle size, the first font and the weight of each kind of text.
@@ -32314,6 +32316,20 @@ var PARTS = String.raw`() => {
   // The web fonts the page loaded (D-1318, bali-studio 2026-12-02: the copy named the old font in its CSS, the file never loaded
   // and the browser showed a fallback, while every text's font name matched).
   const fontFiles = document.fonts ? [...new Set([...document.fonts].filter((x) => x.status === 'loaded').map((x) => x.family.replace(/["']/g, '').trim().toLowerCase()))].slice(0, 30) : [];
+  // Each form a visitor fills (D-1323, alinl.framer.website 2026-12-02: the old 4 fields in a 824px column came back 1112px
+  // wide with other button words, and verify only checked that it sends): its fields in order, by type and label, its button
+  // words and how wide its widest field is against the screen. A trap field for bots (off screen, see-through, tabindex -1)
+  // is not a field a visitor sees.
+  const forms = [];
+  const real = (i) => { const q = i.getBoundingClientRect(); const c = getComputedStyle(i); return q.width > 20 && q.height > 10 && q.right > 0 && q.left < innerWidth && Number(c.opacity) > 0.05 && c.visibility !== 'hidden' && i.getAttribute('aria-hidden') !== 'true' && i.tabIndex !== -1; };
+  for (const f of document.querySelectorAll('form')) {
+    if (forms.length >= 4 || f.closest('[role=dialog], [aria-modal=true], header')) continue;
+    const els = [...f.querySelectorAll('input, textarea, select')].filter((i) => !/^(hidden|submit|button|image|reset)$/.test(i.type) && real(i)).slice(0, 15);
+    if (!els.length) continue;
+    const fields = els.map((i) => [i.tagName === 'INPUT' ? i.type : i.tagName.toLowerCase(), ((i.labels && i.labels[0] && i.labels[0].innerText) || i.placeholder || i.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 40)]);
+    const btns = [...f.querySelectorAll('button, input[type=submit]')].filter(real).map((b) => (b.innerText || b.value || '').replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 3);
+    forms.push({ fields, btns, w: Math.round((100 * Math.max(...els.map((i) => i.getBoundingClientRect().width))) / innerWidth) });
+  }
   const prices = first + last ? (first >= last ? 'first' : 'last') : undefined;
   // The size of the prices a visitor reads (D-1300, bali-studio v76: 30px for 18px). Price text has no letters, so the sizes
   // by words never held it. The middle size of the shown prices that are not struck.
@@ -32353,7 +32369,7 @@ var PARTS = String.raw`() => {
     const bs = getComputedStyle(blk);
     tops.push([t.slice(0, 60), lines, Math.round(blk.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight)), Math.round(rg.getBoundingClientRect().width)]);
   }
-  return { v: PARTS_V, ...(garbled.length ? { garbled } : {}), ...(tops.length ? { tops } : {}), ...(prices ? { prices } : {}), ...(priceSize ? { priceSize } : {}), carousels, sections, states: found.map(state), media: [...media].slice(0, 400), big: [...big].slice(0, 200), sizes, text: words.join(' ').slice(0, 200000), type, icons, ...(reviews ? { reviews } : {}), ...(labels.length ? { labels } : {}), fontFiles, hl: topLines() };
+  return { v: PARTS_V, ...(garbled.length ? { garbled } : {}), ...(tops.length ? { tops } : {}), ...(prices ? { prices } : {}), ...(priceSize ? { priceSize } : {}), carousels, sections, states: found.map(state), media: [...media].slice(0, 400), big: [...big].slice(0, 200), sizes, text: words.join(' ').slice(0, 200000), type, icons, ...(reviews ? { reviews } : {}), ...(labels.length ? { labels } : {}), ...(forms.length ? { forms } : {}), fontFiles, hl: topLines() };
 }`;
 var MARK = String.raw`() => { let i = 0; const out = []; for (const el of document.querySelectorAll('body *')) { if (el.__dpi === undefined) el.__dpi = i; i++; if (el.closest('script,style,noscript')) continue; const r = el.getBoundingClientRect(); if (r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== 'hidden') out.push(el.__dpi); } return out; }`;
 var ONLY = String.raw`(only) => {
@@ -32406,6 +32422,37 @@ const STUCK = () => {
     const words = [...e.querySelectorAll('a, button')].map((a) => (a.textContent || '').replace(/\s+/g, ' ').trim()).filter((t) => t.length >= 2 && t.length <= 24).slice(0, 4);
     return { top: Math.round(r.top), height: Math.round(r.height), words };
   });
+};
+// What comes in as a visitor scrolls (D-1323, alinl.framer.website 2026-12-02: 22 words and blocks started hidden 10px lower
+// and rose in on scroll; the copy showed everything at once and no check saw it): below the first screen, before any scroll,
+// each part that is see-through or moved, not inside a slider or a ticker; after the scroll, the ones that came in.
+const RISE_MARK = () => {
+  const H = innerHeight, still = (t) => !t || t === 'none' || /^matrix\(1, 0, 0, 1, 0, 0\)$/.test(t);
+  const out = [];
+  for (const e of document.querySelectorAll('body *')) {
+    if (out.length >= 400) break;
+    if (e.closest('script,style,noscript,svg,[role=dialog],.swiper,.slick-slider,.splide,.keen-slider,[aria-roledescription=carousel]')) continue;
+    const r = e.getBoundingClientRect();
+    if (r.width < 8 || r.height < 8 || r.top < H * 1.05) continue;
+    const c = getComputedStyle(e);
+    if (c.display === 'none' || c.visibility === 'hidden' || c.animationName !== 'none') continue;
+    const o = Number(c.opacity);
+    if (o < 0.1 || (!still(c.transform) && /matrix\(/.test(c.transform))) out.push({ e, o, t: c.transform });
+  }
+  window.__dpRise = out;
+  return out.length;
+};
+const RISE_READ = () => {
+  const still = (t) => !t || t === 'none' || /^matrix\(1, 0, 0, 1, 0, 0\)$/.test(t);
+  const came = (window.__dpRise || []).filter(({ e, o, t }) => { const c = getComputedStyle(e); return (o < 0.1 && Number(c.opacity) > 0.9) || (!still(t) && still(c.transform)); });
+  if (!came.length) return { n: 0, how: '', words: [] };
+  const m = (came.find((x) => !still(x.t)) || {}).t || '';
+  const ty = (m.match(/^matrix\([^,]+, [^,]+, [^,]+, [^,]+, [^,]+, ([-\d.]+)\)/) || [])[1];
+  const sc = (m.match(/^matrix\(([\d.]+),/) || [])[1];
+  const fade = came.some((x) => x.o < 0.1);
+  const how = [fade ? 'fade in' : '', ty && Math.abs(+ty) >= 2 ? 'rise ' + Math.round(Math.abs(+ty)) + 'px' : '', sc && Math.abs(+sc - 1) > 0.02 ? 'grow from ' + (+sc).toFixed(2) : ''].filter(Boolean).join(', ');
+  const words = came.map(({ e }) => (e.innerText || e.getAttribute('alt') || '').replace(/\s+/g, ' ').trim().slice(0, 24)).filter((w) => w.length >= 2).slice(0, 4);
+  return { n: came.length, how, words };
 };
 // Each open pop up's own close button, as a visitor closes it before scrolling.
 const CLOSE_POPUPS = () => {
@@ -32470,8 +32517,12 @@ const WIDTHS = [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', w
         Object.assign(row, await page.evaluate('(' + INSPECT + ')()'), { trackers: [...trackers] });
         // The parts that move or change with the width (D-1273): scrolled once so lazy parts start, then read twice, seconds apart.
         try {
+          await page.evaluate(RISE_MARK).catch(() => 0);
           await page.evaluate(async () => { for (let y = 0, n = 0; y < document.documentElement.scrollHeight && n < 25; y += innerHeight, n++) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 150)); } scrollTo(0, 0); });
           await page.waitForTimeout(600);
+          // Read once the scroll passed every part; an effect still running has started, which is what counts.
+          await page.waitForTimeout(900);
+          const rise = await page.evaluate(RISE_READ).catch(() => null);
           // A slider library marks its container once it started; a slow site gets up to 10 seconds more for that.
           const started = () => page.waitForFunction(() => ![...document.querySelectorAll('.swiper, .swiper-container, .slick-slider')].some((e) => e.getClientRects().length && !/initialized/.test(e.className)), null, { timeout: 10000 }).then(() => true, () => false);
           // Still not started (bali-studio 2026-11-30: one desktop read of the old site saw its sliders as stacked pictures, each
@@ -32486,6 +32537,7 @@ const WIDTHS = [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', w
             }
           }
           const p = await page.evaluate('(' + PARTS.parts + ')()');
+          if (rise) p.rise = rise;
           await page.waitForTimeout(7000);
           const later = await page.evaluate('(window.__dpParts || []).map((c) => window.__dpState(c))');
           const judge = (c, a, b) => { if (!a || !b) return; const slid = a.t !== b.t || Math.abs(a.sl - b.sl) > 4; c.moves = slid || a.k !== b.k; c.effect = c.moves ? (slid ? 'slide' : 'fade') : null; };
@@ -32612,7 +32664,7 @@ function oldParts(rows2, pathOf2 = (u) => new URL(u).pathname) {
     const desktop = rows2.find((x) => x.url === r.url && x.width === "desktop");
     const only = desktop?.widthOnly?.[r.width];
     const popups = (r.overlays ?? []).filter((o) => o.kind === "popup" && o.shape).map((o) => o.shape);
-    out2.push({ page: pathOf2(r.url), width: r.width, ...r.parts.hl?.length ? { hl: r.parts.hl } : {}, ...r.parts.labels?.length ? { labels: r.parts.labels } : {}, ...r.parts.fontFiles?.length ? { fontFiles: r.parts.fontFiles } : {}, ...r.parts.mid?.length ? { mid: r.parts.mid } : {}, ...r.parts.garbled?.length ? { garbled: r.parts.garbled } : {}, ...r.parts.tops?.length ? { tops: r.parts.tops } : {}, ...r.parts.narrow?.length ? { narrow: r.parts.narrow } : {}, ...r.parts.wide?.length ? { wide: r.parts.wide } : {}, ...r.parts.v ? { v: r.parts.v } : {}, ...r.parts.stuck ? { stuck: r.parts.stuck } : {}, ...r.parts.prices ? { prices: r.parts.prices } : {}, ...r.parts.priceSize ? { priceSize: r.parts.priceSize } : {}, carousels: r.parts.carousels, ...r.parts.sections?.length ? { sections: r.parts.sections } : {}, ...only?.length ? { widthOnly: only } : {}, ...popups.length ? { popups } : {}, ...r.parts.type && Object.keys(r.parts.type).length ? { type: r.parts.type } : {}, ...r.parts.sizes?.length ? { sizes: r.parts.sizes } : {}, ...r.parts.icons?.length ? { icons: r.parts.icons } : {}, ...r.parts.reviews ? { reviews: r.parts.reviews } : {} });
+    out2.push({ page: pathOf2(r.url), width: r.width, ...r.parts.rise ? { rise: r.parts.rise } : {}, ...r.parts.forms?.length ? { forms: r.parts.forms } : {}, ...r.parts.hl?.length ? { hl: r.parts.hl } : {}, ...r.parts.labels?.length ? { labels: r.parts.labels } : {}, ...r.parts.fontFiles?.length ? { fontFiles: r.parts.fontFiles } : {}, ...r.parts.mid?.length ? { mid: r.parts.mid } : {}, ...r.parts.garbled?.length ? { garbled: r.parts.garbled } : {}, ...r.parts.tops?.length ? { tops: r.parts.tops } : {}, ...r.parts.narrow?.length ? { narrow: r.parts.narrow } : {}, ...r.parts.wide?.length ? { wide: r.parts.wide } : {}, ...r.parts.v ? { v: r.parts.v } : {}, ...r.parts.stuck ? { stuck: r.parts.stuck } : {}, ...r.parts.prices ? { prices: r.parts.prices } : {}, ...r.parts.priceSize ? { priceSize: r.parts.priceSize } : {}, carousels: r.parts.carousels, ...r.parts.sections?.length ? { sections: r.parts.sections } : {}, ...only?.length ? { widthOnly: only } : {}, ...popups.length ? { popups } : {}, ...r.parts.type && Object.keys(r.parts.type).length ? { type: r.parts.type } : {}, ...r.parts.sizes?.length ? { sizes: r.parts.sizes } : {}, ...r.parts.icons?.length ? { icons: r.parts.icons } : {}, ...r.parts.reviews ? { reviews: r.parts.reviews } : {} });
   }
   return out2;
 }
@@ -32685,6 +32737,8 @@ function partsFindings(old, preview, pathOf2 = (u) => new URL(u).pathname) {
     if (o.sizes?.length && n2.sizes?.length) for (const line of fontChanges(o.sizes, n2.sizes)) found.push({ id: `fonts:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
     for (const line of fontFileChanges(o, n2)) found.push({ id: `fontfiles:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
     for (const line of lineChanges(o.hl, n2.hl)) found.push({ id: `lines:${o.page}:${o.width}:${said(line)}`, page: o.page, width: o.width, what: line });
+    for (const line of riseChanges(o.rise, n2.rise)) found.push({ id: `rise:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
+    for (const line of formChanges(o.forms, n2.forms)) found.push({ id: `forms:${o.page}:${o.width}:${said(line)}`, page: o.page, width: o.width, what: line });
     for (const line of labelChanges(o.labels, n2.labels)) found.push({ id: `labels:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
     if (o.prices && !n2.prices && n2.priceSize) found.push({ id: `prices:${o.page}:${o.width}`, page: o.page, width: o.width, what: "the old page shows sale prices with the old price struck through, and the preview shows none struck. Mark the old price with <del> beside the new one, in the old order" });
     if (o.prices && n2.prices && o.prices !== n2.prices) found.push({ id: `prices:${o.page}:${o.width}`, page: o.page, width: o.width, what: `a sale shows the struck old price ${n2.prices === "first" ? "before" : "after"} the new one in reading order, and the old site ${o.prices === "first" ? "before" : "after"} (on a Hebrew page, ${o.prices === "first" ? "to its right" : "to its left"}). Keep the old order` });
@@ -32926,20 +32980,55 @@ function sizeChanges(o, n2) {
   return [`${off.length} ${off.length === 1 ? "text is" : "texts are"} another size than on the old site: ${named.join(", ")}${off.length > 6 ? ` and ${off.length - 6} more` : ""}. Set each text's size, at this width, as the old site has it`];
 }
 function fontChanges(o, n2) {
-  const now = new Map(n2.map(([t, , f, w]) => [t, { f, w }]));
+  const low = (t) => t.toLowerCase();
+  const now = new Map(n2.map(([t, , f, w]) => [low(t), { f, w }]));
+  const byWord = /* @__PURE__ */ new Map();
+  for (const [t, , f, w] of n2) {
+    const ws = low(t).replace(/ #\d+$/, "").split(/\s+/);
+    if (ws.length <= 8) {
+      for (const x of ws) if (x.length >= 4 && !byWord.has(x)) byWord.set(x, { f, w });
+    }
+  }
   const off = [];
   let count = 0;
   for (const [t, , f, w] of o) {
-    const b = now.get(t);
+    const b = now.get(low(t)) ?? (/\s/.test(t.replace(/ #\d+$/, "")) ? void 0 : byWord.get(low(t.replace(/ #\d+$/, ""))));
     if (!b || !f || !b.f) continue;
     const fam = !GENERIC_FONTS2.has(f) && !GENERIC_FONTS2.has(b.f) && f !== b.f;
-    const heavy = w !== void 0 && b.w !== void 0 && Math.abs(w - b.w) >= 200;
+    const heavy = w !== void 0 && b.w !== void 0 && (Math.abs(w - b.w) >= 200 || Math.abs(w - b.w) >= 100 && Math.min(w, b.w) <= 300);
     if (!fam && !heavy) continue;
     count++;
     if (off.length < 6) off.push(`"${shortKey(t.replace(/ #\d+$/, ""))}" ${fam ? b.f : ""}${fam && heavy ? " " : ""}${heavy ? `weight ${b.w}` : ""} (old ${fam ? f : ""}${fam && heavy ? " " : ""}${heavy ? `weight ${w}` : ""})`);
   }
   if (count < 2) return [];
   return [`${count} texts are in another font or weight than on the old site: ${off.join(", ")}${count > 6 ? ` and ${count - 6} more` : ""}. Load the old site's font files and set each text's font and weight as the old site has it`];
+}
+function riseChanges(o, n2) {
+  if (!o || !n2) return [];
+  const words = (r) => r.words.length ? `, like ${listWords(r.words.slice(0, 3).map((w) => `"${shortKey(w)}"`))}` : "";
+  if (o.n >= 3 && n2.n < Math.max(1, Math.round(o.n / 4))) return [`the old page brings in ${o.n} parts as a visitor scrolls (${o.how || "each comes into view"}${words(o)}); the preview brings in ${n2.n}. Start each of them hidden${/rise/.test(o.how) ? " and as many px lower" : ""} and show it once it scrolls into view: an IntersectionObserver that adds a class, a CSS transition of about 0.5s, and shown at once under prefers-reduced-motion`];
+  if (o.n === 0 && n2.n >= 3) return [`the preview brings in ${n2.n} parts as a visitor scrolls (${n2.how}${words(n2)}); the old page shows them at once`];
+  return [];
+}
+function formChanges(o, n2) {
+  if (!o?.length || !n2) return [];
+  const say2 = (f) => f.fields.map(([t, l]) => l ? `${t} "${shortKey(l)}"` : t).join(", ");
+  const out2 = [];
+  o.forEach((a, i) => {
+    const b = n2[i];
+    const name = o.length > 1 ? `form ${i + 1}` : "the form";
+    if (!b) {
+      out2.push(`${name} is gone: the old one asks ${say2(a)}`);
+      return;
+    }
+    const same4 = a.fields.length === b.fields.length && a.fields.every(([t, l], k) => b.fields[k][0] === t && b.fields[k][1].toLowerCase() === l.toLowerCase());
+    if (!same4) out2.push(`${name} asks ${say2(b)}; the old one ${say2(a)}. Keep the old fields, their order and words`);
+    const ob = a.btns[0], nb = b.btns;
+    if (ob && !nb.some((x) => x === ob)) out2.push(`${name}'s button says ${nb.length ? nb.map((x) => `"${x}"`).join(" and ") : "nothing"}; the old one "${ob}"${nb.some((x) => x.toLowerCase() === ob.toLowerCase()) ? " (keep the old case)" : ""}`);
+    if (nb.length > a.btns.length) out2.push(`${name} shows ${nb.length} buttons, the old one ${a.btns.length}`);
+    if (Math.abs(a.w - b.w) >= 12) out2.push(`${name}'s fields are ${b.w}% of the screen wide, the old ones ${a.w}%. Keep the old column width`);
+  });
+  return out2;
 }
 function stuckChanges(o, n2) {
   const say2 = (s) => `the bar${s.words.length ? ` with ${listWords(s.words.map((w) => `"${shortKey(w)}"`))}` : ""} (${s.height}px)`;
@@ -33019,6 +33108,8 @@ function partsLines(old) {
     }
     if (o.labels?.length) lines.push(`${o.page}  ${o.width}  labels over pictures: ${o.labels.slice(0, 4).map((l) => `"${shortKey(l[0])}" ${l[1] === "none" ? "bare words" : l[1]}, ${l[2]}% wide, middle ${l[3]}% down`).join("; ")}`);
     for (const [y, look, above] of o.hl ?? []) lines.push(`${o.page}  ${o.width}  a ${look} line across the page ${y}px from the top${above ? `, under "${shortKey(above)}"` : ""}`);
+    if (o.rise?.n) lines.push(`${o.page}  ${o.width}  ${o.rise.n} parts come in as a visitor scrolls (${o.rise.how || "into view"})${o.rise.words.length ? `, like ${o.rise.words.slice(0, 3).map((w) => `"${shortKey(w)}"`).join(", ")}` : ""}`);
+    for (const f of o.forms ?? []) lines.push(`${o.page}  ${o.width}  form: ${f.fields.map(([t, l]) => l ? `${t} "${shortKey(l)}"` : t).join(", ")}; button ${f.btns.map((b) => `"${b}"`).join(", ") || "none"}; fields ${f.w}% of the screen wide`);
     if (o.fontFiles?.length) lines.push(`${o.page}  ${o.width}  font files loaded: ${o.fontFiles.slice(0, 6).join(", ")}`);
     for (const [t, n2] of (o.mid ?? []).slice(0, 3)) lines.push(`${o.page}  768px  "${shortKey(t)}" takes ${n2} ${n2 === 1 ? "line" : "lines"}`);
     for (const p of o.popups ?? []) lines.push(`${o.page}  ${o.width}  pop up${p.title ? ` "${shortKey(p.title)}"` : ""}: ${p.fields} fields, ${p.width}x${p.height}px${p.picture ? p.pic ? `, the picture ${p.pic}` : ", a picture" : ""}${p.actions.length ? `, buttons ${p.actions.map((a) => `"${shortKey(a)}"`).join(", ")}` : ""}`);
@@ -33104,6 +33195,30 @@ function pageFlaws(html, oldText = "") {
   for (const p of PLACEHOLDERS) if (p.re.test(p.what.startsWith("Lorem") ? visible : html)) flaws.push({ kind: "placeholder", what: p.what });
   for (const n2 of SAMPLE_NAMES) if (n2.re.test(visible) && !n2.re.test(oldText) && !flaws.some((f) => f.what === n2.what)) flaws.push({ kind: "sample", what: n2.what });
   return flaws;
+}
+
+// src/platform-hints.ts
+var PLATFORM_HINTS = {
+  // alinl.framer.website, 2026-12-02.
+  framer: [
+    "The page holds every width's layout at once (desktop, tablet and phone copies, the others hidden by CSS): build the one that shows at each width, and take sizes from the audit lines above at that width, never from the HTML.",
+    "Class names are made up (framer-1giv0m6): read the page in the browser (npx deployai@latest shot, the audit lines) rather than searching the HTML for them.",
+    "A title is often split into one part per word for its entrance effect: the words are one title, set as one heading.",
+    'Entrance effects start each part see-through and a few px lower and bring it in as it scrolls into view: the audit line "parts come in as a visitor scrolls" gives how many and how; keep them.',
+    "Fonts come from framerusercontent.com and fonts.gstatic.com, often in a light weight (300): download each family and weight the old texts use into public/fonts.",
+    "The form posts to Framer itself: build it on the site's own form, with the old fields, their order and words, and the old button words."
+  ],
+  // bali-studio.com (WordPress with Elementor and WooCommerce), 2026-11-27 to 2026-12-02.
+  wordpress: [
+    "Sliders (Swiper, Slick) and review widgets start seconds after load: the audit reads them once started, so trust its counts (items, at a time, fade or slide) over the HTML.",
+    'Icon fonts (Font Awesome, eicons) are characters in a font: keep the font loading and write each icon as an escape (content:"\\f002").',
+    "Elementor pop ups open seconds after load: the audit lists each with its fields, size and picture.",
+    "A sale price is the old price struck through beside the new one: <del> for the old one, in the old order.",
+    "A header often has a thin top bar, a search box and a sticky row: the audit lists each, with its lines and sizes."
+  ]
+};
+function platformHints(platforms) {
+  return [...new Set(platforms)].flatMap((p) => PLATFORM_HINTS[p]?.length ? [{ platform: p, hints: PLATFORM_HINTS[p] }] : []);
 }
 
 // src/commands/render.ts
@@ -33285,6 +33400,10 @@ async function migrateAuditCommand(root, opts = {}, probe = probePages) {
     say2(`Sliders and parts that show at one width only, each kept as it is (verify checks them, also in ${AUDIT_FILE.split(sep4).join("/")} under parts):`);
     for (const l of kept.slice(0, 60)) say2(`  ${l}`);
     say2("Build each slider with the same items, as many at a time, the same fade or slide, moving by itself when the old one does, with its arrows and dots, and each one width part at its own width only (a phone picture stays the phone picture).");
+  }
+  for (const { platform: platform3, hints } of platformHints(scannedHosts(root).map((h) => readJson3(join24(hostDir(root, h), "inventory.json"))?.platform ?? ""))) {
+    say2(`How ${platform3} pages are built (where to look; verify still measures everything):`);
+    for (const h of hints) say2(`  ${h}`);
   }
   if (!findings.length) {
     say2(`The old site has nothing measured to fix on ${pages.length} pages: keep every page as it is.`);
