@@ -6,8 +6,8 @@ var __export = (target, all) => {
 };
 
 // src/cli.ts
-import { existsSync as existsSync30 } from "fs";
-import { join as join35, resolve as resolve12 } from "path";
+import { existsSync as existsSync31 } from "fs";
+import { join as join36, resolve as resolve12 } from "path";
 import { Command, CommanderError } from "commander";
 
 // ../shared/src/plans.ts
@@ -460,6 +460,16 @@ var ISSUES = [
     titleHe: "\u05D1\u05D4\u05E6\u05D4\u05E8\u05EA \u05D4\u05E0\u05D2\u05D9\u05E9\u05D5\u05EA \u05D7\u05E1\u05E8\u05D9\u05DD \u05E4\u05E8\u05D8\u05D9\u05DD",
     agentLine: "The accessibility statement is missing details{detail} ({loc}).",
     fixForAgent: "Complete the accessibility statement: the name of the accessibility coordinator, a phone number and an email to reach them, and the date the statement was last updated. Ask the user for these details, never invent them."
+  },
+  {
+    // D-1327: DeployAI answers the other name of a domain (www or bare) with a redirect to the main address itself. A redirect in
+    // the code only decides which name is the main one, and until the main address followed it, it made a loop (2026-12-02).
+    code: "www_redirect",
+    severity: "warning",
+    titleEn: "Redirects between the domain and its www in the site code",
+    titleHe: "\u05D4\u05D0\u05EA\u05E8 \u05DE\u05E4\u05E0\u05D4 \u05D1\u05D9\u05DF \u05D4\u05D3\u05D5\u05DE\u05D9\u05D9\u05DF \u05DC\u05BEwww \u05D1\u05E7\u05D5\u05D3",
+    agentLine: "{loc} redirects between the domain and its www{detail}.",
+    fixForAgent: "Remove it. DeployAI sends the other name (www or the bare domain) to the site's main address itself, with the path kept, so the site never needs a redirect or a forced host in its code. A redirect in the code only decides which of the two names is the main address."
   }
 ];
 var BLOCKER_CODES = ISSUES.filter((i) => i.severity === "blocker").map((i) => i.code);
@@ -830,10 +840,10 @@ function jsoncToJson(src) {
   return out2.replace(/,(\s*[}\]])/g, "$1");
 }
 function durableObjectsOf(v) {
-  const list = v && typeof v === "object" ? v.bindings : null;
-  if (!Array.isArray(list)) return [];
+  const list2 = v && typeof v === "object" ? v.bindings : null;
+  if (!Array.isArray(list2)) return [];
   const str3 = (x) => typeof x === "string" ? x : "";
-  return list.map((x) => {
+  return list2.map((x) => {
     const o = x && typeof x === "object" ? x : {};
     return { name: str3(o.name), className: str3(o.class_name), script: str3(o.script_name) || null };
   });
@@ -850,8 +860,8 @@ function tomlDurableObjects(value2) {
   });
 }
 function cronsOf(triggers) {
-  const list = triggers && typeof triggers === "object" ? triggers.crons : null;
-  return Array.isArray(list) ? [...new Set(list.filter((x) => typeof x === "string" && x.trim() !== "").map((x) => x.trim()))] : [];
+  const list2 = triggers && typeof triggers === "object" ? triggers.crons : null;
+  return Array.isArray(list2) ? [...new Set(list2.filter((x) => typeof x === "string" && x.trim() !== "").map((x) => x.trim()))] : [];
 }
 function queuesOf(v) {
   const o = v && typeof v === "object" ? v : {};
@@ -862,9 +872,9 @@ function queuesOf(v) {
     consumers: rows2(o.consumers).map((r) => ({ queue: str3(r.queue) })).filter((r) => r.queue)
   };
 }
-function bindingsOf(list) {
-  if (!Array.isArray(list)) return [];
-  return list.map((x) => x && typeof x === "object" && typeof x.binding === "string" ? { binding: x.binding } : null).filter((x) => x !== null);
+function bindingsOf(list2) {
+  if (!Array.isArray(list2)) return [];
+  return list2.map((x) => x && typeof x === "object" && typeof x.binding === "string" ? { binding: x.binding } : null).filter((x) => x !== null);
 }
 function parseWranglerConfig(fileName, text4) {
   const empty = { d1: [], r2: [], vars: [], main: null, assetsDir: null, compatibilityDate: null, compatibilityFlags: [], durableObjects: [], crons: [], queues: { producers: [], consumers: [] } };
@@ -1253,6 +1263,19 @@ var ISSUE_HELP = {
       what: "The site sends email through SMTP (for example with nodemailer).",
       why: "This is a warning. The site goes live, but SMTP does not run here, so the emails will not be sent.",
       fix: ["Email to you, for example on a form answer: the DeployAI built-in email, with no email provider and no keys.", "Email to customers: an email service over HTTP, like Resend or Postmark."]
+    }
+  },
+  www_redirect: {
+    he: {
+      what: "\u05E7\u05D5\u05D3 \u05D4\u05D0\u05EA\u05E8 \u05DE\u05E4\u05E0\u05D4 \u05DE\u05D4\u05D3\u05D5\u05DE\u05D9\u05D9\u05DF \u05D0\u05DC www, \u05D0\u05D5 \u05DE\u05BEwww \u05D0\u05DC \u05D4\u05D3\u05D5\u05DE\u05D9\u05D9\u05DF.",
+      why: "\u05D6\u05D5 \u05D0\u05D6\u05D4\u05E8\u05D4. DeployAI \u05DB\u05D1\u05E8 \u05E9\u05D5\u05DC\u05D7\u05EA \u05D0\u05EA \u05D4\u05E9\u05DD \u05D4\u05E9\u05E0\u05D9 \u05D0\u05DC \u05D4\u05DB\u05EA\u05D5\u05D1\u05EA \u05D4\u05E8\u05D0\u05E9\u05D9\u05EA \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8, \u05D0\u05D6 \u05D4\u05D4\u05E4\u05E0\u05D9\u05D4 \u05D1\u05E7\u05D5\u05D3 \u05DC\u05D0 \u05E0\u05D7\u05D5\u05E6\u05D4. \u05D4\u05D9\u05D0 \u05E8\u05E7 \u05E7\u05D5\u05D1\u05E2\u05EA \u05DE\u05D9 \u05DE\u05E9\u05E0\u05D9 \u05D4\u05E9\u05DE\u05D5\u05EA \u05D4\u05D5\u05D0 \u05D4\u05DB\u05EA\u05D5\u05D1\u05EA \u05D4\u05E8\u05D0\u05E9\u05D9\u05EA.",
+      fix: ["\u05DE\u05D5\u05D7\u05E7\u05D9\u05DD \u05D0\u05EA \u05D4\u05D4\u05E4\u05E0\u05D9\u05D4 \u05DE\u05D4\u05E7\u05D5\u05D3. DeployAI \u05DE\u05D8\u05E4\u05DC\u05EA \u05D1\u05D6\u05D4 \u05D1\u05E2\u05E6\u05DE\u05D4.", "\u05E8\u05D5\u05E6\u05D9\u05DD \u05E9\u05BEwww \u05EA\u05D4\u05D9\u05D4 \u05D4\u05DB\u05EA\u05D5\u05D1\u05EA \u05D4\u05E8\u05D0\u05E9\u05D9\u05EA? \u05DE\u05E9\u05D0\u05D9\u05E8\u05D9\u05DD \u05D0\u05EA \u05D4\u05D4\u05E4\u05E0\u05D9\u05D4 \u05D0\u05DC www, \u05D5\u05D4\u05D9\u05D0 \u05EA\u05D4\u05E4\u05D5\u05DA \u05DC\u05DB\u05EA\u05D5\u05D1\u05EA \u05D4\u05E8\u05D0\u05E9\u05D9\u05EA \u05D1\u05D1\u05D3\u05D9\u05E7\u05D4 \u05D4\u05D1\u05D0\u05D4."],
+      prompt: "\u05D4\u05E1\u05E8 \u05D0\u05EA \u05D4\u05D4\u05E4\u05E0\u05D9\u05D4 \u05D1\u05D9\u05DF \u05D4\u05D3\u05D5\u05DE\u05D9\u05D9\u05DF \u05DC\u05BEwww. DeployAI \u05E9\u05D5\u05DC\u05D7\u05EA \u05D0\u05EA \u05D4\u05E9\u05DD \u05D4\u05E9\u05E0\u05D9 \u05D0\u05DC \u05D4\u05DB\u05EA\u05D5\u05D1\u05EA \u05D4\u05E8\u05D0\u05E9\u05D9\u05EA \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8 \u05D1\u05E2\u05E6\u05DE\u05D4, \u05E2\u05DD \u05D4\u05E0\u05EA\u05D9\u05D1, \u05D5\u05DC\u05DB\u05DF \u05D4\u05D0\u05EA\u05E8 \u05DC\u05D0 \u05E6\u05E8\u05D9\u05DA \u05D4\u05E4\u05E0\u05D9\u05D4 \u05D0\u05D5 host \u05E7\u05D1\u05D5\u05E2 \u05D1\u05E7\u05D5\u05D3. \u05D4\u05E4\u05E0\u05D9\u05D4 \u05D1\u05E7\u05D5\u05D3 \u05E8\u05E7 \u05E7\u05D5\u05D1\u05E2\u05EA \u05DE\u05D9 \u05DE\u05E9\u05E0\u05D9 \u05D4\u05E9\u05DE\u05D5\u05EA \u05D4\u05D5\u05D0 \u05D4\u05DB\u05EA\u05D5\u05D1\u05EA \u05D4\u05E8\u05D0\u05E9\u05D9\u05EA."
+    },
+    en: {
+      what: "The site code redirects the domain to www, or www to the domain.",
+      why: "This is a warning. DeployAI already sends the other name to the site's main address, so the redirect in the code is not needed. It only decides which of the two is the main address.",
+      fix: ["Remove the redirect from the code. DeployAI takes care of it.", "Want www as the main address? Keep the redirect to www, and it becomes the main address at the next check."]
     }
   },
   no_build_script: {
@@ -17781,8 +17804,8 @@ var contributors = {
 function aggregateChecks(schema) {
   const agg = {};
   const def = schema._zod.def;
-  const list = schema._zod.traits.has("$ZodCheck") ? [schema, ...def.checks ?? []] : def.checks ?? [];
-  for (const ch of list)
+  const list2 = schema._zod.traits.has("$ZodCheck") ? [schema, ...def.checks ?? []] : def.checks ?? [];
+  for (const ch of list2)
     contributors[ch._zod.def.check]?.(agg, ch._zod.def);
   const bag = schema._zod.bag;
   if (bag.minimum !== void 0)
@@ -23253,8 +23276,8 @@ function stylesheetLinks(html, pageUrl, max = 4) {
     try {
       const u = new URL(decode3(t.attrs.href), pageUrl);
       if (!/^https?:$/.test(u.protocol) || /(^|\.)fonts\.googleapis\.com$/i.test(u.hostname)) continue;
-      const list = u.host.replace(/^www\./, "") === host ? own2 : other;
-      if (!list.includes(u.toString())) list.push(u.toString());
+      const list2 = u.host.replace(/^www\./, "") === host ? own2 : other;
+      if (!list2.includes(u.toString())) list2.push(u.toString());
     } catch {
     }
   }
@@ -23591,7 +23614,7 @@ var CLI_MAP_NODES = [
   n("page-move", "site", "/dashboard", "\u05D9\u05E9 \u05DC\u05D9 \u05DB\u05D1\u05E8 \u05D0\u05EA\u05E8: \u05E9\u05D5\u05E8\u05D4 \u05DC\u05D4\u05E2\u05D1\u05E8\u05EA \u05D4\u05D0\u05EA\u05E8 \u05E9\u05D1\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4.", "I already have a site: a line to move the site in the folder."),
   // The CLI: every command (packages/cli/src/cli.ts).
   n("cmd-start", "cli", "start <id>", "\u05DE\u05DB\u05D9\u05DF \u05D0\u05EA \u05D4\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05DC\u05E4\u05D9 \u05DB\u05DC \u05D4\u05D1\u05D7\u05D9\u05E8\u05D5\u05EA: \u05EA\u05D9\u05E7\u05D9\u05D9\u05D4, \u05D3\u05D5\u05D2\u05DE\u05D4 \u05D5\u05D4\u05EA\u05E7\u05E0\u05D4, \u05E7\u05D5\u05D1\u05E5 \u05D4\u05E4\u05E8\u05D8\u05D9\u05DD \u05D5\u05D7\u05D9\u05D1\u05D5\u05E8 \u05DC\u05D0\u05EA\u05E8. \u05DE\u05D3\u05E4\u05D9\u05E1 \u05DC\u05E1\u05D5\u05DB\u05DF \u05D0\u05EA \u05D4\u05D8\u05E7\u05E1\u05D8 \u05D5\u05D0\u05EA \u05D4\u05E4\u05E7\u05D5\u05D3\u05D5\u05EA.", "Prepares the folder with every choice: folder, sample and install, the details file and the site link. Prints the text and the commands for the agent."),
-  n("cmd-migrate", "cli", "migrate scan / media / pages / posts / products / legal / redirects / audit / verify / compare / tags / report / status", "\u05D4\u05D0\u05EA\u05E8 \u05D4\u05D9\u05E9\u05DF: \u05E1\u05E8\u05D9\u05E7\u05EA \u05D4\u05DB\u05EA\u05D5\u05D1\u05D5\u05EA \u05D5\u05D4\u05EA\u05D5\u05DB\u05DF, \u05E1\u05D5\u05D2 \u05D4\u05D0\u05EA\u05E8 (\u05EA\u05D5\u05DB\u05DF, \u05D7\u05E0\u05D5\u05EA, \u05D4\u05D6\u05DE\u05E0\u05EA \u05EA\u05D5\u05E8\u05D9\u05DD, \u05D0\u05D6\u05D5\u05E8 \u05D7\u05D1\u05E8\u05D9\u05DD) \u05D5\u05D4\u05D9\u05DB\u05D5\u05DC\u05D5\u05EA \u05E9\u05DC\u05D5, \u05D4\u05D5\u05E8\u05D3\u05EA \u05D4\u05E7\u05D1\u05E6\u05D9\u05DD, \u05D4\u05E4\u05E0\u05D9\u05D5\u05EA 301 \u05DC\u05DB\u05EA\u05D5\u05D1\u05D5\u05EA \u05E9\u05DC\u05D0 \u05E0\u05E9\u05D0\u05E8\u05D5, \u05D1\u05D3\u05D9\u05E7\u05D4 \u05E9\u05DB\u05DC \u05DB\u05EA\u05D5\u05D1\u05EA \u05D9\u05E9\u05E0\u05D4 \u05D5\u05DB\u05DC \u05D9\u05DB\u05D5\u05DC\u05EA \u05E2\u05D5\u05D1\u05D3\u05D5\u05EA \u05D1\u05EA\u05E6\u05D5\u05D2\u05D4 \u05D4\u05DE\u05E7\u05D3\u05D9\u05DE\u05D4, \u05D5\u05D1\u05D4\u05E2\u05D1\u05E8\u05D4 \u05E9\u05E0\u05E9\u05D0\u05E8\u05EA \u05DB\u05DE\u05D5 \u05E9\u05D4\u05D9\u05D0 \u05DE\u05D3\u05D9\u05D3\u05D4 \u05E9\u05DC \u05DB\u05DC \u05E2\u05DE\u05D5\u05D3 \u05DE\u05D5\u05DC \u05E6\u05D9\u05DC\u05D5\u05DD \u05D4\u05DE\u05E1\u05DA \u05D4\u05D9\u05E9\u05DF \u05E9\u05DC\u05D5.", "The old site: scan its addresses and content, its kind (content, store, bookings, members) and features, download its files, 301s for addresses that could not stay, a check that every old address and every feature works on the preview, and in a move kept as it is, each page measured against its old picture."),
+  n("cmd-migrate", "cli", "migrate scan / media / pages / posts / products / legal / redirects / audit / path / verify / compare / tags / report / status", "\u05D4\u05D0\u05EA\u05E8 \u05D4\u05D9\u05E9\u05DF: \u05E1\u05E8\u05D9\u05E7\u05EA \u05D4\u05DB\u05EA\u05D5\u05D1\u05D5\u05EA \u05D5\u05D4\u05EA\u05D5\u05DB\u05DF, \u05E1\u05D5\u05D2 \u05D4\u05D0\u05EA\u05E8 (\u05EA\u05D5\u05DB\u05DF, \u05D7\u05E0\u05D5\u05EA, \u05D4\u05D6\u05DE\u05E0\u05EA \u05EA\u05D5\u05E8\u05D9\u05DD, \u05D0\u05D6\u05D5\u05E8 \u05D7\u05D1\u05E8\u05D9\u05DD) \u05D5\u05D4\u05D9\u05DB\u05D5\u05DC\u05D5\u05EA \u05E9\u05DC\u05D5, \u05D4\u05D5\u05E8\u05D3\u05EA \u05D4\u05E7\u05D1\u05E6\u05D9\u05DD, \u05D4\u05E4\u05E0\u05D9\u05D5\u05EA 301 \u05DC\u05DB\u05EA\u05D5\u05D1\u05D5\u05EA \u05E9\u05DC\u05D0 \u05E0\u05E9\u05D0\u05E8\u05D5, \u05D1\u05D3\u05D9\u05E7\u05D4 \u05E9\u05DB\u05DC \u05DB\u05EA\u05D5\u05D1\u05EA \u05D9\u05E9\u05E0\u05D4 \u05D5\u05DB\u05DC \u05D9\u05DB\u05D5\u05DC\u05EA \u05E2\u05D5\u05D1\u05D3\u05D5\u05EA \u05D1\u05EA\u05E6\u05D5\u05D2\u05D4 \u05D4\u05DE\u05E7\u05D3\u05D9\u05DE\u05D4, \u05D5\u05D1\u05D4\u05E2\u05D1\u05E8\u05D4 \u05E9\u05E0\u05E9\u05D0\u05E8\u05EA \u05DB\u05DE\u05D5 \u05E9\u05D4\u05D9\u05D0 \u05DE\u05D3\u05D9\u05D3\u05D4 \u05E9\u05DC \u05DB\u05DC \u05E2\u05DE\u05D5\u05D3 \u05DE\u05D5\u05DC \u05E6\u05D9\u05DC\u05D5\u05DD \u05D4\u05DE\u05E1\u05DA \u05D4\u05D9\u05E9\u05DF \u05E9\u05DC\u05D5.", "The old site: scan its addresses and content, its kind (content, store, bookings, members) and features, download its files, 301s for addresses that could not stay, a check that every old address and every feature works on the preview, and in a move kept as it is, each page measured against its old picture."),
   n("cmd-blocks", "cli", "blocks [name]", "\u05D0\u05D1\u05E0\u05D9 \u05D1\u05E0\u05D9\u05D9\u05DF \u05E9\u05DC\u05E0\u05D5 \u05DC\u05D0\u05EA\u05E8 \u05E7\u05D9\u05D9\u05DD: dashboard (\u05DE\u05E2\u05E8\u05DB\u05EA \u05E0\u05D9\u05D4\u05D5\u05DC \u05E2\u05DD AI), inbox (\u05D8\u05D5\u05E4\u05E1 \u05D5\u05E2\u05DE\u05D5\u05D3 \u05D4\u05D5\u05D3\u05E2\u05D5\u05EA \u05DC\u05D1\u05E2\u05DC\u05D9\u05DD), blog, late-tags (\u05EA\u05D2\u05D9 \u05DE\u05E2\u05E7\u05D1 \u05E9\u05E0\u05D8\u05E2\u05E0\u05D9\u05DD \u05E8\u05D2\u05E2 \u05D0\u05D7\u05E8\u05D9 \u05E9\u05D4\u05E2\u05DE\u05D5\u05D3 \u05DE\u05D5\u05E4\u05D9\u05E2). \u05DC\u05D0 \u05D3\u05D5\u05E8\u05E1 \u05E7\u05D1\u05E6\u05D9\u05DD \u05E9\u05E9\u05D9\u05E0\u05D9\u05EA\u05DD.", "Our building blocks for an existing site: dashboard (the site's own back office), inbox (form and owner messages page), blog, late-tags (tracking tags that load a moment after the page shows). Never writes over files you changed."),
   n("cmd-brand", "cli", "brand favicon / icons / images", "\u05D4\u05D0\u05D9\u05D9\u05E7\u05D5\u05E0\u05D9\u05DD \u05D5\u05EA\u05DE\u05D5\u05E0\u05EA \u05D4\u05E9\u05D9\u05EA\u05D5\u05E3 \u05E0\u05D5\u05E6\u05E8\u05D9\u05DD \u05D1\u05E7\u05D5\u05D3 \u05DE\u05D4\u05D0\u05EA\u05E8 \u05E2\u05E6\u05DE\u05D5: \u05D4\u05E9\u05DD, \u05D4\u05E6\u05D1\u05E2\u05D9\u05DD \u05D5\u05D4\u05DC\u05D5\u05D2\u05D5. favicon \u05D7\u05D9\u05E0\u05DD \u05DC\u05DB\u05DC \u05D0\u05EA\u05E8, \u05E1\u05D8 \u05DE\u05DC\u05D0, \u05D5\u05D3\u05D5\u05D7 \u05EA\u05DE\u05D5\u05E0\u05D5\u05EA \u05D7\u05DC\u05E9\u05D5\u05EA \u05DC\u05E4\u05D9 \u05DE\u05D3\u05D9\u05D3\u05D4. \u05DC\u05D0 \u05DE\u05D7\u05DC\u05D9\u05E3 \u05EA\u05DE\u05D5\u05E0\u05D4 \u05DC\u05D1\u05D3.", "The site's icons and share image, made by code from the site itself: its name, colors and logo. A free favicon for every site, the full set, and a measured report of weak images. Never replaces an image by itself."),
   n("cmd-samples", "cli", "samples [key]", "\u05E8\u05E9\u05D9\u05DE\u05EA \u05D4\u05D3\u05D5\u05D2\u05DE\u05D0\u05D5\u05EA, \u05D0\u05D5 \u05D4\u05D5\u05E8\u05D3\u05D4 \u05E9\u05DC \u05D0\u05D7\u05EA.", "Lists the samples, or downloads one."),
@@ -24039,9 +24062,9 @@ function addBrowserRequests(site, urls, siteUrl2) {
 }
 function cspAllows(csp, directive, host) {
   const directives = new Map(csp.split(";").map((d) => d.trim().split(/\s+/)).filter((p) => p[0]).map((p) => [p[0].toLowerCase(), p.slice(1)]));
-  const list = directives.get(directive) ?? directives.get("default-src");
-  if (!list) return true;
-  return list.some((raw) => {
+  const list2 = directives.get(directive) ?? directives.get("default-src");
+  if (!list2) return true;
+  return list2.some((raw) => {
     const s = raw.toLowerCase();
     if (s === "*" || s === "https:" || s === "'strict-dynamic'") return true;
     if (s.startsWith("'") || s.endsWith(":")) return false;
@@ -24386,11 +24409,17 @@ var moveReportSchema = external_exports.object({
     docs: external_exports.array(external_exports.enum(["privacy", "terms", "cancellation"])).max(3),
     forms: external_exports.array(external_exports.object({ key: text(40), label: text(80), page: page.optional(), fields: external_exports.array(text(60)).max(40), thanks: page.optional() })).max(30)
   }).optional(),
+  /** How consistent the old home page's design is and the path the move follows (D-1331), from migrate audit. */
+  consistency: external_exports.object({ score: external_exports.number().int().min(0).max(100), path: external_exports.enum(["keep", "fresh"]), by: external_exports.enum(["team", "score", "default"]), marks: external_exports.array(text(160)).max(12) }).optional(),
   /** Set by `migrate verify`. */
   verify: external_exports.object({
     checkedAt: text(40),
     /** Set when verify checked one page only (`--page`, the home round, D-1278). */
     page: external_exports.string().max(300).optional(),
+    /** What still differs from the old look after the last round (D-1331): for the team, the agent stopped fixing it. */
+    left: external_exports.array(text(240)).max(60).optional(),
+    /** The picture compare per page and width (D-1331): shown to the team, never a reason the agent goes on. */
+    picture: external_exports.array(external_exports.object({ page, width: text(10), percent: external_exports.number().min(0).max(100), moving: external_exports.number().min(0).max(100) })).max(20).optional(),
     pagesChecked: external_exports.number().int().min(0),
     pageProblems: external_exports.number().int().min(0),
     /** Which pages failed the page check (D-928), so a page reads lost only from its own check. Older reports have only the count. */
@@ -24438,13 +24467,13 @@ function parsePlanFeatures(md) {
 var HOME_ROW = /^(the\s+)?home\s*page$|^homepage$|^home$|^(דף|עמוד)\s+(ה)?בית$|^ראשי$/i;
 function replacedPages(features, pages) {
   const clean3 = (s) => s.replace(/\s+/g, " ").trim().toLowerCase();
-  const read3 = readableUrl;
+  const read4 = readableUrl;
   const titleOf2 = (t) => clean3(t.split(/\s[-|–]\s/)[0] ?? t);
   const out2 = [];
   for (const f of features) {
     if (!f.status.toLowerCase().startsWith("replaced with")) continue;
     const name = clean3(f.name);
-    const path = HOME_ROW.test(name) ? "/" : pages.find((p) => clean3(read3(p.path)).replace(/\/+$/, "") === name.replace(/\/+$/, "") || p.title && (clean3(p.title) === name || titleOf2(p.title) === name))?.path;
+    const path = HOME_ROW.test(name) ? "/" : pages.find((p) => clean3(read4(p.path)).replace(/\/+$/, "") === name.replace(/\/+$/, "") || p.title && (clean3(p.title) === name || titleOf2(p.title) === name))?.path;
     if (path) out2.push({ path, row: f.name });
   }
   return out2;
@@ -24452,8 +24481,8 @@ function replacedPages(features, pages) {
 var THANKS_PATH = /(^|[/_-])(thank|thanks|thankyou|toda|todah|תודה)([/_.-]|$)/i;
 var THANKS_TITLE = /^\s*(thank you|thanks|תודה)/i;
 function findThanksPages(pages) {
-  const read3 = readableUrl;
-  return pages.filter((p) => THANKS_PATH.test(read3(p.path)) || THANKS_TITLE.test(p.title ?? "")).map((p) => p.path).slice(0, 20);
+  const read4 = readableUrl;
+  return pages.filter((p) => THANKS_PATH.test(read4(p.path)) || THANKS_TITLE.test(p.title ?? "")).map((p) => p.path).slice(0, 20);
 }
 function moveQuestions(r) {
   const out2 = [];
@@ -24732,6 +24761,7 @@ var HUMAN_CHECK_CLAUSE = `http.request.uri.path eq "${HUMAN_CHECK_PATH}"`;
 // ../shared/src/agent-rules.ts
 var IPHONE_RULE = "iPhone: Safari is its own browser engine, in every iPhone browser. Use svh or dvh, never 100vh; fields at least 16px; muted playsinline on autoplay video; env(safe-area-inset-bottom) on bottom bars; no hover only. Checks miss these: the keyboard opens only on a tap, not focus(); uploads may be HEIC; no login in a frame; Safari clears storage after 7 days. Check: npx deployai@latest iphone --scan";
 var JOBS_RULE = "Background jobs (work that must not hold up a request): never create a queue of your own. Declare it in the wrangler config under queues.producers ({ binding, queue }) and queues.consumers ({ queue }), and export queue(batch, env, ctx) from the Worker entry. On DeployAI there is no env.<BINDING>: send with ctx.props.queues.<BINDING>.send(body, { delaySeconds }) or .sendBatch([{ body }]), from a request, a scheduled run or a queue run, only while that run lasts. When ctx.props.queues is missing (background jobs are off, or the plan has none), do the work in the request instead. In queue(), call ack() or retry() on each message, or throw to try the rest again; each message gets 4 tries. Keep bodies under 120 KB. The site's Data and files tab shows what was sent, done and failed.";
+var WWW_RULE = "Domain and www: never redirect between them in the site's code, and never force one of them as the host. DeployAI sends the other name to the site's main address itself, with the path kept. A redirect in the code only decides which of the two is the main address.";
 var BUILD_WITH = [
   `Frameworks: ${SUPPORTED_FRAMEWORKS.map((f) => f.name).join(", ")}. In beta: ${BETA_FRAMEWORKS.map((f) => f.name).join(", ")}. Next.js builds through the OpenNext Cloudflare adapter.`,
   "Database: Cloudflare D1 (SQLite), through Drizzle with drizzle-orm/d1 or Prisma with the D1 adapter.",
@@ -24747,6 +24777,7 @@ var BUILD_WITH = [
   // D-790: a site answers only its own countries, so a webhook from a service abroad is refused before the code sees it.
   "Webhooks: a site answers only its own countries. When you add a webhook a service abroad calls, run: npx deployai@latest requests open <its address>, and make the code check the sender's signature, since anyone can now reach it. To see whether a request arrived and what happened to it, run: npx deployai@latest requests",
   IPHONE_RULE,
+  WWW_RULE,
   "Server code runs per request: no long-running processes, background servers or child processes.",
   // D-984: one shared queue of ours; the site gets its producer in the request's props, never a queue binding of its own.
   JOBS_RULE,
@@ -24810,6 +24841,8 @@ var BLOCKED_REASONS = [
   "phone_overflow",
   // migrate verify in a browser: a slider or a part shown at one width only is not as on the old site (D-1273)
   "parts_changed",
+  // migrate verify on a fresh build: a word, picture, form or link of the old page is not on the new one (D-1331)
+  "content_lost",
   // migrate verify: an icon shows as letters, or the site's own scripts set the layout by screen size (D-1304)
   "icons_broken",
   "layout_in_script",
@@ -24903,9 +24936,9 @@ function uiPartsText() {
   return [
     "Ready parts for a shop or a blog (free, MIT): copy a part from its page into the site, keep its license notice, and add it to .deployai/migration/credits.md. Prefer the ones with no React. Use only the parts the site needs.",
     ...UI_PART_KEYS.map((k) => {
-      const list = (by.get(k) ?? []).map((p) => `${p.sourceName} ${p.url} (${p.how}${p.react ? "; React markup, turn it into Astro" : ""})`).join("; ");
+      const list2 = (by.get(k) ?? []).map((p) => `${p.sourceName} ${p.url} (${p.how}${p.react ? "; React markup, turn it into Astro" : ""})`).join("; ");
       const prompt = UI_PART_PROMPTS[k];
-      return `- ${k}: ${list}${prompt ? `. Build it yourself instead when it falls short: ${prompt}` : ""}`;
+      return `- ${k}: ${list2}${prompt ? `. Build it yourself instead when it falls short: ${prompt}` : ""}`;
     })
   ].join("\n");
 }
@@ -25014,13 +25047,14 @@ var DEPLOYAI_LATER_RULES = [
   { has: "local preview", text: LOCAL_PREVIEW_RULE },
   { has: "git history", text: GIT_HISTORY_RULE },
   { has: "never word for word", text: SITE_COPY_RULE },
-  { has: "kits.md", text: QUALITY_KITS_LINE }
+  { has: "kits.md", text: QUALITY_KITS_LINE },
+  { has: "Domain and www", text: WWW_RULE }
 ];
 function parseLaterRules(json2) {
   try {
     const v = JSON.parse(json2 ?? "");
-    const list = Array.isArray(v) ? v.filter((r) => r && typeof r.has === "string" && r.has.trim() && typeof r.text === "string" && r.text.trim() && r.text.length < 8e3) : [];
-    return list.length ? list.map((r) => ({ has: r.has, text: r.text })) : DEPLOYAI_LATER_RULES;
+    const list2 = Array.isArray(v) ? v.filter((r) => r && typeof r.has === "string" && r.has.trim() && typeof r.text === "string" && r.text.trim() && r.text.length < 8e3) : [];
+    return list2.length ? list2.map((r) => ({ has: r.has, text: r.text })) : DEPLOYAI_LATER_RULES;
   } catch {
     return DEPLOYAI_LATER_RULES;
   }
@@ -25203,7 +25237,7 @@ var safeSlug = (s) => {
 };
 function wpPostsToMarkdown(input2) {
   const host = new URL(input2.origin).hostname.replace(/^www\./, "");
-  const byId2 = (list = []) => new Map(list.map((x) => [x.id, x]));
+  const byId2 = (list2 = []) => new Map(list2.map((x) => [x.id, x]));
   const cats = byId2(input2.categories);
   const tags2 = byId2(input2.tags);
   const users = byId2(input2.users);
@@ -25497,7 +25531,7 @@ var pathText = (path) => {
 };
 var oldPage = (pages, match) => pages.find((p) => p.status < 400 && match.test(pathText(p.path.split("?")[0])))?.path ?? null;
 var SHOWN = 5;
-var uniq = (list) => [...new Set(list)];
+var uniq = (list2) => [...new Set(list2)];
 function movedLegalFromScan(scan) {
   const { pages, site } = scan;
   const named = (...kinds) => uniq(site.tags.filter((t) => kinds.includes(t.kind)).map((t) => t.name));
@@ -25755,9 +25789,9 @@ function parseSiteCron(expr) {
       else if (up === "LW") dom.lastWeekday = true;
       else if (/^\d{1,2}W$/.test(up) && value(up.slice(0, -1), 1, 31) !== null) dom.nearest.push(Number(up.slice(0, -1)));
       else {
-        const list = field(part, 1, 31);
-        if (!list) return { error: "The day of month part does not read." };
-        dom.days.push(...list);
+        const list2 = field(part, 1, 31);
+        if (!list2) return { error: "The day of month part does not read." };
+        dom.days.push(...list2);
       }
     }
   }
@@ -25775,9 +25809,9 @@ function parseSiteCron(expr) {
         if (d === null) return { error: "The day of week part does not read. Days are 1 to 7, 1 is Sunday, or SUN to SAT." };
         dow.nth.push([d, Number(nth[2])]);
       } else {
-        const list = field(part, 1, 7, DAYS);
-        if (!list) return { error: "The day of week part does not read. Days are 1 to 7, 1 is Sunday, or SUN to SAT." };
-        dow.days.push(...list);
+        const list2 = field(part, 1, 7, DAYS);
+        if (!list2) return { error: "The day of week part does not read. Days are 1 to 7, 1 is Sunday, or SUN to SAT." };
+        dow.days.push(...list2);
       }
     }
   }
@@ -25924,21 +25958,21 @@ function parseFrontMatter(text4) {
   const m = text4.replace(/^\uFEFF/, "").match(/^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/);
   if (!m) return { data: {}, body: text4 };
   const data = {};
-  let list = null;
+  let list2 = null;
   for (const line of m[1].split(/\r?\n/)) {
     const item = line.match(/^\s+-\s+(.*)$/) ?? line.match(/^-\s+(.*)$/);
-    if (item && list) {
+    if (item && list2) {
       const v = item[1].trim();
-      list.push(v.startsWith("{") ? flowMap(v) : unquote(v));
+      list2.push(v.startsWith("{") ? flowMap(v) : unquote(v));
       continue;
     }
     const kv = line.match(/^([A-Za-z_][\w-]*)\s*:\s*(.*)$/);
     if (!kv) continue;
     if (kv[2].trim() === "") {
-      list = [];
-      data[kv[1]] = list;
+      list2 = [];
+      data[kv[1]] = list2;
     } else {
-      list = null;
+      list2 = null;
       data[kv[1]] = unquote(kv[2]);
     }
   }
@@ -26294,7 +26328,9 @@ var LOOK_SCRIPT = String.raw`() => {
   // What a visitor sees on an area: a solid inner part covering most of it wins (D-1271), like Elementor's section inside a
   // white <footer>. Else the first solid color up the tree.
   const area = (el) => { const r = el.getBoundingClientRect(); return r.width * r.height; };
-  const paint = (el) => { const total = area(el); let best = null, most = 0; for (const d of Array.from(el.querySelectorAll('*')).slice(0, 600)) { const c = cs(d).backgroundColor; if (!solid(c)) continue; const a = area(d); if (a >= total * 0.5 && a >= most) { best = c; most = a; } } return best || bgOf(el); };
+  // A layer inside another is painted over it, so the inner one wins while it still covers half (D-1331, bali-studio
+  // 2026-12-03: a white row covered 91% of the footer and the teal band inside it 68%; the visitor sees teal).
+  const paint = (el) => { const total = area(el); let best = null, at = null, most = 0; for (const d of Array.from(el.querySelectorAll('*')).slice(0, 600)) { const c = cs(d).backgroundColor; if (!solid(c)) continue; const a = area(d); if (a < total * 0.5) continue; if (!at || at.contains(d) || (!d.contains(at) && a > most)) { best = c; at = d; most = a; } } return best || bgOf(el); };
   const all = (sel) => Array.from(document.querySelectorAll(sel)).filter(seen);
   const outside = (el, not) => !el.closest(not);
   const heading = all('h1').find((e) => outside(e, 'footer')) || all('h2').find((e) => outside(e, 'header, footer, nav'));
@@ -26323,9 +26359,9 @@ var LOOK_SCRIPT = String.raw`() => {
   };
 }`;
 var GENERIC_FONTS = /* @__PURE__ */ new Set(["serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui", "ui-sans-serif", "ui-serif", "ui-monospace", "-apple-system", "blinkmacsystemfont", "segoe ui", "roboto", "helvetica", "helvetica neue", "arial", "times new roman", "times", "apple color emoji", "segoe ui emoji", "noto color emoji", "inherit", "initial"]);
-function mainFont(list) {
-  if (!list) return null;
-  for (const part of list.split(",")) {
+function mainFont(list2) {
+  if (!list2) return null;
+  for (const part of list2.split(",")) {
     const name = part.replace(/["']/g, "").trim();
     if (name && !GENERIC_FONTS.has(name.toLowerCase())) return name;
   }
@@ -26452,8 +26488,8 @@ function loadConfig() {
     if (Object.keys(tokens).length) cfg.guestTokens = tokens;
   }
   if (raw.accounts && typeof raw.accounts === "object") {
-    const list = Object.fromEntries(Object.entries(raw.accounts).filter(([, v]) => v && typeof v === "object" && typeof v.token === "string" && typeof v.tokenApiUrl === "string"));
-    if (list && Object.keys(list).length) cfg.accounts = list;
+    const list2 = Object.fromEntries(Object.entries(raw.accounts).filter(([, v]) => v && typeof v === "object" && typeof v.token === "string" && typeof v.tokenApiUrl === "string"));
+    if (list2 && Object.keys(list2).length) cfg.accounts = list2;
   }
   if (raw.siteAccounts && typeof raw.siteAccounts === "object") {
     const sites = Object.fromEntries(Object.entries(raw.siteAccounts).filter(([, v]) => typeof v === "string"));
@@ -27450,7 +27486,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.82";
+var CLI_VERSION = "0.1.0-beta.83";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -28192,6 +28228,14 @@ function countEnvFiles(root) {
     return 0;
   }
 }
+function twinRuleLine(text4) {
+  const hosts = [...text4.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1].toLowerCase());
+  const twin = (h) => h.startsWith("www.") ? h.slice(4) : `www.${h}`;
+  const hit = hosts.find((h) => hosts.includes(twin(h)));
+  if (!hit) return 0;
+  const at = text4.search(new RegExp(`https?://(?:www\\.)?${escapeRe(hit.replace(/^www\./, ""))}`, "i"));
+  return at < 0 ? 1 : text4.slice(0, at).split("\n").length;
+}
 function isBuildTimeFile(rel2) {
   const base = rel2.split("/").pop() ?? rel2;
   return /\.config\.(js|ts|mjs|cjs|mts|cts)$/.test(base) || /^(scripts|tools|tests?|__tests__|e2e|cypress|prisma\/seed)\//.test(rel2) || /\/(__tests__|__mocks__)\//.test(rel2) || /\.(test|spec|stories)\.[a-z]+$/.test(base) || base.endsWith(".d.ts") || /^seed\.(js|ts|mjs)$/.test(base);
@@ -28515,6 +28559,25 @@ function analyzeProject(root) {
   const hasBuildScript = Boolean(pkg?.scripts?.build);
   if (pkg && !hasBuildScript && framework.id !== "static" && framework.id !== "hono") {
     add2({ code: "no_build_script", severity: "warning", file: "package.json" });
+  }
+  const WWW_HOST = /startsWith\(\s*['"`]www\.|\/\^www\\\.|['"`]www\.['"`]\s*\+|`www\.\$\{|replace\(\s*['"`]www\.['"`]/;
+  const REDIRECTS = /\bredirect|['"`]location['"`]|\bLocation\b|\b30[1278]\b/i;
+  for (const s of sources) {
+    if (isBuildTimeFile(s.rel)) continue;
+    const m = WWW_HOST.exec(s.code);
+    if (m && REDIRECTS.test(s.code)) add2({ code: "www_redirect", severity: "warning", file: s.rel, line: lineAt3(s.code, m.index) });
+  }
+  for (const f of files) {
+    const base = f.rel.split("/").pop() ?? "";
+    if (base !== "_redirects" && base !== "netlify.toml" && base !== "vercel.json") continue;
+    let text4;
+    try {
+      text4 = readFileSync5(f.abs, "utf8");
+    } catch {
+      continue;
+    }
+    const line = twinRuleLine(text4);
+    if (line) add2({ code: "www_redirect", severity: "warning", file: f.rel, line });
   }
   for (const env of trackedEnvFiles(root)) add2({ code: "env_file_committed", severity: "blocker", file: env });
   const plan = planUpload(root);
@@ -30413,8 +30476,8 @@ var againName = (file2) => file2.replace(/\.png$/i, ".again.png");
 var SHOTS_INDEX = "shots.json";
 function readShotIndex(dir) {
   try {
-    const list = JSON.parse(readFileSync14(join16(dir, SHOTS_INDEX), "utf8"));
-    return Array.isArray(list) ? list.filter((e3) => e3 && typeof e3.url === "string" && typeof e3.file === "string" && typeof e3.width === "string") : [];
+    const list2 = JSON.parse(readFileSync14(join16(dir, SHOTS_INDEX), "utf8"));
+    return Array.isArray(list2) ? list2.filter((e3) => e3 && typeof e3.url === "string" && typeof e3.file === "string" && typeof e3.width === "string") : [];
   } catch {
     return [];
   }
@@ -30546,10 +30609,10 @@ function hasPrefixer(root) {
   }
 }
 function scanIphone(root, files) {
-  const list = (files ?? planUpload(root).files).filter((f) => CODE.test(f.rel) && !SKIP.test(f.rel) && !/\.min\.(css|js)$/i.test(f.rel) && f.size <= MAX_FILE);
+  const list2 = (files ?? planUpload(root).files).filter((f) => CODE.test(f.rel) && !SKIP.test(f.rel) && !/\.min\.(css|js)$/i.test(f.rel) && f.size <= MAX_FILE);
   const prefixer = hasPrefixer(root);
   const found = [];
-  for (const f of list) {
+  for (const f of list2) {
     let text4;
     try {
       text4 = readFileSync15(f.abs, "utf8");
@@ -31505,11 +31568,11 @@ function writeObject(file2, value2) {
   writeFileSync14(file2, `${JSON.stringify(value2, null, 2)}
 `);
 }
-function addTo(obj, key2, list, value2) {
+function addTo(obj, key2, list2, value2) {
   const inner = obj[key2] && typeof obj[key2] === "object" && !Array.isArray(obj[key2]) ? obj[key2] : {};
-  const items = Array.isArray(inner[list]) ? inner[list] : [];
+  const items = Array.isArray(inner[list2]) ? inner[list2] : [];
   if (items.includes(value2)) return false;
-  inner[list] = [...items, value2];
+  inner[list2] = [...items, value2];
   obj[key2] = inner;
   return true;
 }
@@ -31574,11 +31637,12 @@ function allowCommand(tool) {
 }
 
 // src/commands/hosts.ts
-import { join as join25 } from "path";
+import { join as join26 } from "path";
 
 // src/commands/migrate.ts
-import { existsSync as existsSync21, mkdirSync as mkdirSync14, readdirSync as readdirSync7, readFileSync as readFileSync23, rmSync as rmSync6, statSync as statSync3, writeFileSync as writeFileSync19 } from "fs";
-import { dirname as dirname5, join as join24, posix, relative as relative4, resolve as resolve6, sep as sep4 } from "path";
+import { createHash as createHash7 } from "crypto";
+import { existsSync as existsSync22, mkdirSync as mkdirSync14, readdirSync as readdirSync7, readFileSync as readFileSync24, rmSync as rmSync6, statSync as statSync3, writeFileSync as writeFileSync19 } from "fs";
+import { dirname as dirname5, join as join25, posix, relative as relative4, resolve as resolve6, sep as sep4 } from "path";
 
 // src/commands/look.ts
 import { createHash as createHash6 } from "crypto";
@@ -31673,8 +31737,8 @@ var FIXES_FILE = join21(".deployai", "migration", "fixes.json");
 var readList = (file2, key2) => {
   try {
     const raw = JSON.parse(readFileSync20(file2, "utf8"));
-    const list = Array.isArray(raw) ? raw : raw && typeof raw === "object" ? raw[key2] : null;
-    return Array.isArray(list) ? list : [];
+    const list2 = Array.isArray(raw) ? raw : raw && typeof raw === "object" ? raw[key2] : null;
+    return Array.isArray(list2) ? list2 : [];
   } catch {
     return [];
   }
@@ -31788,7 +31852,7 @@ async function compareLooks(root, previewRaw, opts = {}, shoot = shotCommand) {
         else if (tries >= COMPARE_TRIES) Object.assign(line, { pass: true, kept: true });
       }
       lines.push(line);
-      const verdict = line.fixed ? `changed on purpose: ${line.fixed}` : line.kept ? `kept as it is after ${line.tries} tries: write it in plan.md as Partly moved and tell the owner` : line.pass ? "pass" : `FAIL (try ${line.tries} of ${COMPARE_TRIES})`;
+      const verdict = opts.reportOnly ? line.fixed ? `changed on purpose: ${line.fixed}` : "for the team" : line.fixed ? `changed on purpose: ${line.fixed}` : line.kept ? `kept as it is after ${line.tries} tries: write it in plan.md as Partly moved and tell the owner` : line.pass ? "pass" : `FAIL (try ${line.tries} of ${COMPARE_TRIES})`;
       say2(`  ${path}  ${entry.width.padEnd(7)}  ${result.percent.toFixed(2)}% changed${maskedPercent ? `, ${maskedPercent}% moves by itself` : ""}  ${verdict}  ${rel(root, diffFile)}`);
     }
   }
@@ -31797,10 +31861,11 @@ async function compareLooks(root, previewRaw, opts = {}, shoot = shotCommand) {
   if (opts.json) out(JSON.stringify(report2));
   else {
     if (lines.some((l) => l.mostlyMoving)) say2("Most of a page moves by itself, so its number says little: look at that page yourself too.");
-    if (report2.pass) say2("Every page looks as on the old site.");
+    if (opts.reportOnly) say2("The picture compare goes to the team in the move report. It is not a reason to change the page: fix what verify names above.");
+    else if (report2.pass) say2("Every page looks as on the old site.");
     else say2(`Open each .diff.png that failed: red changed, blue moves by itself and is left out. Make the page match the old one, deploy again and run this again. A page may differ only for a fix in .deployai/migration/fixes.json that points at a finding of migrate audit on that page.`);
   }
-  if (!report2.pass) {
+  if (!report2.pass && !opts.reportOnly) {
     blockedBy("look_differs");
     process.exitCode = 1;
   }
@@ -32330,6 +32395,41 @@ var PARTS = String.raw`() => {
     const btns = [...f.querySelectorAll('button, input[type=submit]')].filter(real).map((b) => (b.innerText || b.value || '').replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 3);
     forms.push({ fields, btns, w: Math.round((100 * Math.max(...els.map((i) => i.getBoundingClientRect().width))) / innerWidth) });
   }
+  // How consistent the page's design is (D-1331): how many text sizes, fonts, text colors, button styles and section
+  // spacings a visitor meets. migrate audit scores it once, to propose keeping the look or a fresh build from a sample.
+  // A value one text uses is a one-off, not the design (D-1331, measured 2026-12-03: alinl's signature script and a
+  // fallback font, bali's single 13px label): sizes and colors count from 2 texts, a font from 3.
+  const consSizes = {}, consFams = {}, consColors = {}, consBtns = new Set(), consGaps = new Set();
+  const tally = (o, k) => { o[k] = (o[k] || 0) + 1; };
+  const used = (o, min) => Object.values(o).filter((n) => n >= min).length;
+  let consN = 0;
+  for (const el of document.querySelectorAll('body *')) {
+    if (consN >= 4000) break;
+    if (el.closest('script, style, noscript, svg, [role=dialog], [aria-modal=true]')) continue;
+    const q = el.getBoundingClientRect();
+    if (!q.width || !q.height) continue;
+    const c = getComputedStyle(el);
+    if (c.visibility === 'hidden' || Number(c.opacity) < 0.1) continue;
+    consN++;
+    if ([...el.childNodes].some((x) => x.nodeType === 3 && x.textContent.trim().length > 1)) {
+      tally(consSizes, Math.round(parseFloat(c.fontSize)));
+      // An icon font or a system fallback is no design choice.
+      const fam = (c.fontFamily.split(',')[0] || '').replace(/["']/g, '').trim().toLowerCase();
+      if (fam && !/icon|awesome|glyph|symbol|material|dashicons|^fa\b|^ti\b|^bi\b|^eicons|^(sans-serif|serif|monospace|system-ui|-apple-system|blinkmacsystemfont|segoe ui)$/.test(fam)) tally(consFams, fam);
+      tally(consColors, c.color);
+    }
+    if (q.width >= 40 && q.height >= 24 && el.matches('button, input[type=submit], [role=button], a[class*=btn], a[class*=button], .button, .btn')) {
+      const bg = c.backgroundColor;
+      const fill = bg && bg !== 'transparent' && !/,\s*0\)$/.test(bg) ? bg : '';
+      const line = parseFloat(c.borderTopWidth) > 0 ? c.borderTopColor : '';
+      if (fill || line) consBtns.add([fill, line, Math.round(parseFloat(c.borderTopLeftRadius)), Math.round(parseFloat(c.fontSize))].join('|'));
+    }
+    if (q.width >= innerWidth * 0.9 && q.height >= 120 && el.parentElement && el.parentElement.matches('body, main, [role=main], #content, .site-content, [data-elementor-type], .elementor')) consGaps.add(Math.round(parseFloat(c.paddingTop) / 8) * 8);
+  }
+  const cons = { sizes: used(consSizes, 2), fams: used(consFams, 3), colors: used(consColors, 2), btns: consBtns.size, gaps: consGaps.size };
+  // Where the page links (D-1331): a path on the same site, else the other site's host (wa.me, a social page). A fresh build
+  // keeps every one.
+  const links = [...new Set([...document.querySelectorAll('a[href]')].map((a) => { try { const u = new URL(a.href, location.href); if (!/^https?:$/.test(u.protocol)) return u.protocol === 'tel:' || u.protocol === 'mailto:' ? u.protocol + u.pathname : ''; return u.host.replace(/^www\./, '') === location.host.replace(/^www\./, '') ? u.pathname.replace(/\/+$/, '') || '/' : u.host.replace(/^www\./, ''); } catch { return ''; } }).filter(Boolean))].slice(0, 300);
   const prices = first + last ? (first >= last ? 'first' : 'last') : undefined;
   // The size of the prices a visitor reads (D-1300, bali-studio v76: 30px for 18px). Price text has no letters, so the sizes
   // by words never held it. The middle size of the shown prices that are not struck.
@@ -32369,7 +32469,7 @@ var PARTS = String.raw`() => {
     const bs = getComputedStyle(blk);
     tops.push([t.slice(0, 60), lines, Math.round(blk.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight)), Math.round(rg.getBoundingClientRect().width)]);
   }
-  return { v: PARTS_V, ...(garbled.length ? { garbled } : {}), ...(tops.length ? { tops } : {}), ...(prices ? { prices } : {}), ...(priceSize ? { priceSize } : {}), carousels, sections, states: found.map(state), media: [...media].slice(0, 400), big: [...big].slice(0, 200), sizes, text: words.join(' ').slice(0, 200000), type, icons, ...(reviews ? { reviews } : {}), ...(labels.length ? { labels } : {}), ...(forms.length ? { forms } : {}), fontFiles, hl: topLines() };
+  return { v: PARTS_V, ...(garbled.length ? { garbled } : {}), ...(tops.length ? { tops } : {}), ...(prices ? { prices } : {}), ...(priceSize ? { priceSize } : {}), carousels, sections, states: found.map(state), media: [...media].slice(0, 400), big: [...big].slice(0, 200), sizes, text: words.join(' ').slice(0, 200000), type, icons, ...(reviews ? { reviews } : {}), ...(labels.length ? { labels } : {}), ...(forms.length ? { forms } : {}), fontFiles, hl: topLines(), cons, links };
 }`;
 var MARK = String.raw`() => { let i = 0; const out = []; for (const el of document.querySelectorAll('body *')) { if (el.__dpi === undefined) el.__dpi = i; i++; if (el.closest('script,style,noscript')) continue; const r = el.getBoundingClientRect(); if (r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== 'hidden') out.push(el.__dpi); } return out; }`;
 var ONLY = String.raw`(only) => {
@@ -32654,8 +32754,8 @@ const WIDTHS = [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', w
 })().catch(() => process.exit(1));
 `;
 function garbledLine(g) {
-  const list = g.slice(0, 4).map(([name, shown]) => `${name} shows "${shown}"`).join(", ");
-  return `${g.length} icon${g.length === 1 ? "" : "s"} show${g.length === 1 ? "s" : ""} as letters, not pictures (${list}). The stylesheet holds the icon characters as raw bytes and they were read in the wrong encoding: write each icon as an escape (content:"\\f002") or put @charset "UTF-8"; first in that stylesheet, and keep the icon font loading`;
+  const list2 = g.slice(0, 4).map(([name, shown]) => `${name} shows "${shown}"`).join(", ");
+  return `${g.length} icon${g.length === 1 ? "" : "s"} show${g.length === 1 ? "s" : ""} as letters, not pictures (${list2}). The stylesheet holds the icon characters as raw bytes and they were read in the wrong encoding: write each icon as an escape (content:"\\f002") or put @charset "UTF-8"; first in that stylesheet, and keep the icon font loading`;
 }
 function oldParts(rows2, pathOf2 = (u) => new URL(u).pathname) {
   const out2 = [];
@@ -33150,10 +33250,10 @@ async function probePages(urls, workDir, run = runNpx, opts = {}) {
     const args = await engine(run);
     if (!args) return null;
     mkdirSync12(workDir, { recursive: true });
-    const list = join22(workDir, "probe-urls.json");
+    const list2 = join22(workDir, "probe-urls.json");
     const outFile = join22(workDir, "probe.json");
     const inspect = join22(workDir, "inspect.js");
-    writeFileSync17(list, JSON.stringify(urls));
+    writeFileSync17(list2, JSON.stringify(urls));
     writeFileSync17(inspect, INSPECT);
     const parts2 = join22(workDir, "parts.json");
     writeFileSync17(parts2, JSON.stringify({ parts: PARTS, mark: MARK, only: ONLY }));
@@ -33161,7 +33261,7 @@ async function probePages(urls, workDir, run = runNpx, opts = {}) {
     writeFileSync17(trackers, TRACKER_HOSTS.source);
     const script = join22(tmpdir4(), "deployai-probe.cjs");
     writeFileSync17(script, PROBER);
-    await run(["--yes", "-p", PLAYWRIGHT, "node", script, ...args, `--inspect=${inspect}`, `--parts=${parts2}`, ...opts.split ? ["--split=1"] : [], `--trackers=${trackers}`, list, outFile], waitFor(urls.length));
+    await run(["--yes", "-p", PLAYWRIGHT, "node", script, ...args, `--inspect=${inspect}`, `--parts=${parts2}`, ...opts.split ? ["--split=1"] : [], `--trackers=${trackers}`, list2, outFile], waitFor(urls.length));
     if (!existsSync19(outFile)) return null;
     return JSON.parse(readFileSync21(outFile, "utf8"));
   } catch {
@@ -33221,10 +33321,101 @@ function platformHints(platforms) {
   return [...new Set(platforms)].flatMap((p) => PLATFORM_HINTS[p]?.length ? [{ platform: p, hints: PLATFORM_HINTS[p] }] : []);
 }
 
-// src/commands/render.ts
-import { existsSync as existsSync20, mkdirSync as mkdirSync13, readFileSync as readFileSync22, writeFileSync as writeFileSync18 } from "fs";
-import { tmpdir as tmpdir5 } from "os";
+// src/consistency.ts
+import { existsSync as existsSync20, readFileSync as readFileSync22 } from "fs";
 import { join as join23 } from "path";
+var CONS_LIMITS = { sizes: 14, fams: 3, colors: 12, btns: 5, gaps: 6 };
+var MARK2 = 15;
+var KEEP_FROM = 55;
+var WORDS2 = {
+  sizes: (n2) => `${n2} text sizes`,
+  fams: (n2) => `${n2} fonts (a consistent design uses 1 to 3)`,
+  colors: (n2) => `${n2} text colors`,
+  btns: (n2) => `${n2} button styles (a consistent design uses 1 to 3)`,
+  gaps: (n2) => `${n2} different spaces between sections`
+};
+var FINDING_WORDS = {
+  phone_overflow: "the page is wider than a phone",
+  small_text: "much of the text is under 12px on a phone",
+  low_contrast: "texts too faint to read"
+};
+function consistencyOf(rows2, findings, home = "/", pathOf2 = (u) => new URL(u).pathname) {
+  const desk = rows2.find((r) => !r.error && r.width === "desktop" && pathOf2(r.url) === home && r.parts?.cons);
+  if (!desk?.parts?.cons) return null;
+  const counts = desk.parts.cons;
+  const marks = [];
+  for (const k of Object.keys(CONS_LIMITS)) if (counts[k] > CONS_LIMITS[k]) marks.push(WORDS2[k](counts[k]));
+  for (const kind of Object.keys(FINDING_WORDS)) if (findings.some((f) => f.kind === kind && f.page === home)) marks.push(FINDING_WORDS[kind]);
+  const score = Math.max(0, 100 - MARK2 * marks.length);
+  return { score, path: score >= KEEP_FROM ? "keep" : "fresh", marks, counts };
+}
+var PATH_FILE = join23(MIGRATION_DIR, "path.json");
+var AUDIT = join23(MIGRATION_DIR, "audit.json");
+var read2 = (file2) => {
+  try {
+    return existsSync20(file2) ? JSON.parse(readFileSync22(file2, "utf8")) : null;
+  } catch {
+    return null;
+  }
+};
+function buildPathOf(root) {
+  const team = read2(join23(root, PATH_FILE))?.path;
+  const consistency = read2(join23(root, AUDIT))?.consistency ?? null;
+  if (team === "keep" || team === "fresh") return { path: team, by: "team", consistency };
+  if (consistency) return { path: consistency.path, by: "score", consistency };
+  return { path: "keep", by: "default", consistency };
+}
+var PATH_FILE_NAME = PATH_FILE;
+var FRESH_WORDS = "Install a sample into this folder, npx deployai@latest samples business --force (a store: npx deployai@latest samples shop --force), and build the home page in it, inspired by the old site: keep every text, link, picture and form, the logo and the brand colors, and leave out the sample's own pages and texts. Verify checks that content, not the old layout.";
+
+// src/content-check.ts
+var WORD_CAP = 3e3;
+var WORDS_MISSING_MIN = 4;
+var WORDS_MISSING_SHARE = 0.02;
+var wordsOf = (text4) => [...new Set(text4.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 2 && new RegExp("\\p{L}", "u").test(w)))];
+var fieldKinds = (f) => f.fields.map(([t]) => t).sort();
+function pageContents(rows2, pathOf2 = (u) => new URL(u).pathname) {
+  const out2 = [];
+  for (const r of rows2) {
+    if (r.error || r.width !== "desktop" || !r.parts) continue;
+    const page3 = pathOf2(r.url);
+    if (out2.some((c) => c.page === page3)) continue;
+    out2.push({ page: page3, words: wordsOf(r.parts.text ?? "").slice(0, WORD_CAP), pics: (r.parts.media ?? []).slice(0, 400), forms: r.parts.forms ?? [], links: r.parts.links ?? [] });
+  }
+  return out2;
+}
+var list = (xs, n2 = 6) => xs.slice(0, n2).map((x) => `"${x.length > 40 ? x.slice(0, 40) + "..." : x}"`).join(", ") + (xs.length > n2 ? ` and ${xs.length - n2} more` : "");
+function contentFindings(old, preview, pathOf2 = (u) => new URL(u).pathname) {
+  const found = [];
+  for (const [o, n2] of old.map((o2) => [o2, pageContents(preview, pathOf2).find((c) => c.page === o2.page)])) {
+    if (!n2) continue;
+    const words = new Set(n2.words);
+    const lostWords = o.words.filter((w) => !words.has(w));
+    if (lostWords.length >= Math.max(WORDS_MISSING_MIN, Math.ceil(o.words.length * WORDS_MISSING_SHARE))) found.push({ id: `content-words:${o.page}`, page: o.page, what: `${lostWords.length} of the old page's ${o.words.length} words are not on the preview: ${list(lostWords, 10)}` });
+    const pics = new Set(n2.pics);
+    const lostPics = o.pics.filter((p) => !pics.has(p));
+    if (lostPics.length) found.push({ id: `content-pics:${o.page}`, page: o.page, what: `${lostPics.length} of the old page's pictures are not on the preview: ${list(lostPics)}` });
+    const lostForms = o.forms.filter((f) => !n2.forms.some((g) => {
+      const have = fieldKinds(g);
+      return fieldKinds(f).every((k) => {
+        const i = have.indexOf(k);
+        if (i < 0) return false;
+        have.splice(i, 1);
+        return true;
+      });
+    }));
+    for (const f of lostForms) found.push({ id: `content-form:${o.page}:${fieldKinds(f).join("+")}`, page: o.page, what: `the old form with ${f.fields.map(([t, l]) => l ? `${t} "${l}"` : t).join(", ")} is not on the preview with all its fields` });
+    const links = new Set(n2.links);
+    const lostLinks = o.links.filter((l) => !links.has(l));
+    if (lostLinks.length) found.push({ id: `content-links:${o.page}`, page: o.page, what: `${lostLinks.length} of the old page's links are not on the preview: ${list(lostLinks)}` });
+  }
+  return found;
+}
+
+// src/commands/render.ts
+import { existsSync as existsSync21, mkdirSync as mkdirSync13, readFileSync as readFileSync23, writeFileSync as writeFileSync18 } from "fs";
+import { tmpdir as tmpdir5 } from "os";
+import { join as join24 } from "path";
 var RENDERER = String.raw`const fs = require('fs'), path = require('path');
 const a = process.argv.slice(2), opt = (k) => (a.find((x) => x.startsWith('--' + k + '=')) || '').split('=').slice(1).join('=');
 const [listFile, outDir] = a.filter((x) => !x.startsWith('--'));
@@ -33274,17 +33465,17 @@ async function renderPages(urls, outDir, run = runNpx, opts = {}) {
     const args = await engine2(run);
     if (!args) return [];
     mkdirSync13(outDir, { recursive: true });
-    const list = join23(outDir, "urls.json");
-    writeFileSync18(list, JSON.stringify(urls));
-    const script = join23(tmpdir5(), "deployai-render.cjs");
+    const list2 = join24(outDir, "urls.json");
+    writeFileSync18(list2, JSON.stringify(urls));
+    const script = join24(tmpdir5(), "deployai-render.cjs");
     writeFileSync18(script, RENDERER);
-    const lookFile = join23(outDir, "look.js");
+    const lookFile = join24(outDir, "look.js");
     if (opts.look) writeFileSync18(lookFile, LOOK_SCRIPT);
-    await run(["--yes", "-p", PLAYWRIGHT, "node", script, ...args, ...opts.look ? [`--look=${lookFile}`] : [], list, outDir], waitFor2(urls.length));
-    const index = join23(outDir, "rendered.json");
-    if (!existsSync20(index)) return [];
-    const done = JSON.parse(readFileSync22(index, "utf8"));
-    return done.map((d) => ({ url: d.url, html: d.file && existsSync20(join23(outDir, d.file)) ? readFileSync22(join23(outDir, d.file), "utf8") : null, finalUrl: d.finalUrl ?? null, asked: Array.isArray(d.asked) ? d.asked : [], ...d.look ? { look: d.look } : {} }));
+    await run(["--yes", "-p", PLAYWRIGHT, "node", script, ...args, ...opts.look ? [`--look=${lookFile}`] : [], list2, outDir], waitFor2(urls.length));
+    const index = join24(outDir, "rendered.json");
+    if (!existsSync21(index)) return [];
+    const done = JSON.parse(readFileSync23(index, "utf8"));
+    return done.map((d) => ({ url: d.url, html: d.file && existsSync21(join24(outDir, d.file)) ? readFileSync23(join24(outDir, d.file), "utf8") : null, finalUrl: d.finalUrl ?? null, asked: Array.isArray(d.asked) ? d.asked : [], ...d.look ? { look: d.look } : {} }));
   } catch {
     return [];
   }
@@ -33303,7 +33494,7 @@ var RENDER_PAGES = 60;
 var RENDER_ROUTES = 40;
 var MEDIA_ENDING = /\.(jpe?g|png|gif|webp|avif|svg|ico|woff2?|ttf|otf|mp3|m4a|ogg|wav|mp4|webm|pdf)$/i;
 var sleep3 = (ms2) => new Promise((r) => setTimeout(r, ms2));
-var hostDir = (root, host) => join24(root, MIGRATION_DIR, host.replace(/^www\./, ""));
+var hostDir = (root, host) => join25(root, MIGRATION_DIR, host.replace(/^www\./, ""));
 var readJson3 = (file2) => {
   try {
     return readJson(file2);
@@ -33324,9 +33515,9 @@ async function get(url2, accept = "text/html,application/xhtml+xml,*/*;q=0.8", r
   }
 }
 function scannedHosts(root) {
-  const dir = join24(root, MIGRATION_DIR);
-  if (!existsSync21(dir)) return [];
-  return readdirSync7(dir).filter((h) => existsSync21(join24(dir, h, "inventory.json")));
+  const dir = join25(root, MIGRATION_DIR);
+  if (!existsSync22(dir)) return [];
+  return readdirSync7(dir).filter((h) => existsSync22(join25(dir, h, "inventory.json")));
 }
 async function migrateStatusCommand(root, ctx, stage, note) {
   if (!isAgentStage(stage)) throw new CliError(`Unknown stage: ${stage}. One of: ${AGENT_STAGES.join(", ")}.`, 1, "usage");
@@ -33339,17 +33530,17 @@ async function migrateStatusCommand(root, ctx, stage, note) {
   out(`Reported: ${stage}${note ? ` (${stageNote(note)})` : ""}.`);
 }
 function readChoices(root) {
-  return readJson3(join24(root, MIGRATION_DIR, "choices.json"));
+  return readJson3(join25(root, MIGRATION_DIR, "choices.json"));
 }
 function writeChoices(root, choices) {
   ensureMigrationDir(root);
-  writeJson(join24(root, MIGRATION_DIR, "choices.json"), choices);
+  writeJson(join25(root, MIGRATION_DIR, "choices.json"), choices);
 }
 async function takeBeforePictures(root, shoot = shotCommand) {
   const shot = [];
   const failed = [];
   for (const host of scannedHosts(root)) {
-    const inv = readJson3(join24(hostDir(root, host), "inventory.json"));
+    const inv = readJson3(join25(hostDir(root, host), "inventory.json"));
     if (!inv) continue;
     for (const url2 of beforePages(inv.pages, inv.source)) {
       try {
@@ -33364,7 +33555,7 @@ async function takeBeforePictures(root, shoot = shotCommand) {
 }
 function movePages(root) {
   return scannedHosts(root).flatMap((host) => {
-    const inv = readJson3(join24(hostDir(root, host), "inventory.json"));
+    const inv = readJson3(join25(hostDir(root, host), "inventory.json"));
     return inv ? beforePages(inv.pages, inv.source) : [];
   });
 }
@@ -33375,7 +33566,7 @@ async function migrateAuditCommand(root, opts = {}, probe = probePages) {
   };
   const pages = movePages(root);
   if (!pages.length) throw new CliError("Nothing scanned yet. Run: npx deployai@latest migrate scan <the old site address>", 1, "usage");
-  const work = join24(root, MIGRATION_DIR, ".audit-work");
+  const work = join25(root, MIGRATION_DIR, ".audit-work");
   let rows2;
   try {
     rows2 = await probe(pages, work, void 0, { split: true });
@@ -33389,19 +33580,28 @@ async function migrateAuditCommand(root, opts = {}, probe = probePages) {
   const findings = probeFindings(rows2);
   const unread = [...new Set(rows2.filter((r) => r.error).map((r) => `${r.url}: ${r.error}`))];
   const parts2 = oldParts(rows2);
-  writeJson(join24(root, AUDIT_FILE), { checkedAt: (/* @__PURE__ */ new Date()).toISOString(), pages, findings, parts: parts2, ...unread.length ? { unread } : {} });
+  const consistency = consistencyOf(rows2, findings);
+  writeJson(join25(root, AUDIT_FILE), { checkedAt: (/* @__PURE__ */ new Date()).toISOString(), pages, findings, parts: parts2, ...consistency ? { consistency } : {}, content: pageContents(rows2), ...unread.length ? { unread } : {} });
   for (const u of unread) say2(`Not measured, ${u}`);
   if (rows2.length && unread.length === new Set(rows2.map((r) => r.url)).size) {
     say2("No old page could be read in the browser, so nothing was measured: look at the old site yourself before you plan.");
     return null;
   }
+  if (consistency) say2(`Design consistency of the home page: ${consistency.score} of 100${consistency.marks.length ? `: ${consistency.marks.join("; ")}` : ", in good shape"}.`);
+  const chosen = buildPathOf(root);
+  const by = chosen.by === "team" ? "the team chose it" : chosen.by === "score" ? "the score proposes it; the team can change it on the move's page" : "no score could be read";
+  if (chosen.path === "fresh") {
+    say2(`Build path: fresh build (${by}). ${FRESH_WORDS}`);
+    return findings;
+  }
+  say2(`Build path: keep the look (${by}). Copy the old home page as it is.`);
   const kept = partsLines(parts2);
   if (kept.length) {
     say2(`Sliders and parts that show at one width only, each kept as it is (verify checks them, also in ${AUDIT_FILE.split(sep4).join("/")} under parts):`);
     for (const l of kept.slice(0, 60)) say2(`  ${l}`);
     say2("Build each slider with the same items, as many at a time, the same fade or slide, moving by itself when the old one does, with its arrows and dots, and each one width part at its own width only (a phone picture stays the phone picture).");
   }
-  for (const { platform: platform3, hints } of platformHints(scannedHosts(root).map((h) => readJson3(join24(hostDir(root, h), "inventory.json"))?.platform ?? ""))) {
+  for (const { platform: platform3, hints } of platformHints(scannedHosts(root).map((h) => readJson3(join25(hostDir(root, h), "inventory.json"))?.platform ?? ""))) {
     say2(`How ${platform3} pages are built (where to look; verify still measures everything):`);
     for (const h of hints) say2(`  ${h}`);
   }
@@ -33414,12 +33614,18 @@ async function migrateAuditCommand(root, opts = {}, probe = probePages) {
   say2(`Fix each one in the old site's own colors, fonts and order, and list it in ${FIXES_FILE.split(sep4).join("/")} as {"finding": "<id>", "page": "<path>", "what": "<what you changed, in a visitor's words>"}. Everything else stays as it is.`);
   return findings;
 }
+function migratePathCommand(root, path) {
+  if (path !== "keep" && path !== "fresh") throw new CliError(`Not a build path: ${path}. Use keep or fresh.`, 1, "usage");
+  ensureMigrationDir(root);
+  writeJson(join25(root, PATH_FILE_NAME), { path, setAt: (/* @__PURE__ */ new Date()).toISOString() });
+  out(path === "fresh" ? `Build path: fresh build, as the team chose. ${FRESH_WORDS}` : "Build path: keep the look, as the team chose. Copy the old home page as it is.");
+}
 function ensureMigrationDir(root) {
   ensureDeployaiDir(root);
-  const dir = join24(root, MIGRATION_DIR);
+  const dir = join25(root, MIGRATION_DIR);
   mkdirSync14(dir, { recursive: true });
-  const ignore = join24(dir, ".gitignore");
-  if (!existsSync21(ignore)) writeFileSync19(ignore, "*/media/\n*/media-state.json\n");
+  const ignore = join25(dir, ".gitignore");
+  if (!existsSync22(ignore)) writeFileSync19(ignore, "*/media/\n*/media-state.json\n");
 }
 function sameAddress(from, to) {
   try {
@@ -33490,14 +33696,14 @@ async function wordpressContent(base, dir) {
       await sleep3(PAUSE_MS);
     }
     if (items.length) {
-      writeJson(join24(dir, "content", `${type}.json`), items);
+      writeJson(join25(dir, "content", `${type}.json`), items);
       out(`  ${type}: ${items.length}`);
     }
   }
-  const posts = readJson3(join24(dir, "content", "posts.json"));
+  const posts = readJson3(join25(dir, "content", "posts.json"));
   if (posts?.length) {
-    const files = wpPostsToMarkdown({ origin: new URL(base).origin, posts, categories: readJson3(join24(dir, "content", "categories.json")) ?? [], tags: readJson3(join24(dir, "content", "tags.json")) ?? [], users: readJson3(join24(dir, "content", "users.json")) ?? [], media: readJson3(join24(dir, "content", "media.json")) ?? [] });
-    mkdirSync14(join24(dir, "posts"), { recursive: true });
+    const files = wpPostsToMarkdown({ origin: new URL(base).origin, posts, categories: readJson3(join25(dir, "content", "categories.json")) ?? [], tags: readJson3(join25(dir, "content", "tags.json")) ?? [], users: readJson3(join25(dir, "content", "users.json")) ?? [], media: readJson3(join25(dir, "content", "media.json")) ?? [] });
+    mkdirSync14(join25(dir, "posts"), { recursive: true });
     const postsDir = resolve6(dir, "posts");
     for (const f of files) {
       const target = resolve6(postsDir, f.file);
@@ -33574,7 +33780,7 @@ async function saveOldIcons(html, pageUrl, origin, dir) {
   add2(`${origin}/favicon.ico`, "icon");
   add2(logoInPage(html), "logo");
   const saved = [];
-  const icons = join24(dir, "icons");
+  const icons = join25(dir, "icons");
   for (const w of wanted.slice(0, 6)) {
     const res = await get(w.url, "image/*,*/*;q=0.8");
     if (!res?.ok) continue;
@@ -33585,14 +33791,14 @@ async function saveOldIcons(html, pageUrl, origin, dir) {
     if (!size && !svg) continue;
     const file2 = `${saved.length + 1}-${w.kind}.${svg ? "svg" : size?.format === "jpeg" ? "jpg" : size?.format}`;
     mkdirSync14(icons, { recursive: true });
-    writeFileSync19(join24(icons, file2), bytes);
+    writeFileSync19(join25(icons, file2), bytes);
     saved.push({ file: file2, kind: w.kind });
   }
-  if (saved.length) writeFileSync19(join24(icons, "icons.json"), JSON.stringify(saved, null, 2));
+  if (saved.length) writeFileSync19(join25(icons, "icons.json"), JSON.stringify(saved, null, 2));
   return saved.length;
 }
 async function saveOldStyles(html, pageUrl, dir) {
-  const styles = join24(dir, "styles");
+  const styles = join25(dir, "styles");
   let n2 = 0;
   for (const url2 of stylesheetLinks(html, pageUrl, 6)) {
     const res = await get(url2, "text/css,*/*;q=0.8");
@@ -33600,15 +33806,15 @@ async function saveOldStyles(html, pageUrl, dir) {
     const text4 = await res.text();
     if (text4.length > ICON_MAX_BYTES) continue;
     mkdirSync14(styles, { recursive: true });
-    writeFileSync19(join24(styles, `${++n2}.css`), text4);
+    writeFileSync19(join25(styles, `${++n2}.css`), text4);
   }
 }
 function writePalette(dir, html, look) {
-  const styles = join24(dir, "styles");
+  const styles = join25(dir, "styles");
   let css = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join("\n");
   try {
-    if (existsSync21(styles)) for (const f of readdirSync7(styles)) css += `
-${readFileSync23(join24(styles, f), "utf8")}`;
+    if (existsSync22(styles)) for (const f of readdirSync7(styles)) css += `
+${readFileSync24(join25(styles, f), "utf8")}`;
   } catch {
   }
   let theme = [];
@@ -33618,7 +33824,7 @@ ${readFileSync23(join24(styles, f), "utf8")}`;
     theme = [];
   }
   const palette = buildPalette(theme, look);
-  writeJson(join24(dir, "palette.json"), palette);
+  writeJson(join25(dir, "palette.json"), palette);
   return palette;
 }
 var TRIGGER_PAGES_CAP = 30;
@@ -33627,18 +33833,18 @@ async function readContainers(html, site) {
   const triggers = [];
   const hosts = ["www.googletagmanager.com", ...page3.serverContainers];
   for (const id2 of new Set(page3.tags.filter((t) => t.key === "gtm" && t.id).map((t) => t.id))) {
-    let read3 = null;
+    let read4 = null;
     for (const host of hosts) {
       const res = await get(`https://${host}/gtm.js?id=${encodeURIComponent(id2)}`, "*/*");
-      read3 = res?.ok ? readContainer(await res.text(), id2) : null;
-      if (read3) break;
+      read4 = res?.ok ? readContainer(await res.text(), id2) : null;
+      if (read4) break;
     }
-    if (!read3) {
+    if (!read4) {
       site.unreadContainers.push(id2);
       continue;
     }
-    for (const tag of read3.tags) addFoundTag(site, tag, "container", null);
-    triggers.push(...read3.triggers);
+    for (const tag of read4.tags) addFoundTag(site, tag, "container", null);
+    triggers.push(...read4.triggers);
   }
   return triggers;
 }
@@ -33646,15 +33852,15 @@ async function hasRootFile(origin, path, query = "", cookie) {
   const res = await get(`${origin}${path}${query}`, "*/*", "follow", cookie);
   return Boolean(res?.ok && !/text\/html/i.test(res.headers.get("content-type") ?? ""));
 }
-var tagsFile = (dir) => join24(dir, "tags.json");
-var stateFile = (dir) => join24(dir, "report-state.json");
+var tagsFile = (dir) => join25(dir, "tags.json");
+var stateFile = (dir) => join25(dir, "report-state.json");
 function kitMap(root) {
-  if (!existsSync21(join24(root, "src/kit/schema.ts"))) return {};
+  if (!existsSync22(join25(root, "src/kit/schema.ts"))) return {};
   const cut = (s, n2) => String(s ?? "").slice(0, n2);
-  const pages = (readJson3(join24(root, MOVED_PAGES_FILE)) ?? []).slice(0, 150).map((p) => ({ path: cut(p.path, 300), title: cut(p.title, 80), inNav: Boolean(p.inNav) }));
-  const posts = readJson3(join24(root, "src/kit/moved-posts.json")) ?? [];
-  const docs = [...new Set((readJson3(join24(root, MOVED_LEGAL_FILE))?.docs ?? []).map((d) => d.key).filter((k) => k === "privacy" || k === "terms" || k === "cancellation"))];
-  const forms = (readJson3(join24(root, "src/kit/forms.json")) ?? []).filter((f) => /^[a-z0-9-]{1,40}$/.test(f.key ?? "")).slice(0, 30).map((f) => ({
+  const pages = (readJson3(join25(root, MOVED_PAGES_FILE)) ?? []).slice(0, 150).map((p) => ({ path: cut(p.path, 300), title: cut(p.title, 80), inNav: Boolean(p.inNav) }));
+  const posts = readJson3(join25(root, "src/kit/moved-posts.json")) ?? [];
+  const docs = [...new Set((readJson3(join25(root, MOVED_LEGAL_FILE))?.docs ?? []).map((d) => d.key).filter((k) => k === "privacy" || k === "terms" || k === "cancellation"))];
+  const forms = (readJson3(join25(root, "src/kit/forms.json")) ?? []).filter((f) => /^[a-z0-9-]{1,40}$/.test(f.key ?? "")).slice(0, 30).map((f) => ({
     key: f.key,
     label: cut(f.label, 80),
     ...f.page ? { page: cut(f.page, 300) } : {},
@@ -33674,11 +33880,11 @@ function profileOfReport(inv) {
 }
 async function sendReport(root, ctx, host, open2, verify) {
   const dir = hostDir(root, host);
-  const inv = readJson3(join24(dir, "inventory.json"));
+  const inv = readJson3(join25(dir, "inventory.json"));
   const site = readJson3(tagsFile(dir));
   const startId = readChoices(root)?.startId;
   if (!inv || !site) return;
-  const dns = readJson3(join24(dir, "dns.json"));
+  const dns = readJson3(join25(dir, "dns.json"));
   const thanksPages = findThanksPages(inv.pages);
   if (open2 === "scan") {
     if (thanksPages.length && site.forms.length) {
@@ -33708,9 +33914,9 @@ async function sendReport(root, ctx, host, open2, verify) {
     return;
   }
   const state = readJson3(stateFile(dir)) ?? {};
-  const plan = existsSync21(join24(root, MIGRATION_DIR, "plan.md")) ? readFileSync23(join24(root, MIGRATION_DIR, "plan.md"), "utf8") : "";
-  const saved = verify ?? readJson3(join24(dir, "verify-report.json"))?.report ?? null;
-  const assets = readJson3(join24(dir, "assets.json")) ?? [];
+  const plan = existsSync22(join25(root, MIGRATION_DIR, "plan.md")) ? readFileSync24(join25(root, MIGRATION_DIR, "plan.md"), "utf8") : "";
+  const saved = verify ?? readJson3(join25(dir, "verify-report.json"))?.report ?? null;
+  const assets = readJson3(join25(dir, "assets.json")) ?? [];
   const report2 = {
     source: inv.source,
     platform: inv.platform,
@@ -33726,6 +33932,8 @@ async function sendReport(root, ctx, host, open2, verify) {
     ...kitMap(root),
     verify: saved ? { ...saved, removed: state.removed ?? saved.removed, ...state.fired?.length ? { fired: state.fired } : {} } : null
   };
+  const path = buildPathOf(root);
+  if (path.consistency) report2.consistency = { score: path.consistency.score, path: path.path, by: path.by, marks: path.consistency.marks.map((m) => m.slice(0, 160)).slice(0, 12) };
   if (Buffer.byteLength(JSON.stringify(report2)) > MOVE_REPORT_MAX_BYTES) report2.dns = null;
   let url2 = state.url;
   try {
@@ -33790,16 +33998,16 @@ function renderedName(path, taken) {
   return name;
 }
 async function readInBrowser(input2) {
-  const { list, bodies, pages, assets, site, profileScan, dir, origin } = input2;
-  const folder = join24(dir, "rendered");
+  const { list: list2, bodies, pages, assets, site, profileScan, dir, origin } = input2;
+  const folder = join25(dir, "rendered");
   rmSync6(folder, { recursive: true, force: true });
-  const work = join24(folder, ".work");
-  const first = await renderPages(list.slice(0, RENDER_PAGES), join24(work, "pages"), void 0, { look: true });
+  const work = join25(folder, ".work");
+  const first = await renderPages(list2.slice(0, RENDER_PAGES), join25(work, "pages"), void 0, { look: true });
   const homeRaw = bodies[0] ?? "";
-  const home = first.find((r) => r.url === list[0])?.html ?? "";
+  const home = first.find((r) => r.url === list2[0])?.html ?? "";
   const isApp = Boolean(home) && appShell(homeRaw) && drawnInBrowser(homeRaw, home);
   const routes = isApp ? hashRoutes(home).slice(0, RENDER_ROUTES) : [];
-  const second = routes.length ? await renderPages(routes.map((r) => `${origin}/${r}`), join24(work, "routes")) : [];
+  const second = routes.length ? await renderPages(routes.map((r) => `${origin}/${r}`), join25(work, "routes")) : [];
   const files = /* @__PURE__ */ new Set();
   const index = [];
   const taken = /* @__PURE__ */ new Set();
@@ -33809,13 +34017,13 @@ async function readInBrowser(input2) {
       if (MEDIA_ENDING.test(new URL(a).pathname)) assets.add(a);
     }
     if (!r.html) continue;
-    const i = list.indexOf(r.url);
+    const i = list2.indexOf(r.url);
     const u = new URL(r.url);
     const path = i >= 0 ? pages[i].path : `${u.pathname}${u.search}${u.hash}`;
     const raw = i >= 0 ? bodies[i] ?? "" : homeRaw;
     const drawn = drawnInBrowser(raw, r.html);
     const file2 = renderedName(path, taken);
-    writeFileSync19(join24(folder, file2), r.html);
+    writeFileSync19(join25(folder, file2), r.html);
     index.push({ path, file: file2, drawn });
     pageAssets(r.html.replace(/&quot;/g, '"'), r.url).forEach((a) => assets.add(a));
     addPageTags(site, scanPageTags(r.html, r.url), u.pathname + u.search);
@@ -33827,8 +34035,8 @@ async function readInBrowser(input2) {
     }
   }
   rmSync6(work, { recursive: true, force: true });
-  if (index.length) writeJson(join24(folder, "index.json"), index);
-  return { rendered: index.length, app: isApp ? { routes, files: [...files].sort() } : null, look: readLook(first.find((r) => r.url === list[0])?.look) };
+  if (index.length) writeJson(join25(folder, "index.json"), index);
+  return { rendered: index.length, app: isApp ? { routes, files: [...files].sort() } : null, look: readLook(first.find((r) => r.url === list2[0])?.look) };
 }
 async function migrateScanCommand(root, raw, opts = {}) {
   const source = normalizeSourceUrl(raw);
@@ -33853,13 +34061,13 @@ async function migrateScanCommand(root, raw, opts = {}) {
   out(`Scanning ${base} (${platform3})`);
   const robotsRes = await get(`${origin}/robots.txt`, "text/plain");
   const robots = robotsRes?.ok ? await robotsRes.text() : "";
-  if (robots) writeFileSync19(join24(dir, "robots.txt"), robots);
+  if (robots) writeFileSync19(join25(dir, "robots.txt"), robots);
   const cap = Math.min(opts.max ?? PAGE_CAP, PAGE_CAP);
   const fromSitemaps = await sitemapUrls(base, robots ? parseRobots(robots).sitemaps : [], cap * 5);
   const all = [.../* @__PURE__ */ new Set([`${base}/`, ...fromSitemaps.urls, ...fromSitemaps.urls.length ? [] : homeLinks(html, base)])];
-  const list = all.slice(0, cap);
+  const list2 = all.slice(0, cap);
   out(`  sitemaps: ${fromSitemaps.sitemaps.length}, addresses: ${all.length}${all.length > cap ? ` (the first ${cap} are read)` : ""}`);
-  const pages = new Array(list.length);
+  const pages = new Array(list2.length);
   const assets = /* @__PURE__ */ new Set();
   const bodies = [];
   const site = emptySiteTags();
@@ -33867,11 +34075,11 @@ async function migrateScanCommand(root, raw, opts = {}) {
   const inUse = /* @__PURE__ */ new Set();
   const profileScan = emptyProfileScan();
   let next = 0;
-  let read3 = 0;
+  let read4 = 0;
   const worker = async () => {
-    while (next < list.length) {
+    while (next < list2.length) {
       const i = next++;
-      const url2 = list[i];
+      const url2 = list2[i];
       let res = i === 0 ? null : await get(url2, void 0, "manual");
       const moved = res && res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
       if (moved && sameAddress(url2, moved)) res = await get(new URL(moved, url2).href);
@@ -33890,17 +34098,17 @@ async function migrateScanCommand(root, raw, opts = {}) {
           if (t.type === "selector" ? selectorInPage(t.value, body) === true : body.includes(t.value)) inUse.add(t);
         }
       }
-      if (++read3 % 50 === 0) out(`  pages read: ${read3} of ${list.length}`);
+      if (++read4 % 50 === 0) out(`  pages read: ${read4} of ${list2.length}`);
       if (i) await sleep3(PAUSE_MS);
     }
   };
   await Promise.all(Array.from({ length: SCAN_WORKERS }, worker));
-  out(`  opening up to ${Math.min(list.length, RENDER_PAGES)} pages in a browser`);
-  const browserRead = await readInBrowser({ list, bodies, pages, assets, site, profileScan, dir, origin });
+  out(`  opening up to ${Math.min(list2.length, RENDER_PAGES)} pages in a browser`);
+  const browserRead = await readInBrowser({ list: list2, bodies, pages, assets, site, profileScan, dir, origin });
   await addStylesheetAssets(assets);
   const wordpressApi = platform3 === "wordpress" ? await wordpressContent(base, dir) : false;
   if (wordpressApi) {
-    const media = readJson3(join24(dir, "content", "media.json")) ?? [];
+    const media = readJson3(join25(dir, "content", "media.json")) ?? [];
     media.forEach((m) => m.source_url && assets.add(m.source_url));
   }
   const known = new Set(pages.map((p) => p.path));
@@ -33926,14 +34134,14 @@ async function migrateScanCommand(root, raw, opts = {}) {
   const bare2 = registrableDomain(host);
   try {
     const { records, unread } = await collectSnapshot(bare2, { extraNames: [...site.ownNames, ...site.serverContainers], deadlineMs: 3e4 });
-    writeJson(join24(dir, "dns.json"), { records: records.slice(0, 600), unread: unread.slice(0, 300), services: dnsServices(records).slice(0, 40) });
+    writeJson(join25(dir, "dns.json"), { records: records.slice(0, 600), unread: unread.slice(0, 300), services: dnsServices(records).slice(0, 40) });
   } catch {
   }
   const profile = siteProfile(profileScan, { platform: platform3 });
-  const inventory = { source: base, platform: platform3, scannedAt: (/* @__PURE__ */ new Date()).toISOString(), sitemaps: fromSitemaps.sitemaps, pages, wordpressApi, skipped: Math.max(0, all.length - list.length), profile, rendered: browserRead.rendered, ...browserRead.app ? { app: browserRead.app } : {} };
-  writeJson(join24(dir, "inventory.json"), inventory);
-  writeJson(join24(dir, "assets.json"), [...assets].sort());
-  writeFileSync19(join24(dir, "home.html"), html);
+  const inventory = { source: base, platform: platform3, scannedAt: (/* @__PURE__ */ new Date()).toISOString(), sitemaps: fromSitemaps.sitemaps, pages, wordpressApi, skipped: Math.max(0, all.length - list2.length), profile, rendered: browserRead.rendered, ...browserRead.app ? { app: browserRead.app } : {} };
+  writeJson(join25(dir, "inventory.json"), inventory);
+  writeJson(join25(dir, "assets.json"), [...assets].sort());
+  writeFileSync19(join25(dir, "home.html"), html);
   const icons = await saveOldIcons(html, home.url, origin, dir);
   await saveOldStyles(html, home.url, dir);
   const palette = writePalette(dir, html, browserRead.look);
@@ -33955,7 +34163,7 @@ async function migrateScanCommand(root, raw, opts = {}) {
   } else out("  palette.json    no colors could be read: take them from the old site in your browser tool, never invent them.");
   if (wordpressApi) {
     out("  content/        the WordPress pages, posts, categories, tags, media and authors as JSON");
-    if (existsSync21(join24(dir, "posts"))) out("  posts/          the posts as Markdown for the blog block, each with its old address");
+    if (existsSync22(join25(dir, "posts"))) out("  posts/          the posts as Markdown for the blog block, each with its old address");
   } else if (platform3 === "wordpress") out("  The WordPress API is closed on this site: work from the pages, or ask the owner for an export (Tools > Export).");
   out();
   for (const line of profileLines(profile)) out(line);
@@ -33972,15 +34180,15 @@ var APP_FILE_CAP = 5e3;
 var APP_ROOT_FILES = ["/404.html", "/manifest.webmanifest", "/manifest.json", "/sw.js", "/service-worker.js", "/robots.txt", "/sitemap.xml", "/favicon.ico", "/favicon.svg", "/opengraph.jpg"];
 function scannedApp(root) {
   const hosts = scannedHosts(root);
-  return hosts.length === 1 && Boolean(readJson3(join24(hostDir(root, hosts[0]), "inventory.json"))?.app);
+  return hosts.length === 1 && Boolean(readJson3(join25(hostDir(root, hosts[0]), "inventory.json"))?.app);
 }
 async function migrateAppCommand(root) {
-  const scanned = scannedHosts(root).map((host2) => ({ host: host2, dir: hostDir(root, host2), inv: readJson3(join24(hostDir(root, host2), "inventory.json")) }));
+  const scanned = scannedHosts(root).map((host2) => ({ host: host2, dir: hostDir(root, host2), inv: readJson3(join25(hostDir(root, host2), "inventory.json")) }));
   if (!scanned.length) throw new CliError("Nothing scanned yet. Run: npx deployai@latest migrate scan <the old site address>", 1, "usage");
   const apps = scanned.filter((s) => s.inv?.app);
   if (!apps.length) throw new CliError("The scan found no app its script draws, so there are no app files to keep. Build the pages as your steps say.", 1, "usage");
   if (apps.length > 1) throw new CliError(`More than one app was scanned (${apps.map((a) => a.host).join(", ")}): each one is a site of its own, in a folder of its own.`, 1, "usage");
-  if (existsSync21(join24(root, "package.json"))) throw new CliError("This folder has a package.json, so it holds another project. The app's files are the whole site: run this in a folder with no other site in it.", 1, "usage");
+  if (existsSync22(join25(root, "package.json"))) throw new CliError("This folder has a package.json, so it holds another project. The app's files are the whole site: run this in a folder with no other site in it.", 1, "usage");
   const { host, dir, inv } = apps[0];
   const origin = new URL(inv.source).origin;
   const same4 = (u) => {
@@ -33996,10 +34204,10 @@ async function migrateAppCommand(root) {
     x.search = "";
     return x.toString();
   };
-  const assets = (readJson3(join24(dir, "assets.json")) ?? []).filter(same4);
+  const assets = (readJson3(join25(dir, "assets.json")) ?? []).filter(same4);
   const pages = inv.pages.filter((p) => p.status === 200 && !p.path.includes("?")).map((p) => origin + p.path);
   const extras = new Set(APP_ROOT_FILES.map((f) => origin + f));
-  const stateFile2 = join24(dir, "app-state.json");
+  const stateFile2 = join25(dir, "app-state.json");
   const state = readJson3(stateFile2) ?? { done: [], failed: [], bytes: 0 };
   const done = new Set(state.done);
   const queue = [...new Set([`${origin}/`, ...pages, ...inv.app.files, ...assets, ...extras].map(key2))].filter((u) => !done.has(u));
@@ -34017,7 +34225,7 @@ async function migrateAppCommand(root) {
       if (!extras.has(url2) && !state.failed.includes(url2)) state.failed.push(url2);
       continue;
     }
-    const file2 = join24(root, target);
+    const file2 = join25(root, target);
     mkdirSync14(dirname5(file2), { recursive: true });
     writeFileSync19(file2, res.body);
     state.bytes += res.body.byteLength;
@@ -34049,8 +34257,8 @@ async function migrateMediaCommand(root) {
   if (!hosts.length) throw new CliError("Nothing scanned yet. Run: npx deployai@latest migrate scan <the old site address>", 1, "usage");
   for (const host of hosts) {
     const dir = hostDir(root, host);
-    const assets = readJson3(join24(dir, "assets.json")) ?? [];
-    const stateFile2 = join24(dir, "media-state.json");
+    const assets = readJson3(join25(dir, "assets.json")) ?? [];
+    const stateFile2 = join25(dir, "media-state.json");
     const state = readJson3(stateFile2) ?? { done: [], failed: [], bytes: 0 };
     const done = new Set(state.done);
     const todo = assets.filter((a) => !done.has(a));
@@ -34079,7 +34287,7 @@ async function migrateMediaCommand(root) {
     }
     state.done = [...done];
     writeJson(stateFile2, state);
-    out(`  ${formatBytes(state.bytes)} in ${relative4(root, join24(dir, "media")).split(sep4).join("/")}${state.failed.length ? `, ${state.failed.length} could not be downloaded (listed in media-state.json)` : ""}`);
+    out(`  ${formatBytes(state.bytes)} in ${relative4(root, join25(dir, "media")).split(sep4).join("/")}${state.failed.length ? `, ${state.failed.length} could not be downloaded (listed in media-state.json)` : ""}`);
   }
   out("Copy the files the new pages use into the site's public folder at the same path (for example public/wp-content/uploads/...), so old image addresses keep working.");
 }
@@ -34103,16 +34311,16 @@ var BUILTIN_PATCH = /\b(?:Element|HTMLElement|Node|Document|EventTarget|Window|A
 function layoutInScripts(root) {
   const hits = [];
   const walk2 = (rel2, depth) => {
-    const abs = join24(root, rel2);
-    if (!existsSync21(abs) || depth > 6 || hits.length >= 20) return;
+    const abs = join25(root, rel2);
+    if (!existsSync22(abs) || depth > 6 || hits.length >= 20) return;
     for (const e3 of readdirSync7(abs, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const child = posix.join(rel2, e3.name);
       if (e3.isDirectory()) {
         if (!/^(node_modules|dist|\.astro|\.git|\.wrangler|\.deployai)$/.test(e3.name)) walk2(child, depth + 1);
         continue;
       }
-      if (!e3.isFile() || !/\.(astro|html|js|mjs|ts|tsx|jsx|vue|svelte)$/i.test(e3.name) || /\.min\.|\.d\.ts$/i.test(e3.name) || statSync3(join24(root, child)).size > 200 * 1024) continue;
-      const lines = readFileSync23(join24(root, child), "utf8").split("\n");
+      if (!e3.isFile() || !/\.(astro|html|js|mjs|ts|tsx|jsx|vue|svelte)$/i.test(e3.name) || /\.min\.|\.d\.ts$/i.test(e3.name) || statSync3(join25(root, child)).size > 200 * 1024) continue;
+      const lines = readFileSync24(join25(root, child), "utf8").split("\n");
       const reads = lines.some((l) => SCREEN_READ.test(l));
       lines.forEach((l, i) => {
         if (hits.length >= 20) return;
@@ -34129,12 +34337,12 @@ var MARKDOWN_POST_DIRS = ["src/content/posts", "src/content/blog", "content/post
 function markdownPostFiles(root) {
   const files = [];
   const walk2 = (rel2, depth) => {
-    const abs = join24(root, rel2);
-    if (!existsSync21(abs) || depth > 4 || files.length >= 2e3) return;
+    const abs = join25(root, rel2);
+    if (!existsSync22(abs) || depth > 4 || files.length >= 2e3) return;
     for (const e3 of readdirSync7(abs, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const child = posix.join(rel2, e3.name);
       if (e3.isDirectory()) walk2(child, depth + 1);
-      else if (e3.isFile() && /\.(md|mdx|markdown)$/i.test(e3.name) && statSync3(join24(root, child)).size <= 1024 * 1024) files.push({ file: child, text: readFileSync23(join24(root, child), "utf8") });
+      else if (e3.isFile() && /\.(md|mdx|markdown)$/i.test(e3.name) && statSync3(join25(root, child)).size <= 1024 * 1024) files.push({ file: child, text: readFileSync24(join25(root, child), "utf8") });
     }
   };
   for (const d of MARKDOWN_POST_DIRS) walk2(d, 0);
@@ -34144,16 +34352,16 @@ function migratePostsCommand(root) {
   const hosts = scannedHosts(root);
   const markdown = markdownPostFiles(root);
   if (!hosts.length && !markdown.length) throw new CliError("Nothing scanned yet. Run: npx deployai@latest migrate scan <the old site address>", 1, "usage");
-  if (!existsSync21(join24(root, "src/kit/schema.ts"))) throw new CliError("The dashboard is not in this folder yet. Run: npx deployai@latest blocks dashboard", 1, "usage");
+  if (!existsSync22(join25(root, "src/kit/schema.ts"))) throw new CliError("The dashboard is not in this folder yet. Run: npx deployai@latest blocks dashboard", 1, "usage");
   const posts = [];
   for (const host of hosts) {
     const dir = hostDir(root, host);
-    const inv = readJson3(join24(dir, "inventory.json"));
-    const list = readJson3(join24(dir, "content", "posts.json"));
-    if (inv && list?.length) posts.push(...wpPostsToKit({ origin: new URL(inv.source).origin, posts: list, categories: readJson3(join24(dir, "content", "categories.json")) ?? [], media: readJson3(join24(dir, "content", "media.json")) ?? [] }));
+    const inv = readJson3(join25(dir, "inventory.json"));
+    const list2 = readJson3(join25(dir, "content", "posts.json"));
+    if (inv && list2?.length) posts.push(...wpPostsToKit({ origin: new URL(inv.source).origin, posts: list2, categories: readJson3(join25(dir, "content", "categories.json")) ?? [], media: readJson3(join25(dir, "content", "media.json")) ?? [] }));
   }
   posts.push(...markdownPostsToKit(markdown));
-  const file2 = join24(root, "src/kit/moved-posts.json");
+  const file2 = join25(root, "src/kit/moved-posts.json");
   const had = readJson3(file2) ?? [];
   if (!posts.length && !had.length) {
     out("No posts in the scan or in this folder. If the old site has posts, write src/kit/moved-posts.json yourself: .deployai/blocks/dashboard.md says how.");
@@ -34203,31 +34411,31 @@ function productPictureTarget(root, src) {
 async function migrateProductsCommand(root) {
   const hosts = scannedHosts(root);
   if (!hosts.length) throw new CliError("Nothing scanned yet. Run: npx deployai@latest migrate scan <the old site address>", 1, "usage");
-  if (!existsSync21(join24(root, "src/kit/schema.ts"))) throw new CliError("The dashboard is not in this folder yet. Run: npx deployai@latest blocks dashboard", 1, "usage");
+  if (!existsSync22(join25(root, "src/kit/schema.ts"))) throw new CliError("The dashboard is not in this folder yet. Run: npx deployai@latest blocks dashboard", 1, "usage");
   const products = [];
   for (const host of hosts) {
     const dir = hostDir(root, host);
-    const inv = readJson3(join24(dir, "inventory.json"));
+    const inv = readJson3(join25(dir, "inventory.json"));
     if (!inv) continue;
     const origin = new URL(inv.source).origin;
-    let list = readJson3(join24(dir, "content", "store-products.json"));
-    let variations = readJson3(join24(dir, "content", "store-variations.json")) ?? [];
-    if (!list) {
+    let list2 = readJson3(join25(dir, "content", "store-products.json"));
+    let variations = readJson3(join25(dir, "content", "store-variations.json")) ?? [];
+    if (!list2) {
       out(`${host}: reading the shop's products...`);
-      list = await storeApiList(origin, "");
-      if (!list) {
+      list2 = await storeApiList(origin, "");
+      if (!list2) {
         out(`${host}: no public WooCommerce shop. If the old site sells, write ${MOVED_PRODUCTS_FILE} yourself: .deployai/blocks/dashboard.md says how.`);
         continue;
       }
-      variations = (list.some((p) => p.variations?.length) ? await storeApiList(origin, "&type=variation") : []) ?? [];
-      writeJson(join24(dir, "content", "store-products.json"), list);
-      writeJson(join24(dir, "content", "store-variations.json"), variations);
+      variations = (list2.some((p) => p.variations?.length) ? await storeApiList(origin, "&type=variation") : []) ?? [];
+      writeJson(join25(dir, "content", "store-products.json"), list2);
+      writeJson(join25(dir, "content", "store-variations.json"), variations);
     }
-    out(`${host}: ${list.length} products, ${variations.length} sizes`);
-    products.push(...wcProductsToKit({ origin, products: list, variations }));
+    out(`${host}: ${list2.length} products, ${variations.length} sizes`);
+    products.push(...wcProductsToKit({ origin, products: list2, variations }));
     const pictures = [...new Set(products.flatMap((p) => p.images.map((i) => i.src)))].filter((src) => {
       const target = productPictureTarget(root, src);
-      return target && !existsSync21(target);
+      return target && !existsSync22(target);
     });
     if (pictures.length) out(`  downloading ${pictures.length} pictures into public/...`);
     const failed = /* @__PURE__ */ new Set();
@@ -34248,9 +34456,9 @@ async function migrateProductsCommand(root) {
       await sleep3(PAUSE_MS / 3);
     }
     if (pictures.length) out(`  ${formatBytes(bytes)} of pictures${failed.size ? `, ${failed.size} could not be downloaded and were left out` : ""}`);
-    for (const p of products) p.images = p.images.filter((img) => !failed.has(img.src) && (!img.src.startsWith("/") || existsSync21(productPictureTarget(root, img.src) ?? "")));
+    for (const p of products) p.images = p.images.filter((img) => !failed.has(img.src) && (!img.src.startsWith("/") || existsSync22(productPictureTarget(root, img.src) ?? "")));
   }
-  const file2 = join24(root, MOVED_PRODUCTS_FILE);
+  const file2 = join25(root, MOVED_PRODUCTS_FILE);
   const had = readJson3(file2) ?? [];
   if (!products.length && !had.length) return;
   const keys = new Set(had.flatMap((p) => [p.slug, p.path ?? ""]).filter(Boolean));
@@ -34273,15 +34481,15 @@ async function migrateProductsCommand(root) {
 function migratePagesCommand(root) {
   const hosts = scannedHosts(root);
   if (!hosts.length) throw new CliError("Nothing scanned yet. Run: npx deployai@latest migrate scan <the old site address>", 1, "usage");
-  if (!existsSync21(join24(root, "src/kit/schema.ts"))) throw new CliError("The dashboard is not in this folder yet. Run: npx deployai@latest blocks dashboard", 1, "usage");
-  const file2 = join24(root, MOVED_PAGES_FILE);
+  if (!existsSync22(join25(root, "src/kit/schema.ts"))) throw new CliError("The dashboard is not in this folder yet. Run: npx deployai@latest blocks dashboard", 1, "usage");
+  const file2 = join25(root, MOVED_PAGES_FILE);
   const before = readJson3(file2);
   const pages = [];
   for (const host of hosts) {
     const dir = hostDir(root, host);
-    const inv = readJson3(join24(dir, "inventory.json"));
+    const inv = readJson3(join25(dir, "inventory.json"));
     if (!inv) continue;
-    const homeHtml = existsSync21(join24(dir, "home.html")) ? readFileSync23(join24(dir, "home.html"), "utf8") : null;
+    const homeHtml = existsSync22(join25(dir, "home.html")) ? readFileSync24(join25(dir, "home.html"), "utf8") : null;
     for (const p of movedPagesFromScan({ pages: inv.pages, homeHtml, origin: new URL(inv.source).origin })) if (!pages.some((x) => x.path === p.path)) pages.push(p);
   }
   const kept = before?.length ? pages.filter((p) => before.some((b) => b.path === p.path)) : pages;
@@ -34292,12 +34500,12 @@ function migratePagesCommand(root) {
 function migrateLegalCommand(root) {
   const hosts = scannedHosts(root);
   if (!hosts.length) throw new CliError("Nothing scanned yet. Run: npx deployai@latest migrate scan <the old site address>", 1, "usage");
-  if (!existsSync21(join24(root, "src/kit/schema.ts"))) throw new CliError("The dashboard is not in this folder yet. Run: npx deployai@latest blocks dashboard", 1, "usage");
+  if (!existsSync22(join25(root, "src/kit/schema.ts"))) throw new CliError("The dashboard is not in this folder yet. Run: npx deployai@latest blocks dashboard", 1, "usage");
   const pages = [];
   const site = emptySiteTags();
   for (const host of hosts) {
     const dir = hostDir(root, host);
-    pages.push(...readJson3(join24(dir, "inventory.json"))?.pages ?? []);
+    pages.push(...readJson3(join25(dir, "inventory.json"))?.pages ?? []);
     const found = readJson3(tagsFile(dir));
     if (found) {
       site.tags.push(...found.tags);
@@ -34305,7 +34513,7 @@ function migrateLegalCommand(root) {
       site.forms.push(...found.forms);
     }
   }
-  const file2 = join24(root, MOVED_LEGAL_FILE);
+  const file2 = join25(root, MOVED_LEGAL_FILE);
   const legal = { ...movedLegalFromScan({ pages, site }), docs: readJson3(file2)?.docs ?? [] };
   writeFileSync19(file2, JSON.stringify(legal, null, 1));
   out(`Wrote ${MOVED_LEGAL_FILE}: ${legal.duties.length} rows for the dashboard's Documents page, ${legal.forms.length} forms, ${legal.services.length} outside services.`);
@@ -34317,12 +34525,12 @@ function migrateRedirectsCommand(root) {
   if (!hosts.length) throw new CliError("Nothing scanned yet. Run: npx deployai@latest migrate scan <the old site address>", 1, "usage");
   const lines = /* @__PURE__ */ new Set();
   for (const host of hosts) {
-    const inv = readJson3(join24(hostDir(root, host), "inventory.json"));
+    const inv = readJson3(join25(hostDir(root, host), "inventory.json"));
     if (inv) redirectLines(inv).forEach((l) => lines.add(l));
   }
-  const publicDir = join24(root, "public");
-  const file2 = join24(existsSync21(publicDir) ? publicDir : root, "_redirects");
-  const before = existsSync21(file2) ? readFileSync23(file2, "utf8").split(/\r?\n/).filter(Boolean) : [];
+  const publicDir = join25(root, "public");
+  const file2 = join25(existsSync22(publicDir) ? publicDir : root, "_redirects");
+  const before = existsSync22(file2) ? readFileSync24(file2, "utf8").split(/\r?\n/).filter(Boolean) : [];
   const added = [...lines].filter((l) => !before.some((b) => b.split(/\s+/)[0] === l.split(/\s+/)[0]));
   writeFileSync19(file2, [...before, ...added].join("\n") + "\n");
   out(`${relative4(root, file2).split(sep4).join("/")}: ${added.length} added, ${before.length + added.length} in all (at most 2,000; no query strings).`);
@@ -34330,14 +34538,19 @@ function migrateRedirectsCommand(root) {
 }
 function allowedRedirects(root) {
   const map2 = /* @__PURE__ */ new Map();
-  for (const file2 of [join24(root, "public", "_redirects"), join24(root, "_redirects")]) {
-    if (!existsSync21(file2)) continue;
-    for (const line of readFileSync23(file2, "utf8").split(/\r?\n/)) {
+  for (const file2 of [join25(root, "public", "_redirects"), join25(root, "_redirects")]) {
+    if (!existsSync22(file2)) continue;
+    for (const line of readFileSync24(file2, "utf8").split(/\r?\n/)) {
       const [from, to] = line.trim().split(/\s+/);
       if (from && to && !from.startsWith("#")) map2.set(from, to);
     }
   }
   return map2;
+}
+var LOOK_ROUNDS = 3;
+function lookRound(rounds, key2, id2) {
+  const earlier = (rounds[key2] ?? []).filter((h) => h !== id2);
+  return { earlier, last: earlier.length >= LOOK_ROUNDS - 1 };
 }
 var PREVIEW_TRIES = 6;
 var PREVIEW_RETRY_MS = 2e4;
@@ -34362,11 +34575,11 @@ async function migrateTagsCommand(root, ctx, opts) {
     const [k, v] = a.split("=");
     if (!QUESTION_KEYS.includes(k) || !ANSWERS.includes(v)) throw new CliError(`Not an answer: ${a}. Use one of ${QUESTION_KEYS.join(", ")} = ${ANSWERS.join(", ")}, for example serverPixel=yes.`, 1, "usage");
   }
-  const urls = opts.requests ? readFileSync23(resolve6(root, opts.requests), "utf8").split(/\r?\n/) : [];
+  const urls = opts.requests ? readFileSync24(resolve6(root, opts.requests), "utf8").split(/\r?\n/) : [];
   for (const host of hosts) {
     const dir = hostDir(root, host);
     const site = readJson3(tagsFile(dir));
-    const inv = readJson3(join24(dir, "inventory.json"));
+    const inv = readJson3(join25(dir, "inventory.json"));
     if (!site || !inv) continue;
     const state = readJson3(stateFile(dir)) ?? {};
     if (urls.length && opts.fired) {
@@ -34412,9 +34625,9 @@ var TAG_WORDS = {
   event_lost: "is an event the old pages send, and it is gone"
 };
 async function previewLook(root, hosts, preview) {
-  const old = hosts.map((h) => readJson3(join24(hostDir(root, h), "palette.json"))).find((p) => p?.from === "browser" && Object.keys(p.roles ?? {}).length);
+  const old = hosts.map((h) => readJson3(join25(hostDir(root, h), "palette.json"))).find((p) => p?.from === "browser" && Object.keys(p.roles ?? {}).length);
   if (!old) return null;
-  const work = join24(root, MIGRATION_DIR, ".look-work");
+  const work = join25(root, MIGRATION_DIR, ".look-work");
   try {
     const [r] = await renderPages([previewPage(preview, "/")], work, void 0, { look: true });
     const now = readLook(r?.look);
@@ -34453,21 +34666,21 @@ async function checkFeatures(inv, fetchPage) {
 }
 var PICTURE_CAP = 300;
 function shopFindings(root, hosts) {
-  const moved = readJson3(join24(root, MOVED_PRODUCTS_FILE)) ?? [];
+  const moved = readJson3(join25(root, MOVED_PRODUCTS_FILE)) ?? [];
   const split = [];
   for (const host of hosts) {
     const dir = hostDir(root, host);
-    const count = Math.max((readJson3(join24(dir, "content", "store-products.json")) ?? []).length, (readJson3(join24(dir, "content", "product.json")) ?? []).length);
+    const count = Math.max((readJson3(join25(dir, "content", "store-products.json")) ?? []).length, (readJson3(join25(dir, "content", "product.json")) ?? []).length);
     if (count && !moved.length) split.push(`${host} sells ${count} products, and ${MOVED_PRODUCTS_FILE} has none`);
   }
   const copies = (path) => {
     const clean3 = path.replace(/^\/+|\/+$/g, "");
     if (!clean3 || clean3.includes("..")) return [];
-    return [`public/${clean3}/index.html`, `public/${clean3}.html`, `src/pages/${clean3}.astro`, `src/pages/${clean3}.html`, `src/pages/${clean3}/index.astro`, `src/pages/${clean3}/index.html`].filter((f) => existsSync21(join24(root, f)));
+    return [`public/${clean3}/index.html`, `public/${clean3}.html`, `src/pages/${clean3}.astro`, `src/pages/${clean3}.html`, `src/pages/${clean3}/index.astro`, `src/pages/${clean3}/index.html`].filter((f) => existsSync22(join25(root, f)));
   };
   const copied = moved.flatMap((p) => p.path ? copies(p.path) : []);
   if (copied.length) split.push(`${copied.length} moved products still have a copied page, like ${copied[0]}`);
-  const missing = [...new Set(moved.flatMap((p) => (p.images ?? []).map((i) => i.src)))].filter((src) => src.startsWith("/") && !existsSync21(productPictureTarget(root, src) ?? join24(root, "public", ".never")));
+  const missing = [...new Set(moved.flatMap((p) => (p.images ?? []).map((i) => i.src)))].filter((src) => src.startsWith("/") && !existsSync22(productPictureTarget(root, src) ?? join25(root, "public", ".never")));
   return { split, missing };
 }
 async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RETRY_MS, look = {}) {
@@ -34495,7 +34708,7 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
   const featureChecks = [];
   const flaws = /* @__PURE__ */ new Map();
   for (const host of hosts) {
-    const inv = readJson3(join24(hostDir(root, host), "inventory.json"));
+    const inv = readJson3(join25(hostDir(root, host), "inventory.json"));
     const oldSite = readJson3(tagsFile(hostDir(root, host)));
     const state = readJson3(stateFile(hostDir(root, host))) ?? {};
     const nextSite = emptySiteTags();
@@ -34559,8 +34772,8 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
       if (there?.ok) findings.push({ path, problem: "link_broken", detail: from });
       await sleep3(PAUSE_MS / 3);
     }
-    const planFile = join24(root, MIGRATION_DIR, "plan.md");
-    const planRows = existsSync21(planFile) ? parsePlanFeatures(readFileSync23(planFile, "utf8")) : [];
+    const planFile = join25(root, MIGRATION_DIR, "plan.md");
+    const planRows = existsSync22(planFile) ? parsePlanFeatures(readFileSync24(planFile, "utf8")) : [];
     for (const r of replacedPages(planRows, inv?.pages ?? [])) if (onlyHere(r.path)) findings.push({ path: r.path, problem: "replaced", detail: r.row });
     if (only) perHost.push({ host, checked: checked - checkedBefore, problems: findings.length - findingsBefore, pages: findings.slice(findingsBefore), seen: [], found: [], removed: state.removed ?? [], features: [] });
     else if (oldSite) {
@@ -34594,7 +34807,7 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
   }
   const shop = only ? { split: [], missing: [] } : shopFindings(root, hosts);
   const words = { missing: "not found on the preview", moved: "moved to", error: "answers", title_lost: "lost its title", description_lost: "lost its description", link_broken: "opens on the old site but not on the preview, linked from", replaced: 'is "Replaced with" in the plan, row' };
-  const report2 = join24(root, MIGRATION_DIR, "verify.json");
+  const report2 = join25(root, MIGRATION_DIR, "verify.json");
   writeJson(report2, { checkedAt: (/* @__PURE__ */ new Date()).toISOString(), preview: preview.origin, checked, findings, credits: [...credits.keys()], vendors: [...vendors.keys()], tags: tagFindings, leftOnOld, features: featureChecks });
   const writeLook = (changes) => writeJson(report2, { ...readJson3(report2), look: changes });
   const brokenFeatures = featureChecks.filter((c) => !c.ok);
@@ -34636,7 +34849,7 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
     blockedBy(...[...flaws.values()].some((f) => f.kind === "html_code") ? ["html_codes"] : [], ...[...flaws.values()].some((f) => f.kind === "placeholder") ? ["placeholder_content"] : [], ...[...flaws.values()].some((f) => f.kind === "sample") ? ["sample_content"] : []);
     process.exitCode = 1;
   }
-  const probeWork = join24(root, MIGRATION_DIR, ".probe-work");
+  const probeWork = join25(root, MIGRATION_DIR, ".probe-work");
   const isMove = Boolean(readChoices(root)) && !scannedApp(root);
   const probed = isMove ? await probePages(movePages(root).filter((u) => onlyHere(new URL(u).pathname)).map((u) => {
     const o = new URL(u);
@@ -34644,8 +34857,16 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
   }), probeWork).finally(() => rmSync6(probeWork, { recursive: true, force: true })) : [];
   const isVisitor = (k) => k === "widget_dead" || k === "tracker_before_consent" || k === "phone_overflow";
   const visitor = (probed ? probeFindings(probed) : []).filter((f) => isVisitor(f.kind));
-  const auditParts = isMove ? readJson3(join24(root, AUDIT_FILE))?.parts : void 0;
-  let partsLost = probed && auditParts ? partsFindings(auditParts, probed) : [];
+  const auditParts = isMove ? readJson3(join25(root, AUDIT_FILE))?.parts : void 0;
+  const fresh = isMove && buildPathOf(root).path === "fresh";
+  const roundsFile = join25(root, MIGRATION_DIR, "rounds.json");
+  const roundKey = only ?? "*";
+  const roundId = createHash7("sha256").update(preview.href).digest("hex").slice(0, 16);
+  const rounds = readJson3(roundsFile) ?? {};
+  const { earlier, last } = lookRound(rounds, roundKey, roundId);
+  const lastRound = !fresh && last;
+  const left = [];
+  let partsLost = probed && auditParts && !fresh ? partsFindings(auditParts, probed) : [];
   if (partsLost.length && auditParts) {
     const again = new Set(partsLost.map((f) => f.page));
     const urls = movePages(root).map((u) => new URL(u)).filter((o) => again.has(o.pathname)).map((o) => previewPage(preview, o.pathname + o.search));
@@ -34664,13 +34885,27 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
     out("audit.json was measured by an older DeployAI, so the old site's fonts, colors and what stays at the top while scrolling were not compared. Run npx deployai@latest migrate audit, then verify again.");
     process.exitCode = 1;
   }
-  if (partsLost.length) {
+  if (partsLost.length && lastRound) {
+    for (const f of partsLost) left.push(`${readableUrl(f.page)}  ${f.width}  ${f.what}`);
+  } else if (partsLost.length) {
     out("The preview does not keep these parts of the old site:");
     for (const f of partsLost) out(`  ${readableUrl(f.page)}  ${f.width}  ${f.what}`);
     out("Build each slider as the old one works (the same items, as many at a time, fade or slide, moving by itself, arrows and dots), and show each part the old site shows at one width at that width only, with its own picture. Deploy again and run verify again.");
     blockedBy("parts_changed");
     process.exitCode = 1;
   } else if (isMove && probed && !auditParts) out("audit.json has no sliders or one width parts yet, so they were not checked: run npx deployai@latest migrate audit, then verify again.");
+  const oldContent = fresh ? readJson3(join25(root, AUDIT_FILE))?.content?.filter((c) => onlyHere(c.page)) : void 0;
+  const contentLost = fresh && probed && oldContent ? contentFindings(oldContent, probed) : [];
+  if (contentLost.length) {
+    out("The fresh build left out content of the old page:");
+    for (const f of contentLost) out(`  ${readableUrl(f.page)}  ${f.what}`);
+    out("Put every word, picture, form and link of the old page on the new one, in the new layout. Deploy again and run verify again.");
+    blockedBy("content_lost");
+    process.exitCode = 1;
+  } else if (fresh && probed && !oldContent?.length) {
+    out("audit.json has no content of the old page yet, so the fresh build was not checked against it: run npx deployai@latest migrate audit, then verify again.");
+    process.exitCode = 1;
+  }
   if (visitor.length) {
     out("A visitor meets this on the preview:");
     for (const f of visitor) out(`  ${readableUrl(f.page)}  ${f.width}  ${f.what}`);
@@ -34704,18 +34939,22 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
     blockedBy("image_missing");
     process.exitCode = 1;
   }
-  const planRowsAll = existsSync21(join24(root, MIGRATION_DIR, "plan.md")) ? parsePlanFeatures(readFileSync23(join24(root, MIGRATION_DIR, "plan.md"), "utf8")) : [];
+  const planRowsAll = existsSync22(join25(root, MIGRATION_DIR, "plan.md")) ? parsePlanFeatures(readFileSync24(join25(root, MIGRATION_DIR, "plan.md"), "utf8")) : [];
   const asked = lookChangesAsked(planRowsAll);
   const lookRead = await previewLook(root, hosts, preview);
-  const lookChanges = (lookRead?.changes ?? []).filter((c) => "role" in c ? !asked.colors : !asked.fonts);
-  if (lookChanges.length) {
+  const brand = /* @__PURE__ */ new Set(["button", "buttonText", "link", "heading"]);
+  const lookChanges = (lookRead?.changes ?? []).filter((c) => "role" in c ? !asked.colors && (!fresh || brand.has(c.role)) : !asked.fonts && !fresh);
+  if (lookChanges.length && lastRound) {
+    writeLook(lookChanges);
+    for (const c of lookChanges) left.push(lookChangeLine(c));
+  } else if (lookChanges.length) {
     out("The preview does not keep the old site's colors and fonts (palette.json in .deployai/migration/<host>):");
     for (const c of lookChanges) out(`  ${lookChangeLine(c)}`);
     writeLook(lookChanges);
     out("Use the old site's own colors and fonts from palette.json, deploy again and run verify again. Only if the owner asked for other ones: give the plan a row Colors (or Fonts) with the status Replaced with <what they asked for>.");
     blockedBy(...lookChanges.some((c) => "role" in c) ? ["colors_changed"] : [], ...lookChanges.some((c) => "font" in c) ? ["fonts_changed"] : []);
     process.exitCode = 1;
-  } else if (lookRead === null && hosts.some((h) => existsSync21(join24(hostDir(root, h), "palette.json")))) {
+  } else if (lookRead === null && hosts.some((h) => existsSync22(join25(hostDir(root, h), "palette.json")))) {
     out("No browser could read the preview here, so its colors and fonts were not compared with palette.json: compare them yourself in your browser tool.");
   }
   if (tagFindings.length) {
@@ -34727,19 +34966,26 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
     process.exitCode = 1;
   }
   iphoneScanHint(root);
-  const clean3 = !findings.length && !tagFindings.length && !credits.size && !vendors.size && !flaws.size && !visitor.length && !leftOnOld.length && !brokenFeatures.length && !lookChanges.length && !shop.split.length && !shop.missing.length;
-  for (const h of perHost) {
-    const dir = hostDir(root, h.host);
-    const verify = { checkedAt: (/* @__PURE__ */ new Date()).toISOString(), ...only ? { page: only } : {}, pagesChecked: h.checked, pageProblems: h.problems, pageFindings: h.pages.map((f) => ({ path: f.path.slice(0, 300), problem: f.problem })).slice(0, 150), findings: h.found.map((f) => ({ problem: f.problem, what: f.what.slice(0, 240), ...f.detail ? { detail: f.detail.slice(0, 300) } : {}, ...f.page ? { page: f.page.slice(0, 300) } : {} })).slice(0, 300), seen: h.seen.slice(0, 300), removed: h.removed, vendors: [...vendors.keys()].map((v) => v.slice(0, 80)).slice(0, 40), ...h.features.length ? { featureChecks: h.features.slice(0, 60).map((c) => ({ ...c, page: c.page.slice(0, 300) })) } : {} };
-    writeJson(join24(dir, "verify-report.json"), { report: verify });
-    await sendReport(root, ctx, h.host, clean3 ? "verify" : null, verify);
-  }
-  const measured = await compareLooks(root, previewRaw, { maxDiff: look.maxDiff, ...only ? { only: onlyHere } : {} });
-  if (!measured && readChoices(root) && !scannedApp(root)) {
+  const measured = fresh ? null : await compareLooks(root, previewRaw, { maxDiff: look.maxDiff, reportOnly: true, ...only ? { only: onlyHere } : {} });
+  if (!fresh && !measured && readChoices(root) && !scannedApp(root)) {
     out("Nothing measured the preview against the old site: there are no pictures of it. Shoot them, then run verify again:");
     for (const u of movePages(root)) out(`  npx deployai@latest shot ${u} --out .deployai/migration/before --again`);
     blockedBy("look_unmeasured");
     process.exitCode = 1;
+  }
+  if (left.length) {
+    out(`Round ${LOOK_ROUNDS} of ${LOOK_ROUNDS} on the look is done, so stop fixing it. Left for the team (also in the move report):`);
+    for (const l of left) out(`  ${l}`);
+    out("Name this list in your last message. The team decides what is fixed next.");
+  }
+  if (!fresh && (partsLost.length || lookChanges.length) && !lastRound) writeJson(roundsFile, { ...rounds, [roundKey]: [...earlier, roundId].slice(-10) });
+  const picture2 = (measured?.pages ?? []).filter((p) => p.percent !== null).slice(0, 20).map((p) => ({ page: p.page.slice(0, 300), width: p.width, percent: p.percent, moving: p.maskedPercent ?? 0 }));
+  const clean3 = !findings.length && !tagFindings.length && !credits.size && !vendors.size && !flaws.size && !visitor.length && !leftOnOld.length && !brokenFeatures.length && (!lookChanges.length || lastRound) && !contentLost.length && !shop.split.length && !shop.missing.length;
+  for (const h of perHost) {
+    const dir = hostDir(root, h.host);
+    const verify = { checkedAt: (/* @__PURE__ */ new Date()).toISOString(), ...only ? { page: only } : {}, ...left.length ? { left: left.map((l) => l.slice(0, 240)).slice(0, 60) } : {}, ...picture2.length ? { picture: picture2 } : {}, pagesChecked: h.checked, pageProblems: h.problems, pageFindings: h.pages.map((f) => ({ path: f.path.slice(0, 300), problem: f.problem })).slice(0, 150), findings: h.found.map((f) => ({ problem: f.problem, what: f.what.slice(0, 240), ...f.detail ? { detail: f.detail.slice(0, 300) } : {}, ...f.page ? { page: f.page.slice(0, 300) } : {} })).slice(0, 300), seen: h.seen.slice(0, 300), removed: h.removed, vendors: [...vendors.keys()].map((v) => v.slice(0, 80)).slice(0, 40), ...h.features.length ? { featureChecks: h.features.slice(0, 60).map((c) => ({ ...c, page: c.page.slice(0, 300) })) } : {} };
+    writeJson(join25(dir, "verify-report.json"), { report: verify });
+    await sendReport(root, ctx, h.host, clean3 ? "verify" : null, verify);
   }
   if (!findings.length) {
     out(`All ${checked} old addresses open on the preview with their title and description.`);
@@ -34761,7 +35007,7 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
 var PROBE_MS = 6e3;
 var REASON_KEY = { api: "hostForApi", site: "hostForSite", npm: "hostForNpm", old_site: "hostForOldSite", media: "hostForMedia" };
 var NO_ANSWER_KEY = { dns: "hostNoAnswerDns", timeout: "hostNoAnswerTimeout", tls: "hostNoAnswerTls" };
-var read2 = (file2) => {
+var read3 = (file2) => {
   try {
     return readJson(file2);
   } catch {
@@ -34801,9 +35047,9 @@ function moveHosts(root) {
   const media = [];
   for (const host of scannedHosts(root)) {
     const dir = hostDir(root, host);
-    const inv = read2(join25(dir, "inventory.json"));
+    const inv = read3(join26(dir, "inventory.json"));
     sources.push(inv?.source ?? host);
-    for (const u of read2(join25(dir, "assets.json")) ?? []) if (typeof u === "string") media.push(u);
+    for (const u of read3(join26(dir, "assets.json")) ?? []) if (typeof u === "string") media.push(u);
   }
   return { sources, media };
 }
@@ -34842,13 +35088,13 @@ async function hostsCommand(root, ctx, opts = {}, fetcher = fetch) {
 }
 
 // src/commands/sound.ts
-import { existsSync as existsSync22, readFileSync as readFileSync24, rmSync as rmSync7, writeFileSync as writeFileSync20 } from "fs";
+import { existsSync as existsSync23, readFileSync as readFileSync25, rmSync as rmSync7, writeFileSync as writeFileSync20 } from "fs";
 import { homedir as homedir4 } from "os";
-import { join as join26 } from "path";
+import { join as join27 } from "path";
 var SETTINGS = ".claude/settings.local.json";
 var TITLE_ENV = "CLAUDE_CODE_DISABLE_TERMINAL_TITLE";
 var AGENT_SCRIPT = ".deployai/agent-sound.mjs";
-function agentScript(sounds, config2 = join26(configDir(), "config.json")) {
+function agentScript(sounds, config2 = join27(configDir(), "config.json")) {
   return `// DeployAI's sound and tab dot for Claude Code. Written by: npx deployai@latest sound agent on. Removed by: sound agent off.
 // Stays on this computer and sends nothing. Reads the event's list of running tasks, never the prompt or the conversation.
 import { spawn } from 'node:child_process';
@@ -34926,16 +35172,16 @@ function foreignHooks(files) {
   return [...found];
 }
 function agentOn(root, opts = {}) {
-  const file2 = join26(root, SETTINGS);
+  const file2 = join27(root, SETTINGS);
   const obj = readObject(file2);
   if (!obj) throw new CliError(`${SETTINGS} is not valid JSON, so it was left as is.`, 1, "allow_file");
-  const home = process.env.CLAUDE_CONFIG_DIR || join26(opts.home ?? homedir4(), ".claude");
-  if (!opts.alongside && foreignHooks([join26(home, "settings.json"), join26(root, ".claude/settings.json"), file2]).length) return "has_own";
+  const home = process.env.CLAUDE_CONFIG_DIR || join27(opts.home ?? homedir4(), ".claude");
+  if (!opts.alongside && foreignHooks([join27(home, "settings.json"), join27(root, ".claude/settings.json"), file2]).length) return "has_own";
   writeSoundFiles();
   ensureDeployaiDir(root);
-  const script = join26(root, AGENT_SCRIPT);
+  const script = join27(root, AGENT_SCRIPT);
   const text4 = agentScript(soundsDir());
-  const scriptSame = existsSync22(script) && readFileSync24(script, "utf8") === text4;
+  const scriptSame = existsSync23(script) && readFileSync25(script, "utf8") === text4;
   if (!scriptSame) writeFileSync20(script, text4);
   const hooks = hooksOf(obj);
   const env = obj.env && typeof obj.env === "object" ? obj.env : {};
@@ -34954,7 +35200,7 @@ function agentOn(root, opts = {}) {
   return added || !scriptSame ? "on" : "already";
 }
 function agentOff(root) {
-  const file2 = join26(root, SETTINGS);
+  const file2 = join27(root, SETTINGS);
   const obj = readObject(file2);
   if (!obj) throw new CliError(`${SETTINGS} is not valid JSON, so it was left as is.`, 1, "allow_file");
   const hooks = hooksOf(obj);
@@ -34976,8 +35222,8 @@ function agentOff(root) {
     else delete obj.hooks;
     writeObject(file2, obj);
   }
-  const script = join26(root, AGENT_SCRIPT);
-  if (existsSync22(script)) {
+  const script = join27(root, AGENT_SCRIPT);
+  if (existsSync23(script)) {
     rmSync7(script);
     removed = true;
   }
@@ -35079,10 +35325,10 @@ async function voiceCommand(root, action, value2, ctx) {
   out(t(cfg.voice === true ? soundWanted(cfg) ? "voiceOn" : "voiceNeedsSound" : "voiceOff"));
 }
 function refreshAgentScript(root) {
-  const script = join26(root, AGENT_SCRIPT);
-  if (!existsSync22(script)) return false;
+  const script = join27(root, AGENT_SCRIPT);
+  if (!existsSync23(script)) return false;
   const text4 = agentScript(soundsDir());
-  const now = readFileSync24(script, "utf8");
+  const now = readFileSync25(script, "utf8");
   if (now === text4 || !now.startsWith("// DeployAI's sound and tab dot")) return false;
   writeSoundFiles();
   writeFileSync20(script, text4);
@@ -35232,8 +35478,8 @@ async function claimCommand(root, ctx, opts) {
 }
 
 // src/commands/backup.ts
-import { existsSync as existsSync23, writeFileSync as writeFileSync21 } from "fs";
-import { join as join27 } from "path";
+import { existsSync as existsSync24, writeFileSync as writeFileSync21 } from "fs";
+import { join as join28 } from "path";
 var WAIT_MS4 = 20 * 6e4;
 var EVERY_MS = 3e3;
 async function backupCommand(root, ctx) {
@@ -35266,8 +35512,8 @@ async function backupCommand(root, ctx) {
   return { file: file2 };
 }
 function freeName(root, name) {
-  let file2 = join27(root, name);
-  for (let n2 = 2; existsSync23(file2); n2++) file2 = join27(root, name.replace(/\.zip$/, `-${n2}.zip`));
+  let file2 = join28(root, name);
+  for (let n2 = 2; existsSync24(file2); n2++) file2 = join28(root, name.replace(/\.zip$/, `-${n2}.zip`));
   return file2;
 }
 
@@ -35419,12 +35665,12 @@ async function requestsOpenCommand(root, ctx, path, open2) {
 
 // src/commands/start.ts
 import { spawnSync as spawnSync5 } from "child_process";
-import { existsSync as existsSync24, readdirSync as readdirSync8, statSync as statSync4, writeFileSync as writeFileSync23 } from "fs";
-import { join as join29, relative as relative5, resolve as resolve7 } from "path";
+import { existsSync as existsSync25, readdirSync as readdirSync8, statSync as statSync4, writeFileSync as writeFileSync23 } from "fs";
+import { join as join30, relative as relative5, resolve as resolve7 } from "path";
 
 // src/commands/starter.ts
 import { writeFileSync as writeFileSync22 } from "fs";
-import { join as join28 } from "path";
+import { join as join29 } from "path";
 var esc2 = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 var TEXT = {
   he: { title: "\u05D4\u05D0\u05EA\u05E8 \u05E9\u05DC\u05D9", soon: "\u05D4\u05D0\u05EA\u05E8 \u05D1\u05D1\u05E0\u05D9\u05D9\u05D4, \u05D1\u05E7\u05E8\u05D5\u05D1 \u05DB\u05D0\u05DF." },
@@ -35472,8 +35718,8 @@ DeployAI wrote this page so the folder starts as a working site. Build the owner
 - Delete this README or replace it with notes about the site.
 `;
 function writeStarter(root, name, lang, stack) {
-  writeFileSync22(join28(root, "index.html"), page2(name ?? "", lang, stack));
-  writeFileSync22(join28(root, "README.md"), README);
+  writeFileSync22(join29(root, "index.html"), page2(name ?? "", lang, stack));
+  writeFileSync22(join29(root, "README.md"), README);
 }
 
 // src/commands/start.ts
@@ -35512,7 +35758,7 @@ function otherSiteFolders(here, root, projectId) {
   const dirs = /* @__PURE__ */ new Set([here, root]);
   for (const base of [here, root]) {
     try {
-      for (const e3 of readdirSync8(base, { withFileTypes: true })) if (e3.isDirectory() && !e3.name.startsWith(".") && e3.name !== "node_modules") dirs.add(join29(base, e3.name));
+      for (const e3 of readdirSync8(base, { withFileTypes: true })) if (e3.isDirectory() && !e3.name.startsWith(".") && e3.name !== "node_modules") dirs.add(join30(base, e3.name));
     } catch {
     }
   }
@@ -35528,9 +35774,9 @@ function linkedChild(here, projectId) {
   try {
     for (const e3 of readdirSync8(here, { withFileTypes: true })) {
       if (!e3.isDirectory() || e3.name.startsWith(".") || e3.name === "node_modules") continue;
-      const dir = join29(here, e3.name);
+      const dir = join30(here, e3.name);
       if (readProject(dir)?.projectId !== projectId) continue;
-      const at = statSync4(join29(dir, ".deployai")).mtimeMs;
+      const at = statSync4(join30(dir, ".deployai")).mtimeMs;
       if (!best || at > best.at) best = { dir, at };
     }
   } catch {
@@ -35589,7 +35835,7 @@ async function startCommand(cwd, ctx, id2, opts = {}) {
   const update = kind === "update" && Boolean(choices.projectId);
   const child = !sameSite && !opts.here && choices.projectId ? linkedChild(here, choices.projectId) : null;
   const root = child ?? ((fresh || update) && filesIn(here).length && !opts.here && !sameSite ? freeFolder(here, choices.slug ?? sample?.key ?? "site") : here);
-  const resumed = kind === "migrate" && (sameSite || !!child) && existsSync24(join29(root, MIGRATION_DIR, "audit.json"));
+  const resumed = kind === "migrate" && (sameSite || !!child) && existsSync25(join30(root, MIGRATION_DIR, "audit.json"));
   const done = [];
   const empty = !filesIn(root).length;
   const starter = (kind === "new" || kind === "guest") && !sample && empty;
@@ -35614,7 +35860,7 @@ async function startCommand(cwd, ctx, id2, opts = {}) {
       }
     }
     app = choices.migration.sourceUrls.length === 1 && scannedApp(root);
-    if (app && !existsSync24(join29(root, "package.json"))) {
+    if (app && !existsSync25(join30(root, "package.json"))) {
       try {
         await migrateAppCommand(root);
         done.push(tm("startAppKept"));
@@ -35645,14 +35891,14 @@ async function startCommand(cwd, ctx, id2, opts = {}) {
   if (kind === "migrate" && !sameSite && !app && !resumed) {
     const written = writeMoveFrame(root, choices.slug ?? hostSlug(choices.migration?.sourceUrls[0]));
     done.push(t("startFrame", { n: written }));
-    if (existsSync24(join29(root, "package.json"))) {
+    if (existsSync25(join30(root, "package.json"))) {
       if (opts.install !== false && install(root)) done.push(t("startInstalled"));
       else steps.unshift({ cmd: "npm install", say: "Installs the frame's packages." });
     }
   } else if (sample && !sameSite && !app && kind !== "migrate") {
     const written = await downloadSample(ctxNow, sample.key, root);
     done.push(t("startDownloaded", { key: sample.key, n: written }));
-    if (existsSync24(join29(root, "package.json"))) {
+    if (existsSync25(join30(root, "package.json"))) {
       if (opts.install !== false && install(root)) done.push(t("startInstalled"));
       else steps.unshift({ cmd: "npm install", say: "Installs the sample's packages." });
     }
@@ -35664,7 +35910,7 @@ async function startCommand(cwd, ctx, id2, opts = {}) {
   const stackText = choices.stack ? stackBlock(choices.stack) : "";
   if (choices.brief || stackText) {
     ensureDeployaiDir(root);
-    writeFileSync23(join29(root, BRIEF_FILE), [choices.brief ? `# The owner's details
+    writeFileSync23(join30(root, BRIEF_FILE), [choices.brief ? `# The owner's details
 
 ${choices.brief}
 ` : "", stackText].filter(Boolean).join("\n"));
@@ -35745,18 +35991,18 @@ ${choices.brief}
   for (const line of server.extra) say2(line);
   say2(rule(server, "startFail", START_FAIL_LINE));
   ensureDeployaiDir(root);
-  writeFileSync23(join29(root, START_FILE), `${lines.join("\n")}
+  writeFileSync23(join30(root, START_FILE), `${lines.join("\n")}
 `);
 }
 
 // src/commands/addon.ts
-import { dirname as dirname7, join as join31, resolve as resolve9 } from "path";
-import { mkdirSync as mkdirSync16, existsSync as existsSync26, writeFileSync as writeFileSync25 } from "fs";
+import { dirname as dirname7, join as join32, resolve as resolve9 } from "path";
+import { mkdirSync as mkdirSync16, existsSync as existsSync27, writeFileSync as writeFileSync25 } from "fs";
 
 // src/commands/addon-lanes.ts
 import { spawnSync as spawnSync6 } from "child_process";
-import { copyFileSync, existsSync as existsSync25, lstatSync as lstatSync2, mkdirSync as mkdirSync15, readdirSync as readdirSync9, rmdirSync, statSync as statSync5, unlinkSync as unlinkSync2, writeFileSync as writeFileSync24 } from "fs";
-import { basename as basename3, dirname as dirname6, join as join30, resolve as resolve8 } from "path";
+import { copyFileSync, existsSync as existsSync26, lstatSync as lstatSync2, mkdirSync as mkdirSync15, readdirSync as readdirSync9, rmdirSync, statSync as statSync5, unlinkSync as unlinkSync2, writeFileSync as writeFileSync24 } from "fs";
+import { basename as basename3, dirname as dirname6, join as join31, resolve as resolve8 } from "path";
 var git3 = (cwd, args) => spawnSync6("git", args, { cwd, encoding: "utf8" });
 var ok = (cwd, args) => git3(cwd, args).status === 0;
 var who = (cwd) => git3(cwd, ["config", "user.email"]).stdout?.trim() ? [] : ["-c", "user.name=DeployAI", "-c", "user.email=versions@deployai.co.il"];
@@ -35795,10 +36041,10 @@ function startWave(root, keys) {
   }
   const base = text3(root, ["rev-parse", "HEAD"]);
   if (!base) throw new CliError('This folder has no commit yet. Run: git add -A, then git commit -m "Before add-ons", then this command again.', 1, "no_commit");
-  const parent = join30(dirname6(root), `${basename3(root)}-addons`);
-  const lanes = w.lanes.map((l) => ({ name: l.name, keys: l.keys, dir: join30(parent, l.name), branch: `addon/${l.name}` }));
+  const parent = join31(dirname6(root), `${basename3(root)}-addons`);
+  const lanes = w.lanes.map((l) => ({ name: l.name, keys: l.keys, dir: join31(parent, l.name), branch: `addon/${l.name}` }));
   for (const l of lanes) {
-    if (existsSync25(l.dir)) throw new CliError(`A lane folder from an earlier run is still there: ${l.dir}. Bring its work in with npx deployai@latest addons merge, or remove it with git worktree remove "${l.dir}", then run this again.`, 1, "lane_exists");
+    if (existsSync26(l.dir)) throw new CliError(`A lane folder from an earlier run is still there: ${l.dir}. Bring its work in with npx deployai@latest addons merge, or remove it with git worktree remove "${l.dir}", then run this again.`, 1, "lane_exists");
     if (ok(root, ["rev-parse", "--verify", "--quiet", `refs/heads/${l.branch}`])) throw new CliError(`The branch ${l.branch} from an earlier run is still there. Bring it in with git merge ${l.branch}, or remove it with git branch -D ${l.branch}, then run this again.`, 1, "lane_exists");
   }
   for (const l of lanes) {
@@ -35815,13 +36061,13 @@ function startWave(root, keys) {
   return null;
 }
 function copyLocalFiles(from, to) {
-  const dir = join30(from, DEPLOYAI_DIR);
-  const files = existsSync25(dir) ? readdirSync9(dir).map((f) => join30(DEPLOYAI_DIR, f)).filter((f) => statSync5(join30(from, f)).isFile()) : [];
+  const dir = join31(from, DEPLOYAI_DIR);
+  const files = existsSync26(dir) ? readdirSync9(dir).map((f) => join31(DEPLOYAI_DIR, f)).filter((f) => statSync5(join31(from, f)).isFile()) : [];
   for (const f of [...files, ...LOCAL_FILES]) {
-    if (f === join30(DEPLOYAI_DIR, "run.json")) continue;
-    if (!existsSync25(join30(from, f)) || existsSync25(join30(to, f))) continue;
-    mkdirSync15(dirname6(join30(to, f)), { recursive: true });
-    copyFileSync(join30(from, f), join30(to, f));
+    if (f === join31(DEPLOYAI_DIR, "run.json")) continue;
+    if (!existsSync26(join31(from, f)) || existsSync26(join31(to, f))) continue;
+    mkdirSync15(dirname6(join31(to, f)), { recursive: true });
+    copyFileSync(join31(from, f), join31(to, f));
   }
 }
 function mergeStamps(root) {
@@ -35837,11 +36083,11 @@ function mergeStamps(root) {
   if (!ours2 || !theirs) return false;
   const merged = { ...ours2 };
   for (const [k, v] of Object.entries(theirs)) merged[k] = { ...ours2[k] ?? {}, ...v };
-  writeFileSync24(join30(root, ADDON_STAMP_FILE), JSON.stringify(merged, null, 2));
+  writeFileSync24(join31(root, ADDON_STAMP_FILE), JSON.stringify(merged, null, 2));
   return ok(root, ["add", "--", ADDON_STAMP_FILE]);
 }
 function removeLane(root, lane) {
-  const nm = join30(lane.dir, "node_modules");
+  const nm = join31(lane.dir, "node_modules");
   try {
     if (lstatSync2(nm).isSymbolicLink()) {
       try {
@@ -35865,7 +36111,7 @@ function addonsMergeCommand(root) {
   }
   if (ok(root, ["rev-parse", "-q", "--verify", "MERGE_HEAD"])) throw new CliError("A merge is still open in this folder. Resolve what it lists, then git add -A, then git commit --no-edit, then run npx deployai@latest addons merge again.", 1, "merge_open");
   for (const lane of wave.lanes) {
-    if (existsSync25(lane.dir) && text3(lane.dir, ["status", "--porcelain"])) throw new CliError(`Lane ${lane.name} has work that is not committed in ${lane.dir}. If its helper is still working, wait for it. Else commit it there: git add -A, then git commit -m "${lane.keys.join(", ")}", then run this again.`, 1, "lane_dirty");
+    if (existsSync26(lane.dir) && text3(lane.dir, ["status", "--porcelain"])) throw new CliError(`Lane ${lane.name} has work that is not committed in ${lane.dir}. If its helper is still working, wait for it. Else commit it there: git add -A, then git commit -m "${lane.keys.join(", ")}", then run this again.`, 1, "lane_dirty");
     if (!ok(root, ["rev-parse", "--verify", "--quiet", `refs/heads/${lane.branch}`])) throw new CliError(`The branch ${lane.branch} is missing, so lane ${lane.name} cannot come in. Run its add-ons here instead: ${lane.keys.map((k) => `npx deployai@latest addon run ${k}`).join(", then ")}.`, 1, "lane_missing");
     if (ok(root, ["merge-base", "--is-ancestor", lane.branch, "HEAD"])) continue;
     const r = git3(root, [...who(root), "merge", "--no-ff", "-m", `Add-ons: ${lane.keys.join(", ")}`, lane.branch]);
@@ -35887,9 +36133,9 @@ function addonsMergeCommand(root) {
     throw new CliError(`Lane ${lane.name} needs its conflicts resolved.`, 1, "merge_conflict");
   }
   for (const lane of wave.lanes) removeLane(root, lane);
-  const parent = join30(dirname6(root), `${basename3(root)}-addons`);
+  const parent = join31(dirname6(root), `${basename3(root)}-addons`);
   try {
-    if (existsSync25(parent) && !readdirSync9(parent).length) rmdirSync(parent);
+    if (existsSync26(parent) && !readdirSync9(parent).length) rmdirSync(parent);
   } catch {
   }
   writeRun(root, { mode: "parallel" });
@@ -35992,7 +36238,7 @@ async function addonsRunCommand(root, ctx, opts = {}) {
   const checkWithMe = ownerMode(root) === "check-with-me";
   if (!order && !running && r.picked && !r.agreed && todo.length > 1) {
     const stamps = readStamps(root);
-    const items = todo.map((a) => ({ ...a, trace: addonTrace(a.key, (path) => existsSync26(join31(root, path)), stamps) }));
+    const items = todo.map((a) => ({ ...a, trace: addonTrace(a.key, (path) => existsSync27(join32(root, path)), stamps) }));
     addonOrderBrief(items, Boolean(opts.parallel) && !checkWithMe).forEach((line) => out(line));
     if (opts.end !== void 0 && end) out(`Add --end ${end} to that command, so the run still ends as chosen.`);
     return;
@@ -36037,20 +36283,20 @@ async function addonBuyCommand(root, ctx, key2) {
 }
 function readStamps(root) {
   try {
-    return readJson(join31(root, ADDON_STAMP_FILE));
+    return readJson(join32(root, ADDON_STAMP_FILE));
   } catch {
     return {};
   }
 }
 function writeStamps(root, stamps) {
-  const file2 = join31(root, ADDON_STAMP_FILE);
+  const file2 = join32(root, ADDON_STAMP_FILE);
   mkdirSync16(dirname7(file2), { recursive: true });
   writeFileSync25(file2, JSON.stringify(stamps, null, 2));
 }
 function printAddon(root, a) {
   const lane = laneOf(root);
   const stamps = readStamps(root);
-  const trace = addonTrace(a.key, (path) => existsSync26(join31(root, path)), stamps);
+  const trace = addonTrace(a.key, (path) => existsSync27(join32(root, path)), stamps);
   writeStamps(root, { ...stamps, [a.key]: { ...stamps[a.key], runId: a.runId } });
   out(`DeployAI add-on ${a.position} of ${a.total}: ${a.name} (${a.key}, run ${a.runId}).`);
   if (lane) out(laneRules(lane));
@@ -36124,10 +36370,10 @@ async function addonDoneCommand(root, ctx, runId, opts) {
 
 // src/commands/speed.ts
 import { spawn as spawn4 } from "child_process";
-import { createHash as createHash7 } from "crypto";
-import { mkdirSync as mkdirSync17, mkdtempSync as mkdtempSync2, readFileSync as readFileSync25, rmSync as rmSync8, writeFileSync as writeFileSync26 } from "fs";
+import { createHash as createHash8 } from "crypto";
+import { mkdirSync as mkdirSync17, mkdtempSync as mkdtempSync2, readFileSync as readFileSync26, rmSync as rmSync8, writeFileSync as writeFileSync26 } from "fs";
 import { tmpdir as tmpdir6 } from "os";
-import { join as join32 } from "path";
+import { join as join33 } from "path";
 var ms = (v) => v >= 1e3 ? `${(v / 1e3).toFixed(1)} s` : `${Math.round(v)} ms`;
 var LOCAL_WAIT_MS = 18e4;
 function runLighthouse(url2, strategy, browser, file2) {
@@ -36151,11 +36397,11 @@ function runLighthouse(url2, strategy, browser, file2) {
 }
 async function localSpeed(url2, strategy, run = runLighthouse, browser = findBrowser()) {
   if (!browser) return null;
-  const dir = mkdtempSync2(join32(tmpdir6(), "deployai-speed-"));
+  const dir = mkdtempSync2(join33(tmpdir6(), "deployai-speed-"));
   try {
-    const file2 = join32(dir, "report.json");
+    const file2 = join33(dir, "report.json");
     await run(url2, strategy, browser, file2);
-    const lighthouseResult = JSON.parse(readFileSync25(file2, "utf8"));
+    const lighthouseResult = JSON.parse(readFileSync26(file2, "utf8"));
     return lighthouseResult.categories ? mapPsi({ lighthouseResult }, strategy) : null;
   } catch {
     return null;
@@ -36182,10 +36428,10 @@ function printReport(r, strategy, local2) {
   }
 }
 var CACHE_MS = 10 * 6e4;
-var cacheFile = (dir, url2, strategy) => join32(dir, `${createHash7("sha256").update(`${strategy} ${url2}`).digest("hex").slice(0, 24)}.json`);
+var cacheFile = (dir, url2, strategy) => join33(dir, `${createHash8("sha256").update(`${strategy} ${url2}`).digest("hex").slice(0, 24)}.json`);
 function readCache(dir, url2, strategy) {
   try {
-    return JSON.parse(readFileSync25(cacheFile(dir, url2, strategy), "utf8"));
+    return JSON.parse(readFileSync26(cacheFile(dir, url2, strategy), "utf8"));
   } catch {
     return null;
   }
@@ -36209,7 +36455,7 @@ async function speedCommand(ctx, url2, opts, deps = {}) {
   } catch {
     throw new CliError(`Not an address: ${url2}. Use the full address, for example https://example.com/`, 1, "usage");
   }
-  const dir = deps.cacheDir ?? join32(tmpdir6(), "deployai-speed-cache");
+  const dir = deps.cacheDir ?? join33(tmpdir6(), "deployai-speed-cache");
   const now = deps.now ?? Date.now;
   const cached2 = readCache(dir, page3, strategy);
   if (cached2 && now() - cached2.at < CACHE_MS) {
@@ -36267,10 +36513,10 @@ async function local(page3, strategy, deps, dir, now) {
 
 // src/commands/images.ts
 import { spawnSync as spawnSync7 } from "child_process";
-import { existsSync as existsSync27, mkdirSync as mkdirSync18, readdirSync as readdirSync10, statSync as statSync6, writeFileSync as writeFileSync27 } from "fs";
+import { existsSync as existsSync28, mkdirSync as mkdirSync18, readdirSync as readdirSync10, statSync as statSync6, writeFileSync as writeFileSync27 } from "fs";
 import { createRequire } from "module";
 import { homedir as homedir5 } from "os";
-import { extname, join as join33, relative as relative6, resolve as resolve10 } from "path";
+import { extname, join as join34, relative as relative6, resolve as resolve10 } from "path";
 var PHONE_WIDTH = 640;
 var SHARP = "sharp@0.34";
 var SKIP_DIRS2 = /* @__PURE__ */ new Set(["node_modules", ".git", ".deployai", "dist", ".astro", ".next"]);
@@ -36278,32 +36524,32 @@ function imagesIn(dir) {
   const found = [];
   const walk2 = (d) => {
     for (const name of readdirSync10(d)) {
-      const p = join33(d, name);
+      const p = join34(d, name);
       const st = statSync6(p);
       if (st.isDirectory()) {
         if (!SKIP_DIRS2.has(name)) walk2(p);
       } else if (/\.(jpe?g|png)$/i.test(name)) found.push(p);
     }
   };
-  if (existsSync27(dir)) walk2(dir);
+  if (existsSync28(dir)) walk2(dir);
   return found.sort();
 }
 function outputsFor(file2, width) {
   const base = file2.slice(0, -extname(file2).length);
-  const list = [{ file: `${base}.webp`, format: "webp" }, { file: `${base}.avif`, format: "avif" }];
-  if (width && width > PHONE_WIDTH * 1.4) list.push({ file: `${base}-${PHONE_WIDTH}.webp`, width: PHONE_WIDTH, format: "webp" }, { file: `${base}-${PHONE_WIDTH}.avif`, width: PHONE_WIDTH, format: "avif" });
-  return list;
+  const list2 = [{ file: `${base}.webp`, format: "webp" }, { file: `${base}.avif`, format: "avif" }];
+  if (width && width > PHONE_WIDTH * 1.4) list2.push({ file: `${base}-${PHONE_WIDTH}.webp`, width: PHONE_WIDTH, format: "webp" }, { file: `${base}-${PHONE_WIDTH}.avif`, width: PHONE_WIDTH, format: "avif" });
+  return list2;
 }
 function loadSharp() {
-  const dir = join33(homedir5(), ".deployai", "tools", "sharp");
-  if (!existsSync27(join33(dir, "node_modules", "sharp"))) {
+  const dir = join34(homedir5(), ".deployai", "tools", "sharp");
+  if (!existsSync28(join34(dir, "node_modules", "sharp"))) {
     mkdirSync18(dir, { recursive: true });
-    if (!existsSync27(join33(dir, "package.json"))) writeFileSync27(join33(dir, "package.json"), '{"private":true}');
+    if (!existsSync28(join34(dir, "package.json"))) writeFileSync27(join34(dir, "package.json"), '{"private":true}');
     out("Getting the image tool once (it stays outside the site)...");
     const r = spawnSync7(process.platform === "win32" ? "npm.cmd" : "npm", ["install", SHARP, "--no-audit", "--no-fund", "--silent"], { cwd: dir, stdio: "ignore", shell: process.platform === "win32" });
     if (r.status !== 0) throw new CliError("The image tool could not be installed. Check the internet connection and run optimize again.", 1, "images_failed");
   }
-  return createRequire(join33(dir, "package.json"))("sharp");
+  return createRequire(join34(dir, "package.json"))("sharp");
 }
 async function imagesCommand(root, folder, sharp = loadSharp) {
   const dir = resolve10(root, folder ?? "public");
@@ -36320,7 +36566,7 @@ async function imagesCommand(root, folder, sharp = loadSharp) {
     const size = statSync6(file2).size;
     const meta3 = await make(file2).metadata();
     const outputs = outputsFor(file2, meta3.width);
-    if (outputs.every((o) => existsSync27(o.file) && statSync6(o.file).mtimeMs >= statSync6(file2).mtimeMs)) {
+    if (outputs.every((o) => existsSync28(o.file) && statSync6(o.file).mtimeMs >= statSync6(file2).mtimeMs)) {
       skipped++;
       continue;
     }
@@ -36339,8 +36585,8 @@ async function imagesCommand(root, folder, sharp = loadSharp) {
 }
 
 // src/commands/blocks.ts
-import { createHash as createHash8 } from "crypto";
-import { existsSync as existsSync28, mkdirSync as mkdirSync19, readFileSync as readFileSync26, writeFileSync as writeFileSync28 } from "fs";
+import { createHash as createHash9 } from "crypto";
+import { existsSync as existsSync29, mkdirSync as mkdirSync19, readFileSync as readFileSync27, writeFileSync as writeFileSync28 } from "fs";
 import { dirname as dirname8, resolve as resolve11, sep as sep5 } from "path";
 import { gunzipSync as gunzipSync3 } from "zlib";
 var BLOCKS = [
@@ -36350,7 +36596,7 @@ var BLOCKS = [
   { key: "late-tags", title: "Tracking tags (Tag Manager, Google, Meta, Clarity) that load a moment after the page shows, at once on conversion pages and ad clicks" }
 ];
 var MAX_BYTES4 = 5 * 1024 * 1024;
-var sha = (data) => createHash8("sha256").update(data).digest("hex");
+var sha = (data) => createHash9("sha256").update(data).digest("hex");
 var lockPath = (base, key2) => resolve11(base, ".deployai", "blocks", `${key2}.lock.json`);
 function readLock(base, key2) {
   try {
@@ -36394,8 +36640,8 @@ async function blocksCommand(root, ctx, name, opts = {}) {
     if (e3.type !== "0" && e3.type !== "\0") continue;
     const target = resolve11(base, e3.name);
     if (target === base || !target.startsWith(base + sep5)) continue;
-    if (existsSync28(target)) {
-      const now = sha(readFileSync26(target));
+    if (existsSync29(target)) {
+      const now = sha(readFileSync27(target));
       if (now === sha(e3.data)) {
         lock[e3.name] = now;
       } else if (opts.update && lock[e3.name] === now) {
@@ -36480,10 +36726,10 @@ async function integrationsCommand(ctx, name, opts = {}) {
 
 // src/commands/brand.ts
 import { spawn as spawn5 } from "child_process";
-import { copyFileSync as copyFileSync2, existsSync as existsSync29, mkdirSync as mkdirSync20, mkdtempSync as mkdtempSync3, readdirSync as readdirSync11, readFileSync as readFileSync27, rmSync as rmSync9, statSync as statSync7, writeFileSync as writeFileSync29 } from "fs";
+import { copyFileSync as copyFileSync2, existsSync as existsSync30, mkdirSync as mkdirSync20, mkdtempSync as mkdtempSync3, readdirSync as readdirSync11, readFileSync as readFileSync28, rmSync as rmSync9, statSync as statSync7, writeFileSync as writeFileSync29 } from "fs";
 import { createServer } from "http";
 import { tmpdir as tmpdir7 } from "os";
-import { basename as basename4, dirname as dirname9, extname as extname2, join as join34, relative as relative7, sep as sep6 } from "path";
+import { basename as basename4, dirname as dirname9, extname as extname2, join as join35, relative as relative7, sep as sep6 } from "path";
 import { randomBytes } from "crypto";
 
 // src/commands/brand-page.ts
@@ -36575,7 +36821,7 @@ var WALK_CAP = 4e3;
 var SKIP_DIRS3 = /* @__PURE__ */ new Set(["node_modules", ".git", ".next", "dist", "build", "out", ".astro", ".output", ".svelte-kit", ".wrangler", ".deployai"]);
 var TYPES = { ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".ico": "image/x-icon", ".avif": "image/avif" };
 function webRoot(root) {
-  for (const d of ["public", "static"]) if (existsSync29(join34(root, d))) return join34(root, d);
+  for (const d of ["public", "static"]) if (existsSync30(join35(root, d))) return join35(root, d);
   return root;
 }
 function walk(dir, found = []) {
@@ -36587,7 +36833,7 @@ function walk(dir, found = []) {
   }
   for (const n2 of names2) {
     if (found.length >= WALK_CAP) break;
-    const p = join34(dir, n2);
+    const p = join35(dir, n2);
     let isDir = false;
     try {
       isDir = statSync7(p).isDirectory();
@@ -36602,31 +36848,31 @@ function walk(dir, found = []) {
 }
 function existingFavicon(root) {
   const web = webRoot(root);
-  for (const f of ["favicon.ico", "favicon.svg", "favicon.png", "icon.svg", "icon.png"]) if (existsSync29(join34(web, f))) return relative7(root, join34(web, f)).split(sep6).join("/");
-  for (const d of ["app", "src/app"]) for (const f of ["favicon.ico", "icon.svg", "icon.png", "icon.tsx", "icon.jpg"]) if (existsSync29(join34(root, d, f))) return `${d}/${f}`;
+  for (const f of ["favicon.ico", "favicon.svg", "favicon.png", "icon.svg", "icon.png"]) if (existsSync30(join35(web, f))) return relative7(root, join35(web, f)).split(sep6).join("/");
+  for (const d of ["app", "src/app"]) for (const f of ["favicon.ico", "icon.svg", "icon.png", "icon.tsx", "icon.jpg"]) if (existsSync30(join35(root, d, f))) return `${d}/${f}`;
   for (const f of walk(root).filter((p) => /\.(html|astro|tsx|jsx|vue|svelte)$/.test(p)).slice(0, 400)) {
     try {
-      const m = readFileSync27(f, "utf8").match(/<link\b[^>]*\brel=["'](?:shortcut )?icon["'][^>]*>/i);
+      const m = readFileSync28(f, "utf8").match(/<link\b[^>]*\brel=["'](?:shortcut )?icon["'][^>]*>/i);
       if (!m) continue;
       const href = m[0].match(/\shref=["']([^"']+)/i)?.[1] ?? "";
-      if (href.startsWith("data:") || /^https?:/.test(href) || existsSync29(join34(web, href.split("?")[0]))) return relative7(root, f).split(sep6).join("/");
+      if (href.startsWith("data:") || /^https?:/.test(href) || existsSync30(join35(web, href.split("?")[0]))) return relative7(root, f).split(sep6).join("/");
     } catch {
     }
   }
   return null;
 }
 function scannedIcons(root) {
-  const base = join34(root, MIGRATION_DIR);
-  if (!existsSync29(base)) return [];
+  const base = join35(root, MIGRATION_DIR);
+  if (!existsSync30(base)) return [];
   const found = [];
   for (const host of readdirSync11(base)) {
-    const dir = join34(base, host, "icons");
+    const dir = join35(base, host, "icons");
     try {
-      const list = readJson(join34(dir, "icons.json"));
-      for (const i of list) {
-        const path = join34(dir, i.file);
-        if (!existsSync29(path)) continue;
-        const size = imageSize(readFileSync27(path));
+      const list2 = readJson(join35(dir, "icons.json"));
+      for (const i of list2) {
+        const path = join35(dir, i.file);
+        if (!existsSync30(path)) continue;
+        const size = imageSize(readFileSync28(path));
         found.push({ path, kind: i.kind, big: !size || size.width >= 64 });
       }
     } catch {
@@ -36638,7 +36884,7 @@ function findSource(root) {
   const icons = scannedIcons(root);
   const sharp = icons.find((i) => i.kind === "icon" && i.big);
   if (sharp) return { path: sharp.path, from: "old-icon" };
-  const dirs = ["public", "static", "src/assets", "assets", "images", "img"].map((d) => join34(root, d));
+  const dirs = ["public", "static", "src/assets", "assets", "images", "img"].map((d) => join35(root, d));
   const logos = dirs.flatMap((d) => walk(d)).filter((p) => looksLikeLogo(relative7(root, p).split(sep6).join("/")));
   const logo = logos.find((p) => /\.svg$/i.test(p)) ?? logos[0];
   if (logo) return { path: logo, from: "logo" };
@@ -36652,23 +36898,23 @@ var CODE_EXT2 = /\.(css|scss|sass|less|html|astro|vue|svelte)$/i;
 var READ_CAP = 300;
 function readText2(path) {
   try {
-    return readFileSync27(path, "utf8");
+    return readFileSync28(path, "utf8");
   } catch {
     return "";
   }
 }
 function scanDirs(root) {
-  const base = join34(root, MIGRATION_DIR);
+  const base = join35(root, MIGRATION_DIR);
   try {
-    return readdirSync11(base).map((h) => join34(base, h)).filter((d) => existsSync29(join34(d, "home.html")));
+    return readdirSync11(base).map((h) => join35(base, h)).filter((d) => existsSync30(join35(d, "home.html")));
   } catch {
     return [];
   }
 }
 function homePage(root) {
-  for (const d of scanDirs(root)) return readText2(join34(d, "home.html"));
+  for (const d of scanDirs(root)) return readText2(join35(d, "home.html"));
   for (const f of ["index.html", "public/index.html", "src/index.html", "src/pages/index.astro", "src/pages/index.html", "app/layout.tsx", "src/app/layout.tsx", "src/layouts/Layout.astro"]) {
-    const text4 = readText2(join34(root, f));
+    const text4 = readText2(join35(root, f));
     if (text4) return text4;
   }
   return "";
@@ -36679,27 +36925,27 @@ function siteFacts(root, given = {}) {
   const id2 = readSiteIdentity(home);
   let pkg;
   try {
-    pkg = readJson(join34(root, "package.json")).name;
+    pkg = readJson(join35(root, "package.json")).name;
   } catch {
   }
   const name = given.name?.trim() || readProject(root)?.name || id2.name || (pkg && !pkg.startsWith("@") ? pkg : "") || basename4(root);
   if (given.color) return { name, line: given.line ?? id2.line ?? "", color: given.color, colorFrom: "given" };
-  const old = scanDirs(root).flatMap((d) => walkAll(join34(d, "styles")).map((f) => ({ text: readText2(f) })));
+  const old = scanDirs(root).flatMap((d) => walkAll(join35(d, "styles")).map((f) => ({ text: readText2(f) })));
   const fromOld = scanDirs(root).length ? pickBrandColor([{ text: home, themeColor: id2.themeColor }, ...old]) : null;
   const sources = [{ text: home, themeColor: id2.themeColor }];
-  for (const f of ["tailwind.config.js", "tailwind.config.ts", "tailwind.config.mjs", "tailwind.config.cjs"]) sources.push({ text: readText2(join34(root, f)) });
-  const code = ["src", "app", "styles", "css", "public", "static"].flatMap((d) => walk(join34(root, d))).filter((p) => CODE_EXT2.test(p));
-  const plain2 = readdirSync11(root).filter((f) => CODE_EXT2.test(f)).map((f) => join34(root, f));
+  for (const f of ["tailwind.config.js", "tailwind.config.ts", "tailwind.config.mjs", "tailwind.config.cjs"]) sources.push({ text: readText2(join35(root, f)) });
+  const code = ["src", "app", "styles", "css", "public", "static"].flatMap((d) => walk(join35(root, d))).filter((p) => CODE_EXT2.test(p));
+  const plain2 = readdirSync11(root).filter((f) => CODE_EXT2.test(f)).map((f) => join35(root, f));
   for (const f of [...plain2, ...code].slice(0, READ_CAP)) sources.push({ text: readText2(f) });
   const color = fromOld ?? pickBrandColor(sources);
   return { name, line: given.line ?? id2.line ?? "", color: color ?? BRAND_DEFAULT_COLOR, colorFrom: color ? "site" : "default" };
 }
 function writeSiteFile(root, file2, data) {
-  const target = join34(webRoot(root), file2);
-  if (existsSync29(target)) {
-    const keep2 = join34(root, BRAND_DIR, "originals");
+  const target = join35(webRoot(root), file2);
+  if (existsSync30(target)) {
+    const keep2 = join35(root, BRAND_DIR, "originals");
     mkdirSync20(keep2, { recursive: true });
-    copyFileSync2(target, join34(keep2, file2));
+    copyFileSync2(target, join35(keep2, file2));
   }
   mkdirSync20(dirname9(target), { recursive: true });
   writeFileSync29(target, data);
@@ -36737,7 +36983,7 @@ function allowed(req, url2, port, token) {
   return req.headers.host === `127.0.0.1:${port}` && url2.searchParams.get("t") === token;
 }
 async function headless(browser, url2, width, until, timeoutMs) {
-  const profile = mkdtempSync3(join34(tmpdir7(), "deployai-brand-"));
+  const profile = mkdtempSync3(join35(tmpdir7(), "deployai-brand-"));
   const child = spawn5(browser, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-extensions", `--user-data-dir=${profile}`, `--window-size=${width},900`, url2], { stdio: "ignore", windowsHide: true });
   child.on("error", () => {
   });
@@ -36837,7 +37083,7 @@ async function drawInBrowser(o, browser) {
   }
 }
 function sourceBytes(path) {
-  return { bytes: readFileSync27(path), type: TYPES[extname2(path).toLowerCase()] ?? "application/octet-stream" };
+  return { bytes: readFileSync28(path), type: TYPES[extname2(path).toLowerCase()] ?? "application/octet-stream" };
 }
 function report(root, r) {
   const where = relative7(root, webRoot(root)).split(sep6).join("/") || "the site root";
@@ -36855,7 +37101,7 @@ function plainIcon(root, source, name, color) {
     const ext = extname2(source.path).toLowerCase();
     if (ext === ".ico" || ext === ".svg" || ext === ".png") {
       const file2 = `favicon${ext}`;
-      writeSiteFile(root, file2, readFileSync27(source.path));
+      writeSiteFile(root, file2, readFileSync28(source.path));
       return [file2];
     }
   }
@@ -36873,7 +37119,7 @@ function printStatus2(root, files) {
   const web = webRoot(root);
   const icon = existingFavicon(root);
   out(icon ? `Icon: ${icon}` : "Icon: missing. Run: npx deployai@latest brand favicon");
-  const missing = files.filter((f) => f !== "favicon.svg" && !existsSync29(join34(web, f)));
+  const missing = files.filter((f) => f !== "favicon.svg" && !existsSync30(join35(web, f)));
   if (files.length) out(missing.length ? `Missing from the full set: ${missing.join(", ")}` : "The full set is there.");
 }
 function printFacts(f, picture2) {
@@ -36892,7 +37138,7 @@ function withLogoColor(facts, source) {
 }
 function pickSource(root, from) {
   const source = from ? { path: from, from: "file" } : findSource(root);
-  if (source.path && !existsSync29(source.path)) throw new CliError(`No such file: ${source.path}`, 1, "usage");
+  if (source.path && !existsSync30(source.path)) throw new CliError(`No such file: ${source.path}`, 1, "usage");
   return source;
 }
 async function brandFaviconCommand(root, opts) {
@@ -36920,7 +37166,7 @@ async function brandFaviconCommand(root, opts) {
 }
 function iconsToDraw(root, force) {
   const icon = force ? null : existingFavicon(root);
-  const keepOg = !force && existsSync29(join34(webRoot(root), "og-image.png"));
+  const keepOg = !force && existsSync30(join35(webRoot(root), "og-image.png"));
   return {
     targets: BRAND_TARGETS.filter((t) => !(keepOg && t.file === "og-image.png") && !(icon && t.icoOnly)),
     keepIcon: Boolean(icon),
@@ -36976,7 +37222,7 @@ async function measurePage(browser, address, width, scripts) {
   }
 }
 function imageFiles(root) {
-  const dirs = [webRoot(root) === root ? null : webRoot(root), join34(root, "src"), join34(root, MIGRATION_DIR)].filter((d) => !!d);
+  const dirs = [webRoot(root) === root ? null : webRoot(root), join35(root, "src"), join35(root, MIGRATION_DIR)].filter((d) => !!d);
   const files = dirs.flatMap((d) => walkAll(d));
   if (webRoot(root) === root) files.push(...walk(root));
   return [...new Set(files)].filter((p) => IMAGE_EXT.test(p) && !p.split(sep6).includes("icons") && !BRAND_FILES.includes(basename4(p)));
@@ -36992,7 +37238,7 @@ function walkAll(dir) {
     }
     for (const n2 of names2) {
       if (found.length >= WALK_CAP) return;
-      const p = join34(d, n2);
+      const p = join35(d, n2);
       try {
         if (statSync7(p).isDirectory()) {
           if (!SKIP_DIRS3.has(n2) || n2 === ".deployai") go(p);
@@ -37011,7 +37257,7 @@ function judgeFiles(root) {
   for (const f of files) {
     let bytes;
     try {
-      bytes = readFileSync27(f);
+      bytes = readFileSync28(f);
     } catch {
       continue;
     }
@@ -37061,10 +37307,10 @@ async function brandImagesCommand(root, urls, opts) {
     if (verdict !== "ok") onPages.push({ where: m.src, width: m.width, height: m.height, shownWidth: m.shownWidth, verdict, alt: m.alt });
   }
   const weak = [...onPages, ...findings];
-  mkdirSync20(join34(root, BRAND_DIR), { recursive: true });
+  mkdirSync20(join35(root, BRAND_DIR), { recursive: true });
   const file2 = `${BRAND_DIR}/images.json`;
   const data = { measuredAt: (/* @__PURE__ */ new Date()).toISOString(), pages: urls, unmeasured, filesChecked: total, imagesMeasured: shown.size, weak };
-  writeFileSync29(join34(root, file2), `${JSON.stringify(data, null, 2)}
+  writeFileSync29(join35(root, file2), `${JSON.stringify(data, null, 2)}
 `);
   if (opts.json) {
     out(JSON.stringify(data));
@@ -37130,7 +37376,7 @@ function buildProgram() {
   const root = (cmd) => resolve12(g(cmd).dir ?? process.cwd());
   const ctx = (cmd) => apiContext(g(cmd).api, root(cmd));
   program.hook("preAction", async (_p, action) => {
-    if (["init", "start", "rules", "hosts"].includes(action.name()) || !existsSync30(join35(root(action), "DEPLOYAI.md"))) return;
+    if (["init", "start", "rules", "hosts"].includes(action.name()) || !existsSync31(join36(root(action), "DEPLOYAI.md"))) return;
     await refreshRules(root(action), ctx(action).apiUrl);
   });
   program.command("init").description("create DEPLOYAI.md and .deployai/ guard files").option("--force", "overwrite DEPLOYAI.md").option("--no-agent-files", "do not add the DEPLOYAI.md line to AGENTS.md and CLAUDE.md").action((opts, cmd) => initCommand(root(cmd), opts, ctx(cmd).apiUrl));
@@ -37199,6 +37445,7 @@ ${AGENT_FEEDBACK_RULES.join("\n\n")}
   migrate.command("audit").description("measure the old pages in a browser for what a visitor suffers (too wide on a phone, small or faint text, a banner that does not close, trackers before consent): the only reasons a moved page may change").action(async (_opts, cmd) => {
     await migrateAuditCommand(root(cmd));
   });
+  migrate.command("path").description("the team's build path for this move: keep (copy the old look) or fresh (a sample, inspired by the old site, keeping its content); audit and verify follow it").argument("<path>", "keep or fresh").action((path, _opts, cmd) => migratePathCommand(root(cmd), path));
   migrate.command("tags").description("add what a browser saw, what the owner asked to remove and what the owner answered").option("--requests <file>", "a file with the outside addresses a browser asked for, one a line").option("--fired", "the requests came from the preview: the tags really fired there").option("--removed <idOrName...>", "the owner asked to drop these, so verify stops asking for them").option("--answer <key=value...>", "an answer from the owner, like serverPixel=yes (yes, no, unsure)").action((opts, cmd) => migrateTagsCommand(root(cmd), ctx(cmd), opts));
   migrate.command("report").description("send the move report again and print its private link").action((_opts, cmd) => migrateReportCommand(root(cmd), ctx(cmd)));
   migrate.command("status").description("a managed move: report a stage to the request (scanning, building, first_look, preview_ready, customer_review, live, blocked)").argument("<stage>", "the stage").argument("[note]", "one line: the preview address, what is done, or why it is blocked").action((stage, note, _opts, cmd) => migrateStatusCommand(root(cmd), ctx(cmd), stage, note));
@@ -37362,8 +37609,8 @@ function runWithProxy(args) {
 
 // src/update.ts
 import { spawnSync as spawnSync9 } from "child_process";
-import { existsSync as existsSync31, mkdirSync as mkdirSync21, readdirSync as readdirSync12, readFileSync as readFileSync28, rmSync as rmSync10, writeFileSync as writeFileSync30 } from "fs";
-import { join as join36 } from "path";
+import { existsSync as existsSync32, mkdirSync as mkdirSync21, readdirSync as readdirSync12, readFileSync as readFileSync29, rmSync as rmSync10, writeFileSync as writeFileSync30 } from "fs";
+import { join as join37 } from "path";
 var CHECK_EVERY_MS = 60 * 60 * 1e3;
 var ASK_NPM_MS = 1500;
 var GET_VERSION_MS = 12e4;
@@ -37401,11 +37648,11 @@ function updateAllowed(env, args) {
   return resolveApiUrl(void 0, loadConfig()) === API_BASE_DEFAULT.replace(/\/+$/, "");
 }
 function statePath() {
-  return join36(configDir(), "update-check.json");
+  return join37(configDir(), "update-check.json");
 }
 function readState() {
   try {
-    const data = JSON.parse(readFileSync28(statePath(), "utf8"));
+    const data = JSON.parse(readFileSync29(statePath(), "utf8"));
     return data && typeof data === "object" ? data : {};
   } catch {
     return {};
@@ -37430,20 +37677,20 @@ async function askNpmLatest(env) {
   }
 }
 function versionEntry(version2) {
-  return join36(configDir(), "cli", version2, "node_modules", "deployai", "dist", "index.js");
+  return join37(configDir(), "cli", version2, "node_modules", "deployai", "dist", "index.js");
 }
 function getVersion(version2, env) {
   process.stderr.write(`Getting the newest DeployAI CLI, version ${version2}.
 `);
-  const root = join36(configDir(), "cli");
-  const dir = join36(root, version2);
+  const root = join37(configDir(), "cli");
+  const dir = join37(root, version2);
   mkdirSync21(dir, { recursive: true });
-  writeFileSync30(join36(dir, "package.json"), '{"private":true}\n');
+  writeFileSync30(join37(dir, "package.json"), '{"private":true}\n');
   const installed = spawnSync9(`npm install deployai@${version2} --ignore-scripts --no-audit --no-fund --silent`, { cwd: dir, env, shell: true, stdio: "ignore", windowsHide: true, timeout: GET_VERSION_MS });
   if (installed.status !== 0) return false;
   const ran = spawnSync9(process.execPath, [versionEntry(version2), "--version"], { env: { ...env, DEPLOYAI_NO_UPDATE: "1" }, encoding: "utf8", timeout: GET_VERSION_MS });
   if (ran.status !== 0 || ran.stdout.trim() !== version2) return false;
-  for (const old of readdirSync12(root)) if (old !== version2) rmSync10(join36(root, old), { recursive: true, force: true });
+  for (const old of readdirSync12(root)) if (old !== version2) rmSync10(join37(root, old), { recursive: true, force: true });
   return true;
 }
 function runVersion(version2, args, env = process.env) {
@@ -37463,7 +37710,7 @@ async function versionToRun(current, args, env = process.env, deps = {}) {
   }
   const latest = state.latest;
   if (!latest || !PLAIN_VERSION.test(latest) || compareVersions(latest, current) <= 0) return null;
-  if (state.ready === latest && existsSync31(versionEntry(latest))) return latest;
+  if (state.ready === latest && existsSync32(versionEntry(latest))) return latest;
   if (now - (state.triedAt ?? 0) < CHECK_EVERY_MS) return null;
   state.triedAt = now;
   if (get2(latest, env)) state.ready = latest;
