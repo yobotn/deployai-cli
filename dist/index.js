@@ -6,8 +6,8 @@ var __export = (target, all) => {
 };
 
 // src/cli.ts
-import { existsSync as existsSync31 } from "fs";
-import { join as join36, resolve as resolve12 } from "path";
+import { existsSync as existsSync32 } from "fs";
+import { join as join37, resolve as resolve12 } from "path";
 import { Command, CommanderError } from "commander";
 
 // ../shared/src/plans.ts
@@ -21629,6 +21629,19 @@ var AddonReport = external_exports.object({
 });
 var AddonDoneRequest = external_exports.object({ status: external_exports.enum(["done", "failed", "skipped"]), report: AddonReport.optional() });
 var AddonDoneResponse = external_exports.object({ ok: external_exports.literal(true), next: external_exports.string().nullable() });
+var HealthResponse = external_exports.object({
+  site: external_exports.object({ id: external_exports.string(), name: external_exports.string() }),
+  problems: external_exports.number(),
+  checkedAt: external_exports.string(),
+  rows: external_exports.array(external_exports.object({
+    key: external_exports.string(),
+    state: external_exports.enum(["ok", "problem", "none"]),
+    title: external_exports.string(),
+    text: external_exports.string(),
+    checkedAt: external_exports.string().nullable(),
+    fix: external_exports.union([external_exports.object({ url: external_exports.string() }), external_exports.object({ prompt: external_exports.string() })]).nullable()
+  }))
+});
 
 // ../shared/src/slugs.ts
 var exact = (kind, category, words, note, scanContent = false) => words.map((pattern) => ({ pattern, match: "exact", kind, category, note, scanContent }));
@@ -23598,7 +23611,7 @@ var OWNER_TEXT_RULE = "Write to the owner in short plain text, with no file path
 var START_LOGIN_WAIT_LINE = "For the agent: this command prints your instructions after the owner approves the login in the browser. Ask the owner to approve it now. If your tool stops this command, run the same command again. Do not build, scan or download anything before your instructions print.";
 var START_FILE = ".deployai/start.md";
 var START_WAIT_LINE = `For the agent: this can take several minutes, and your instructions print at the very end. Wait for it to end. If your tool moves it to the background, wait for it to finish, then read its whole output, or read ${START_FILE}. Do not start any work, ask the owner anything or act on the scan lines before you have read the instructions.`;
-var START_FAIL_LINE = "If anything fails, tell the owner in one or two short sentences what happened and what happens now, with no technical words. Give the cause only when it helps them, in simple words. When a command says the connection dropped or DeployAI cannot be reached, wait 15 seconds and run the same command once more before you tell the owner. If the owner says no to a step, tell them in one sentence why it is needed and ask once more; after a second no, leave that step out or stop. When a sandbox stops a command or blocks the internet (every address fails the same way), or you run in a chat's code box with no real terminal, read https://deployai.co.il/fix.md and do what it says. A coding agent on a cloud computer (Claude Code on the web, Grok Bot) works: carry on, and read the same page only when something there is blocked. Do not suggest another coding tool.";
+var START_FAIL_LINE = "If anything fails, tell the owner in one or two short sentences what happened and what happens now, with no technical words. Give the cause only when it helps them, in simple words. When a command says the connection dropped or DeployAI cannot be reached, wait 15 seconds and run the same command once more before you tell the owner. If the owner says no to a step, tell them in one sentence why it is needed and ask once more; after a second no, leave that step out or stop. When a sandbox stops a command or blocks the internet (every address fails the same way), or you run in a chat's code box with no real terminal, read https://deployai.co.il/fix.md and do what it says. A coding agent on a cloud computer (Claude Code on the web, Grok Bot, a ChatGPT dot) works: carry on, and read the same page only when something there is blocked. Do not suggest another coding tool.";
 
 // ../shared/src/cli-map.ts
 var n = (id2, lane, label, summaryHe, summaryEn) => ({ id: id2, lane, label, summaryHe, summaryEn });
@@ -23639,8 +23652,10 @@ var CLI_MAP_NODES = [
   n("api-sql", "server", "/api/cli/sql", "\u05D4\u05E9\u05D9\u05E0\u05D5\u05D9\u05D9\u05DD \u05E9\u05DE\u05D7\u05DB\u05D9\u05DD \u05DC\u05D0\u05D9\u05E9\u05D5\u05E8, \u05D5\u05E7\u05D5\u05D3 \u05E9\u05DE\u05D7\u05D1\u05E8 \u05D0\u05EA \u05D4\u05D0\u05D9\u05E9\u05D5\u05E8 \u05D0\u05DC\u05D9\u05D4\u05DD.", "The changes that wait for a yes, and a code that ties the yes to them."),
   n("cmd-versions", "cli", "versions", "\u05E8\u05E9\u05D9\u05DE\u05EA \u05D4\u05D2\u05E8\u05E1\u05D0\u05D5\u05EA \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8.", "The site's versions."),
   n("cmd-requests", "cli", "requests / requests open <address>", "\u05D4\u05D1\u05E7\u05E9\u05D5\u05EA \u05D4\u05E0\u05DB\u05E0\u05E1\u05D5\u05EA \u05DC\u05D0\u05EA\u05E8 \u05D5\u05DE\u05D4 \u05E7\u05E8\u05D4 \u05DC\u05D4\u05DF, \u05D5\u05E4\u05EA\u05D9\u05D7\u05EA \u05DB\u05EA\u05D5\u05D1\u05EA \u05DB\u05DE\u05D5 webhook \u05DC\u05DB\u05DC \u05D4\u05DE\u05D3\u05D9\u05E0\u05D5\u05EA.", "The site's incoming requests and what happened to them, and opening an address such as a webhook to every country."),
+  n("cmd-doctor", "cli", "doctor [site] [--json]", "\u05D1\u05E8\u05D9\u05D0\u05D5\u05EA \u05D4\u05D0\u05EA\u05E8: https, \u05D4\u05E4\u05E0\u05D9\u05D5\u05EA, \u05D4\u05DB\u05EA\u05D5\u05D1\u05EA \u05D4\u05E7\u05E0\u05D5\u05E0\u05D9\u05EA, \u05D3\u05D5\u05D0\u05E8 \u05D5\u05E8\u05E9\u05D5\u05DE\u05D5\u05EA \u05DE\u05D4\u05D0\u05D7\u05E1\u05D5\u05DF \u05D4\u05E7\u05D5\u05D3\u05DD, \u05D5\u05DC\u05DB\u05DC \u05D1\u05E2\u05D9\u05D4 \u05D4\u05EA\u05D9\u05E7\u05D5\u05DF \u05E9\u05DC\u05D4.", "Site health: https, redirects, the canonical address, mail and old host records, each problem with its fix."),
   n("cmd-logs", "cli", "logs [--json] [--errors]", "\u05DC\u05D5\u05D2\u05D9\u05DD \u05D7\u05D9\u05D9\u05DD \u05E9\u05DC \u05D4\u05E7\u05D5\u05D3 \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8: \u05D1\u05E7\u05E9\u05D5\u05EA, \u05E9\u05D5\u05E8\u05D5\u05EA console \u05D5\u05E9\u05D2\u05D9\u05D0\u05D5\u05EA, \u05E2\u05D3 10 \u05D3\u05E7\u05D5\u05EA. \u05E8\u05E7 \u05DC\u05D1\u05E2\u05DC\u05D9\u05DD \u05D0\u05D5 \u05DC\u05E2\u05D5\u05E8\u05DA, \u05D5\u05DC\u05D0 \u05E0\u05E9\u05DE\u05E8\u05D9\u05DD \u05D0\u05E6\u05DC\u05E0\u05D5.", "Live logs of the site's code: requests, console lines and errors, up to 10 minutes. Owner or editor only, never stored by us."),
   n("api-logs", "server", "/api/cli/logs", "\u05D6\u05E8\u05DD \u05D0\u05D9\u05E8\u05D5\u05E2\u05D9\u05DD \u05DE\u05D4\u05BEtail \u05E9\u05DC \u05D4\u05BEdispatch Worker, \u05DE\u05E1\u05D5\u05E0\u05DF \u05DC\u05E1\u05E7\u05E8\u05D9\u05E4\u05D8 \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8 \u05D1\u05DC\u05D1\u05D3. \u05D1\u05DC\u05D9 \u05DB\u05D5\u05EA\u05E8\u05D5\u05EA \u05D5\u05D1\u05DC\u05D9 IP.", "An event stream from the dispatch Worker's tail, filtered to the site's own script. No headers and no IP."),
+  n("api-health", "server", "/api/cli/health", "\u05D4\u05E9\u05D5\u05E8\u05D5\u05EA \u05E9\u05DC \u05DC\u05E9\u05D5\u05E0\u05D9\u05EA \u05D1\u05E8\u05D9\u05D0\u05D5\u05EA \u05D4\u05D0\u05EA\u05E8, \u05D1\u05E9\u05E4\u05D4 \u05E9\u05DC \u05D4\u05D1\u05E2\u05DC\u05D9\u05DD \u05D5\u05E2\u05DD \u05E7\u05D9\u05E9\u05D5\u05E8 \u05DC\u05DB\u05DC \u05EA\u05D9\u05E7\u05D5\u05DF. \u05E7\u05E8\u05D9\u05D0\u05D4 \u05D1\u05DC\u05D1\u05D3.", "The Health tab rows, in the owner's language with a link to each fix. Read only."),
   n("api-requests", "server", "/api/cli/requests", "\u05D4\u05E8\u05E9\u05D9\u05DE\u05D4 \u05D1\u05DC\u05D9 IP \u05D5\u05D1\u05DC\u05D9 \u05EA\u05D5\u05DB\u05DF, \u05D5\u05E4\u05EA\u05D9\u05D7\u05D4 \u05D0\u05D5 \u05E1\u05D2\u05D9\u05E8\u05D4 \u05E9\u05DC \u05DB\u05EA\u05D5\u05D1\u05EA.", "The list with no IP and no content, and opening or closing an address."),
   n("cmd-rollback", "cli", "rollback v<N>", "\u05D7\u05D5\u05D6\u05E8 \u05DC\u05D2\u05E8\u05E1\u05D4 \u05E7\u05D5\u05D3\u05DE\u05EA.", "Goes back to an earlier version."),
   n("cmd-addons", "cli", "addons / addon next / addon buy", "\u05D4\u05EA\u05D5\u05E1\u05E4\u05D9\u05DD \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8, \u05D4\u05E8\u05E6\u05D4 \u05E9\u05DC \u05DB\u05D5\u05DC\u05DD \u05D1\u05DC\u05D9 \u05E2\u05E6\u05D9\u05E8\u05D5\u05EA (\u05D2\u05DD \u05D1\u05DE\u05E7\u05D1\u05D9\u05DC, \u05D1\u05D2\u05DC\u05D9\u05DD), \u05D4\u05E9\u05DC\u05D1 \u05D4\u05D1\u05D0 \u05E9\u05DC \u05EA\u05D5\u05E1\u05E3 \u05E9\u05E0\u05E7\u05E0\u05D4, \u05D5\u05E7\u05D9\u05E9\u05D5\u05E8 \u05E7\u05E0\u05D9\u05D9\u05D4 \u05DC\u05D1\u05E2\u05DC \u05D4\u05D0\u05EA\u05E8. \u05E2\u05DD --end \u05D4\u05EA\u05E9\u05D5\u05D1\u05D4 \u05DC\u05E9\u05D0\u05DC\u05D4 \u05E9\u05D1\u05E1\u05D5\u05E3 \u05E0\u05D9\u05EA\u05E0\u05EA \u05DE\u05E8\u05D0\u05E9 (\u05D1\u05D4\u05E2\u05D1\u05E8\u05D4 \u05E9\u05DC \u05D4\u05E6\u05D9: \u05EA\u05E6\u05D5\u05D2\u05D4 \u05DE\u05E7\u05D3\u05D9\u05DE\u05D4).", "The site's add-ons, a run of all of them with no stops (also side by side, in waves), the next step of one it bought, and a buy link for the owner. With --end the question at the end is answered ahead (a fleet move: preview)."),
@@ -23733,6 +23748,7 @@ var CLI_MAP_EDGES = [
   e("cmd-telemetry", "api-check"),
   e("cmd-feedback", "api-check"),
   e("cmd-requests", "api-requests"),
+  e("cmd-doctor", "api-health"),
   e("cmd-logs", "api-logs"),
   e("cmd-status", "api-status"),
   e("cmd-versions", "api-status"),
@@ -26270,7 +26286,7 @@ function proxyFor(url2, env) {
   }
   return proxy;
 }
-var SANDBOX_HOSTS_RULE = "If you work inside a sandbox (a cloud computer whose network is allowed host by host, like Claude Code on the web or Grok), run npx deployai@latest hosts before the steps below, and again whenever a command says this machine blocks a host. If it lists a blocked host, stop: ask the owner in one plain line to allow the hosts it printed, and go on only after they say it is done.";
+var SANDBOX_HOSTS_RULE = "If you work inside a sandbox (a cloud computer whose network is allowed host by host, like Claude Code on the web, Grok or a ChatGPT dot), run npx deployai@latest hosts before the steps below, and again whenever a command says this machine blocks a host. If it lists a blocked host, stop: ask the owner in one plain line to allow the hosts it printed, and go on only after they say it is done.";
 
 // ../shared/src/palette.ts
 var LOOK_ROLES = ["background", "text", "heading", "link", "button", "buttonText", "header", "footer"];
@@ -27486,7 +27502,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.83";
+var CLI_VERSION = "0.1.0-beta.84";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -35663,14 +35679,71 @@ async function requestsOpenCommand(root, ctx, path, open2) {
   out(open2 ? `Open to every country within a minute: ${path}. The site's code must check who sent each request.` : `Closed: ${path} follows the site's countries again within a minute.`);
 }
 
+// src/commands/doctor.ts
+var MARK3 = { ok: "OK  ", problem: "FIX ", none: "--  " };
+function doctorLines(r) {
+  const lines = [`${r.site.name}: ${r.problems ? `${r.problems} to fix` : "all checks fine"}`, ""];
+  for (const row2 of r.rows) {
+    lines.push(`${MARK3[row2.state]}${row2.title}: ${row2.text}`);
+    if (row2.state !== "ok" && row2.fix) lines.push("url" in row2.fix ? `      Fix: ${row2.fix.url}` : `      For your agent: ${row2.fix.prompt}`);
+  }
+  return lines;
+}
+async function doctorCommand(root, ctx, site, opts) {
+  requireToken(ctx);
+  const projectId = site?.trim() || linkedProjectId(root);
+  const r = await apiRequest(ctx, `/api/cli/health?projectId=${encodeURIComponent(projectId)}`, HealthResponse);
+  if (opts.json) return out(JSON.stringify(r, null, 2));
+  for (const l of doctorLines(r)) out(l);
+}
+
+// src/mcp-hint.ts
+import { existsSync as existsSync25, mkdirSync as mkdirSync15, readFileSync as readFileSync26, writeFileSync as writeFileSync22 } from "fs";
+import { homedir as homedir5 } from "os";
+import { join as join29 } from "path";
+var MCP_URL_PATH = "/api/mcp";
+var DAY_MS2 = 24 * 60 * 6e4;
+var STAMP = "mcp-hint";
+function mcpConfigFiles(root, home = homedir5()) {
+  return [join29(home, ".claude.json"), join29(root, ".mcp.json"), join29(home, ".cursor", "mcp.json"), join29(root, ".cursor", "mcp.json"), join29(root, ".vscode", "mcp.json")];
+}
+function mcpInstalled(files, host) {
+  return files.some((f) => {
+    try {
+      return existsSync25(f) && readFileSync26(f, "utf8").includes(`${host}${MCP_URL_PATH}`);
+    } catch {
+      return false;
+    }
+  });
+}
+function mcpHint(root, apiUrl, now = Date.now(), home = homedir5(), dir = configDir()) {
+  if (process.env.CI || process.env.DEPLOYAI_NO_MCP_HINT) return null;
+  let host;
+  try {
+    host = new URL(apiUrl).host;
+  } catch {
+    return null;
+  }
+  if (mcpInstalled(mcpConfigFiles(root, home), host)) return null;
+  const stamp = join29(dir, STAMP);
+  try {
+    if (existsSync25(stamp) && now - Number(readFileSync26(stamp, "utf8")) < DAY_MS2) return null;
+    mkdirSync15(dir, { recursive: true });
+    writeFileSync22(stamp, String(now));
+  } catch {
+    return null;
+  }
+  return `Tip: let your agent check this site without a browser. Add the DeployAI MCP: claude mcp add --transport http deployai https://${host}${MCP_URL_PATH}`;
+}
+
 // src/commands/start.ts
 import { spawnSync as spawnSync5 } from "child_process";
-import { existsSync as existsSync25, readdirSync as readdirSync8, statSync as statSync4, writeFileSync as writeFileSync23 } from "fs";
-import { join as join30, relative as relative5, resolve as resolve7 } from "path";
+import { existsSync as existsSync26, readdirSync as readdirSync8, statSync as statSync4, writeFileSync as writeFileSync24 } from "fs";
+import { join as join31, relative as relative5, resolve as resolve7 } from "path";
 
 // src/commands/starter.ts
-import { writeFileSync as writeFileSync22 } from "fs";
-import { join as join29 } from "path";
+import { writeFileSync as writeFileSync23 } from "fs";
+import { join as join30 } from "path";
 var esc2 = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 var TEXT = {
   he: { title: "\u05D4\u05D0\u05EA\u05E8 \u05E9\u05DC\u05D9", soon: "\u05D4\u05D0\u05EA\u05E8 \u05D1\u05D1\u05E0\u05D9\u05D9\u05D4, \u05D1\u05E7\u05E8\u05D5\u05D1 \u05DB\u05D0\u05DF." },
@@ -35718,8 +35791,8 @@ DeployAI wrote this page so the folder starts as a working site. Build the owner
 - Delete this README or replace it with notes about the site.
 `;
 function writeStarter(root, name, lang, stack) {
-  writeFileSync22(join29(root, "index.html"), page2(name ?? "", lang, stack));
-  writeFileSync22(join29(root, "README.md"), README);
+  writeFileSync23(join30(root, "index.html"), page2(name ?? "", lang, stack));
+  writeFileSync23(join30(root, "README.md"), README);
 }
 
 // src/commands/start.ts
@@ -35758,7 +35831,7 @@ function otherSiteFolders(here, root, projectId) {
   const dirs = /* @__PURE__ */ new Set([here, root]);
   for (const base of [here, root]) {
     try {
-      for (const e3 of readdirSync8(base, { withFileTypes: true })) if (e3.isDirectory() && !e3.name.startsWith(".") && e3.name !== "node_modules") dirs.add(join30(base, e3.name));
+      for (const e3 of readdirSync8(base, { withFileTypes: true })) if (e3.isDirectory() && !e3.name.startsWith(".") && e3.name !== "node_modules") dirs.add(join31(base, e3.name));
     } catch {
     }
   }
@@ -35774,9 +35847,9 @@ function linkedChild(here, projectId) {
   try {
     for (const e3 of readdirSync8(here, { withFileTypes: true })) {
       if (!e3.isDirectory() || e3.name.startsWith(".") || e3.name === "node_modules") continue;
-      const dir = join30(here, e3.name);
+      const dir = join31(here, e3.name);
       if (readProject(dir)?.projectId !== projectId) continue;
-      const at = statSync4(join30(dir, ".deployai")).mtimeMs;
+      const at = statSync4(join31(dir, ".deployai")).mtimeMs;
       if (!best || at > best.at) best = { dir, at };
     }
   } catch {
@@ -35835,7 +35908,7 @@ async function startCommand(cwd, ctx, id2, opts = {}) {
   const update = kind === "update" && Boolean(choices.projectId);
   const child = !sameSite && !opts.here && choices.projectId ? linkedChild(here, choices.projectId) : null;
   const root = child ?? ((fresh || update) && filesIn(here).length && !opts.here && !sameSite ? freeFolder(here, choices.slug ?? sample?.key ?? "site") : here);
-  const resumed = kind === "migrate" && (sameSite || !!child) && existsSync25(join30(root, MIGRATION_DIR, "audit.json"));
+  const resumed = kind === "migrate" && (sameSite || !!child) && existsSync26(join31(root, MIGRATION_DIR, "audit.json"));
   const done = [];
   const empty = !filesIn(root).length;
   const starter = (kind === "new" || kind === "guest") && !sample && empty;
@@ -35860,7 +35933,7 @@ async function startCommand(cwd, ctx, id2, opts = {}) {
       }
     }
     app = choices.migration.sourceUrls.length === 1 && scannedApp(root);
-    if (app && !existsSync25(join30(root, "package.json"))) {
+    if (app && !existsSync26(join31(root, "package.json"))) {
       try {
         await migrateAppCommand(root);
         done.push(tm("startAppKept"));
@@ -35891,14 +35964,14 @@ async function startCommand(cwd, ctx, id2, opts = {}) {
   if (kind === "migrate" && !sameSite && !app && !resumed) {
     const written = writeMoveFrame(root, choices.slug ?? hostSlug(choices.migration?.sourceUrls[0]));
     done.push(t("startFrame", { n: written }));
-    if (existsSync25(join30(root, "package.json"))) {
+    if (existsSync26(join31(root, "package.json"))) {
       if (opts.install !== false && install(root)) done.push(t("startInstalled"));
       else steps.unshift({ cmd: "npm install", say: "Installs the frame's packages." });
     }
   } else if (sample && !sameSite && !app && kind !== "migrate") {
     const written = await downloadSample(ctxNow, sample.key, root);
     done.push(t("startDownloaded", { key: sample.key, n: written }));
-    if (existsSync25(join30(root, "package.json"))) {
+    if (existsSync26(join31(root, "package.json"))) {
       if (opts.install !== false && install(root)) done.push(t("startInstalled"));
       else steps.unshift({ cmd: "npm install", say: "Installs the sample's packages." });
     }
@@ -35910,7 +35983,7 @@ async function startCommand(cwd, ctx, id2, opts = {}) {
   const stackText = choices.stack ? stackBlock(choices.stack) : "";
   if (choices.brief || stackText) {
     ensureDeployaiDir(root);
-    writeFileSync23(join30(root, BRIEF_FILE), [choices.brief ? `# The owner's details
+    writeFileSync24(join31(root, BRIEF_FILE), [choices.brief ? `# The owner's details
 
 ${choices.brief}
 ` : "", stackText].filter(Boolean).join("\n"));
@@ -35991,18 +36064,18 @@ ${choices.brief}
   for (const line of server.extra) say2(line);
   say2(rule(server, "startFail", START_FAIL_LINE));
   ensureDeployaiDir(root);
-  writeFileSync23(join30(root, START_FILE), `${lines.join("\n")}
+  writeFileSync24(join31(root, START_FILE), `${lines.join("\n")}
 `);
 }
 
 // src/commands/addon.ts
-import { dirname as dirname7, join as join32, resolve as resolve9 } from "path";
-import { mkdirSync as mkdirSync16, existsSync as existsSync27, writeFileSync as writeFileSync25 } from "fs";
+import { dirname as dirname7, join as join33, resolve as resolve9 } from "path";
+import { mkdirSync as mkdirSync17, existsSync as existsSync28, writeFileSync as writeFileSync26 } from "fs";
 
 // src/commands/addon-lanes.ts
 import { spawnSync as spawnSync6 } from "child_process";
-import { copyFileSync, existsSync as existsSync26, lstatSync as lstatSync2, mkdirSync as mkdirSync15, readdirSync as readdirSync9, rmdirSync, statSync as statSync5, unlinkSync as unlinkSync2, writeFileSync as writeFileSync24 } from "fs";
-import { basename as basename3, dirname as dirname6, join as join31, resolve as resolve8 } from "path";
+import { copyFileSync, existsSync as existsSync27, lstatSync as lstatSync2, mkdirSync as mkdirSync16, readdirSync as readdirSync9, rmdirSync, statSync as statSync5, unlinkSync as unlinkSync2, writeFileSync as writeFileSync25 } from "fs";
+import { basename as basename3, dirname as dirname6, join as join32, resolve as resolve8 } from "path";
 var git3 = (cwd, args) => spawnSync6("git", args, { cwd, encoding: "utf8" });
 var ok = (cwd, args) => git3(cwd, args).status === 0;
 var who = (cwd) => git3(cwd, ["config", "user.email"]).stdout?.trim() ? [] : ["-c", "user.name=DeployAI", "-c", "user.email=versions@deployai.co.il"];
@@ -36041,10 +36114,10 @@ function startWave(root, keys) {
   }
   const base = text3(root, ["rev-parse", "HEAD"]);
   if (!base) throw new CliError('This folder has no commit yet. Run: git add -A, then git commit -m "Before add-ons", then this command again.', 1, "no_commit");
-  const parent = join31(dirname6(root), `${basename3(root)}-addons`);
-  const lanes = w.lanes.map((l) => ({ name: l.name, keys: l.keys, dir: join31(parent, l.name), branch: `addon/${l.name}` }));
+  const parent = join32(dirname6(root), `${basename3(root)}-addons`);
+  const lanes = w.lanes.map((l) => ({ name: l.name, keys: l.keys, dir: join32(parent, l.name), branch: `addon/${l.name}` }));
   for (const l of lanes) {
-    if (existsSync26(l.dir)) throw new CliError(`A lane folder from an earlier run is still there: ${l.dir}. Bring its work in with npx deployai@latest addons merge, or remove it with git worktree remove "${l.dir}", then run this again.`, 1, "lane_exists");
+    if (existsSync27(l.dir)) throw new CliError(`A lane folder from an earlier run is still there: ${l.dir}. Bring its work in with npx deployai@latest addons merge, or remove it with git worktree remove "${l.dir}", then run this again.`, 1, "lane_exists");
     if (ok(root, ["rev-parse", "--verify", "--quiet", `refs/heads/${l.branch}`])) throw new CliError(`The branch ${l.branch} from an earlier run is still there. Bring it in with git merge ${l.branch}, or remove it with git branch -D ${l.branch}, then run this again.`, 1, "lane_exists");
   }
   for (const l of lanes) {
@@ -36061,13 +36134,13 @@ function startWave(root, keys) {
   return null;
 }
 function copyLocalFiles(from, to) {
-  const dir = join31(from, DEPLOYAI_DIR);
-  const files = existsSync26(dir) ? readdirSync9(dir).map((f) => join31(DEPLOYAI_DIR, f)).filter((f) => statSync5(join31(from, f)).isFile()) : [];
+  const dir = join32(from, DEPLOYAI_DIR);
+  const files = existsSync27(dir) ? readdirSync9(dir).map((f) => join32(DEPLOYAI_DIR, f)).filter((f) => statSync5(join32(from, f)).isFile()) : [];
   for (const f of [...files, ...LOCAL_FILES]) {
-    if (f === join31(DEPLOYAI_DIR, "run.json")) continue;
-    if (!existsSync26(join31(from, f)) || existsSync26(join31(to, f))) continue;
-    mkdirSync15(dirname6(join31(to, f)), { recursive: true });
-    copyFileSync(join31(from, f), join31(to, f));
+    if (f === join32(DEPLOYAI_DIR, "run.json")) continue;
+    if (!existsSync27(join32(from, f)) || existsSync27(join32(to, f))) continue;
+    mkdirSync16(dirname6(join32(to, f)), { recursive: true });
+    copyFileSync(join32(from, f), join32(to, f));
   }
 }
 function mergeStamps(root) {
@@ -36083,11 +36156,11 @@ function mergeStamps(root) {
   if (!ours2 || !theirs) return false;
   const merged = { ...ours2 };
   for (const [k, v] of Object.entries(theirs)) merged[k] = { ...ours2[k] ?? {}, ...v };
-  writeFileSync24(join31(root, ADDON_STAMP_FILE), JSON.stringify(merged, null, 2));
+  writeFileSync25(join32(root, ADDON_STAMP_FILE), JSON.stringify(merged, null, 2));
   return ok(root, ["add", "--", ADDON_STAMP_FILE]);
 }
 function removeLane(root, lane) {
-  const nm = join31(lane.dir, "node_modules");
+  const nm = join32(lane.dir, "node_modules");
   try {
     if (lstatSync2(nm).isSymbolicLink()) {
       try {
@@ -36111,7 +36184,7 @@ function addonsMergeCommand(root) {
   }
   if (ok(root, ["rev-parse", "-q", "--verify", "MERGE_HEAD"])) throw new CliError("A merge is still open in this folder. Resolve what it lists, then git add -A, then git commit --no-edit, then run npx deployai@latest addons merge again.", 1, "merge_open");
   for (const lane of wave.lanes) {
-    if (existsSync26(lane.dir) && text3(lane.dir, ["status", "--porcelain"])) throw new CliError(`Lane ${lane.name} has work that is not committed in ${lane.dir}. If its helper is still working, wait for it. Else commit it there: git add -A, then git commit -m "${lane.keys.join(", ")}", then run this again.`, 1, "lane_dirty");
+    if (existsSync27(lane.dir) && text3(lane.dir, ["status", "--porcelain"])) throw new CliError(`Lane ${lane.name} has work that is not committed in ${lane.dir}. If its helper is still working, wait for it. Else commit it there: git add -A, then git commit -m "${lane.keys.join(", ")}", then run this again.`, 1, "lane_dirty");
     if (!ok(root, ["rev-parse", "--verify", "--quiet", `refs/heads/${lane.branch}`])) throw new CliError(`The branch ${lane.branch} is missing, so lane ${lane.name} cannot come in. Run its add-ons here instead: ${lane.keys.map((k) => `npx deployai@latest addon run ${k}`).join(", then ")}.`, 1, "lane_missing");
     if (ok(root, ["merge-base", "--is-ancestor", lane.branch, "HEAD"])) continue;
     const r = git3(root, [...who(root), "merge", "--no-ff", "-m", `Add-ons: ${lane.keys.join(", ")}`, lane.branch]);
@@ -36133,9 +36206,9 @@ function addonsMergeCommand(root) {
     throw new CliError(`Lane ${lane.name} needs its conflicts resolved.`, 1, "merge_conflict");
   }
   for (const lane of wave.lanes) removeLane(root, lane);
-  const parent = join31(dirname6(root), `${basename3(root)}-addons`);
+  const parent = join32(dirname6(root), `${basename3(root)}-addons`);
   try {
-    if (existsSync26(parent) && !readdirSync9(parent).length) rmdirSync(parent);
+    if (existsSync27(parent) && !readdirSync9(parent).length) rmdirSync(parent);
   } catch {
   }
   writeRun(root, { mode: "parallel" });
@@ -36238,7 +36311,7 @@ async function addonsRunCommand(root, ctx, opts = {}) {
   const checkWithMe = ownerMode(root) === "check-with-me";
   if (!order && !running && r.picked && !r.agreed && todo.length > 1) {
     const stamps = readStamps(root);
-    const items = todo.map((a) => ({ ...a, trace: addonTrace(a.key, (path) => existsSync27(join32(root, path)), stamps) }));
+    const items = todo.map((a) => ({ ...a, trace: addonTrace(a.key, (path) => existsSync28(join33(root, path)), stamps) }));
     addonOrderBrief(items, Boolean(opts.parallel) && !checkWithMe).forEach((line) => out(line));
     if (opts.end !== void 0 && end) out(`Add --end ${end} to that command, so the run still ends as chosen.`);
     return;
@@ -36283,20 +36356,20 @@ async function addonBuyCommand(root, ctx, key2) {
 }
 function readStamps(root) {
   try {
-    return readJson(join32(root, ADDON_STAMP_FILE));
+    return readJson(join33(root, ADDON_STAMP_FILE));
   } catch {
     return {};
   }
 }
 function writeStamps(root, stamps) {
-  const file2 = join32(root, ADDON_STAMP_FILE);
-  mkdirSync16(dirname7(file2), { recursive: true });
-  writeFileSync25(file2, JSON.stringify(stamps, null, 2));
+  const file2 = join33(root, ADDON_STAMP_FILE);
+  mkdirSync17(dirname7(file2), { recursive: true });
+  writeFileSync26(file2, JSON.stringify(stamps, null, 2));
 }
 function printAddon(root, a) {
   const lane = laneOf(root);
   const stamps = readStamps(root);
-  const trace = addonTrace(a.key, (path) => existsSync27(join32(root, path)), stamps);
+  const trace = addonTrace(a.key, (path) => existsSync28(join33(root, path)), stamps);
   writeStamps(root, { ...stamps, [a.key]: { ...stamps[a.key], runId: a.runId } });
   out(`DeployAI add-on ${a.position} of ${a.total}: ${a.name} (${a.key}, run ${a.runId}).`);
   if (lane) out(laneRules(lane));
@@ -36371,9 +36444,9 @@ async function addonDoneCommand(root, ctx, runId, opts) {
 // src/commands/speed.ts
 import { spawn as spawn4 } from "child_process";
 import { createHash as createHash8 } from "crypto";
-import { mkdirSync as mkdirSync17, mkdtempSync as mkdtempSync2, readFileSync as readFileSync26, rmSync as rmSync8, writeFileSync as writeFileSync26 } from "fs";
+import { mkdirSync as mkdirSync18, mkdtempSync as mkdtempSync2, readFileSync as readFileSync27, rmSync as rmSync8, writeFileSync as writeFileSync27 } from "fs";
 import { tmpdir as tmpdir6 } from "os";
-import { join as join33 } from "path";
+import { join as join34 } from "path";
 var ms = (v) => v >= 1e3 ? `${(v / 1e3).toFixed(1)} s` : `${Math.round(v)} ms`;
 var LOCAL_WAIT_MS = 18e4;
 function runLighthouse(url2, strategy, browser, file2) {
@@ -36397,11 +36470,11 @@ function runLighthouse(url2, strategy, browser, file2) {
 }
 async function localSpeed(url2, strategy, run = runLighthouse, browser = findBrowser()) {
   if (!browser) return null;
-  const dir = mkdtempSync2(join33(tmpdir6(), "deployai-speed-"));
+  const dir = mkdtempSync2(join34(tmpdir6(), "deployai-speed-"));
   try {
-    const file2 = join33(dir, "report.json");
+    const file2 = join34(dir, "report.json");
     await run(url2, strategy, browser, file2);
-    const lighthouseResult = JSON.parse(readFileSync26(file2, "utf8"));
+    const lighthouseResult = JSON.parse(readFileSync27(file2, "utf8"));
     return lighthouseResult.categories ? mapPsi({ lighthouseResult }, strategy) : null;
   } catch {
     return null;
@@ -36428,18 +36501,18 @@ function printReport(r, strategy, local2) {
   }
 }
 var CACHE_MS = 10 * 6e4;
-var cacheFile = (dir, url2, strategy) => join33(dir, `${createHash8("sha256").update(`${strategy} ${url2}`).digest("hex").slice(0, 24)}.json`);
+var cacheFile = (dir, url2, strategy) => join34(dir, `${createHash8("sha256").update(`${strategy} ${url2}`).digest("hex").slice(0, 24)}.json`);
 function readCache(dir, url2, strategy) {
   try {
-    return JSON.parse(readFileSync26(cacheFile(dir, url2, strategy), "utf8"));
+    return JSON.parse(readFileSync27(cacheFile(dir, url2, strategy), "utf8"));
   } catch {
     return null;
   }
 }
 function writeCache(dir, url2, strategy, c) {
   try {
-    mkdirSync17(dir, { recursive: true });
-    writeFileSync26(cacheFile(dir, url2, strategy), JSON.stringify(c));
+    mkdirSync18(dir, { recursive: true });
+    writeFileSync27(cacheFile(dir, url2, strategy), JSON.stringify(c));
   } catch {
   }
 }
@@ -36455,7 +36528,7 @@ async function speedCommand(ctx, url2, opts, deps = {}) {
   } catch {
     throw new CliError(`Not an address: ${url2}. Use the full address, for example https://example.com/`, 1, "usage");
   }
-  const dir = deps.cacheDir ?? join33(tmpdir6(), "deployai-speed-cache");
+  const dir = deps.cacheDir ?? join34(tmpdir6(), "deployai-speed-cache");
   const now = deps.now ?? Date.now;
   const cached2 = readCache(dir, page3, strategy);
   if (cached2 && now() - cached2.at < CACHE_MS) {
@@ -36513,10 +36586,10 @@ async function local(page3, strategy, deps, dir, now) {
 
 // src/commands/images.ts
 import { spawnSync as spawnSync7 } from "child_process";
-import { existsSync as existsSync28, mkdirSync as mkdirSync18, readdirSync as readdirSync10, statSync as statSync6, writeFileSync as writeFileSync27 } from "fs";
+import { existsSync as existsSync29, mkdirSync as mkdirSync19, readdirSync as readdirSync10, statSync as statSync6, writeFileSync as writeFileSync28 } from "fs";
 import { createRequire } from "module";
-import { homedir as homedir5 } from "os";
-import { extname, join as join34, relative as relative6, resolve as resolve10 } from "path";
+import { homedir as homedir6 } from "os";
+import { extname, join as join35, relative as relative6, resolve as resolve10 } from "path";
 var PHONE_WIDTH = 640;
 var SHARP = "sharp@0.34";
 var SKIP_DIRS2 = /* @__PURE__ */ new Set(["node_modules", ".git", ".deployai", "dist", ".astro", ".next"]);
@@ -36524,14 +36597,14 @@ function imagesIn(dir) {
   const found = [];
   const walk2 = (d) => {
     for (const name of readdirSync10(d)) {
-      const p = join34(d, name);
+      const p = join35(d, name);
       const st = statSync6(p);
       if (st.isDirectory()) {
         if (!SKIP_DIRS2.has(name)) walk2(p);
       } else if (/\.(jpe?g|png)$/i.test(name)) found.push(p);
     }
   };
-  if (existsSync28(dir)) walk2(dir);
+  if (existsSync29(dir)) walk2(dir);
   return found.sort();
 }
 function outputsFor(file2, width) {
@@ -36541,15 +36614,15 @@ function outputsFor(file2, width) {
   return list2;
 }
 function loadSharp() {
-  const dir = join34(homedir5(), ".deployai", "tools", "sharp");
-  if (!existsSync28(join34(dir, "node_modules", "sharp"))) {
-    mkdirSync18(dir, { recursive: true });
-    if (!existsSync28(join34(dir, "package.json"))) writeFileSync27(join34(dir, "package.json"), '{"private":true}');
+  const dir = join35(homedir6(), ".deployai", "tools", "sharp");
+  if (!existsSync29(join35(dir, "node_modules", "sharp"))) {
+    mkdirSync19(dir, { recursive: true });
+    if (!existsSync29(join35(dir, "package.json"))) writeFileSync28(join35(dir, "package.json"), '{"private":true}');
     out("Getting the image tool once (it stays outside the site)...");
     const r = spawnSync7(process.platform === "win32" ? "npm.cmd" : "npm", ["install", SHARP, "--no-audit", "--no-fund", "--silent"], { cwd: dir, stdio: "ignore", shell: process.platform === "win32" });
     if (r.status !== 0) throw new CliError("The image tool could not be installed. Check the internet connection and run optimize again.", 1, "images_failed");
   }
-  return createRequire(join34(dir, "package.json"))("sharp");
+  return createRequire(join35(dir, "package.json"))("sharp");
 }
 async function imagesCommand(root, folder, sharp = loadSharp) {
   const dir = resolve10(root, folder ?? "public");
@@ -36566,7 +36639,7 @@ async function imagesCommand(root, folder, sharp = loadSharp) {
     const size = statSync6(file2).size;
     const meta3 = await make(file2).metadata();
     const outputs = outputsFor(file2, meta3.width);
-    if (outputs.every((o) => existsSync28(o.file) && statSync6(o.file).mtimeMs >= statSync6(file2).mtimeMs)) {
+    if (outputs.every((o) => existsSync29(o.file) && statSync6(o.file).mtimeMs >= statSync6(file2).mtimeMs)) {
       skipped++;
       continue;
     }
@@ -36586,7 +36659,7 @@ async function imagesCommand(root, folder, sharp = loadSharp) {
 
 // src/commands/blocks.ts
 import { createHash as createHash9 } from "crypto";
-import { existsSync as existsSync29, mkdirSync as mkdirSync19, readFileSync as readFileSync27, writeFileSync as writeFileSync28 } from "fs";
+import { existsSync as existsSync30, mkdirSync as mkdirSync20, readFileSync as readFileSync28, writeFileSync as writeFileSync29 } from "fs";
 import { dirname as dirname8, resolve as resolve11, sep as sep5 } from "path";
 import { gunzipSync as gunzipSync3 } from "zlib";
 var BLOCKS = [
@@ -36640,31 +36713,31 @@ async function blocksCommand(root, ctx, name, opts = {}) {
     if (e3.type !== "0" && e3.type !== "\0") continue;
     const target = resolve11(base, e3.name);
     if (target === base || !target.startsWith(base + sep5)) continue;
-    if (existsSync29(target)) {
-      const now = sha(readFileSync27(target));
+    if (existsSync30(target)) {
+      const now = sha(readFileSync28(target));
       if (now === sha(e3.data)) {
         lock[e3.name] = now;
       } else if (opts.update && lock[e3.name] === now) {
-        writeFileSync28(target, e3.data);
+        writeFileSync29(target, e3.data);
         lock[e3.name] = sha(e3.data);
         updated.push(e3.name);
       } else {
         const upstream = resolve11(base, ".deployai", "blocks", `${block.key}-upstream`, e3.name);
         if (upstream.startsWith(base + sep5)) {
-          mkdirSync19(dirname8(upstream), { recursive: true });
-          writeFileSync28(upstream, e3.data);
+          mkdirSync20(dirname8(upstream), { recursive: true });
+          writeFileSync29(upstream, e3.data);
         }
         kept.push(e3.name);
       }
       continue;
     }
-    mkdirSync19(dirname8(target), { recursive: true });
-    writeFileSync28(target, e3.data);
+    mkdirSync20(dirname8(target), { recursive: true });
+    writeFileSync29(target, e3.data);
     lock[e3.name] = sha(e3.data);
     written.push(e3.name);
   }
-  mkdirSync19(dirname8(lockPath(base, block.key)), { recursive: true });
-  writeFileSync28(lockPath(base, block.key), `${JSON.stringify(lock, null, 2)}
+  mkdirSync20(dirname8(lockPath(base, block.key)), { recursive: true });
+  writeFileSync29(lockPath(base, block.key), `${JSON.stringify(lock, null, 2)}
 `);
   out(`Added the ${block.key} block: ${written.length} files.`);
   written.forEach((f) => out(`  + ${f}`));
@@ -36726,10 +36799,10 @@ async function integrationsCommand(ctx, name, opts = {}) {
 
 // src/commands/brand.ts
 import { spawn as spawn5 } from "child_process";
-import { copyFileSync as copyFileSync2, existsSync as existsSync30, mkdirSync as mkdirSync20, mkdtempSync as mkdtempSync3, readdirSync as readdirSync11, readFileSync as readFileSync28, rmSync as rmSync9, statSync as statSync7, writeFileSync as writeFileSync29 } from "fs";
+import { copyFileSync as copyFileSync2, existsSync as existsSync31, mkdirSync as mkdirSync21, mkdtempSync as mkdtempSync3, readdirSync as readdirSync11, readFileSync as readFileSync29, rmSync as rmSync9, statSync as statSync7, writeFileSync as writeFileSync30 } from "fs";
 import { createServer } from "http";
 import { tmpdir as tmpdir7 } from "os";
-import { basename as basename4, dirname as dirname9, extname as extname2, join as join35, relative as relative7, sep as sep6 } from "path";
+import { basename as basename4, dirname as dirname9, extname as extname2, join as join36, relative as relative7, sep as sep6 } from "path";
 import { randomBytes } from "crypto";
 
 // src/commands/brand-page.ts
@@ -36821,7 +36894,7 @@ var WALK_CAP = 4e3;
 var SKIP_DIRS3 = /* @__PURE__ */ new Set(["node_modules", ".git", ".next", "dist", "build", "out", ".astro", ".output", ".svelte-kit", ".wrangler", ".deployai"]);
 var TYPES = { ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".ico": "image/x-icon", ".avif": "image/avif" };
 function webRoot(root) {
-  for (const d of ["public", "static"]) if (existsSync30(join35(root, d))) return join35(root, d);
+  for (const d of ["public", "static"]) if (existsSync31(join36(root, d))) return join36(root, d);
   return root;
 }
 function walk(dir, found = []) {
@@ -36833,7 +36906,7 @@ function walk(dir, found = []) {
   }
   for (const n2 of names2) {
     if (found.length >= WALK_CAP) break;
-    const p = join35(dir, n2);
+    const p = join36(dir, n2);
     let isDir = false;
     try {
       isDir = statSync7(p).isDirectory();
@@ -36848,31 +36921,31 @@ function walk(dir, found = []) {
 }
 function existingFavicon(root) {
   const web = webRoot(root);
-  for (const f of ["favicon.ico", "favicon.svg", "favicon.png", "icon.svg", "icon.png"]) if (existsSync30(join35(web, f))) return relative7(root, join35(web, f)).split(sep6).join("/");
-  for (const d of ["app", "src/app"]) for (const f of ["favicon.ico", "icon.svg", "icon.png", "icon.tsx", "icon.jpg"]) if (existsSync30(join35(root, d, f))) return `${d}/${f}`;
+  for (const f of ["favicon.ico", "favicon.svg", "favicon.png", "icon.svg", "icon.png"]) if (existsSync31(join36(web, f))) return relative7(root, join36(web, f)).split(sep6).join("/");
+  for (const d of ["app", "src/app"]) for (const f of ["favicon.ico", "icon.svg", "icon.png", "icon.tsx", "icon.jpg"]) if (existsSync31(join36(root, d, f))) return `${d}/${f}`;
   for (const f of walk(root).filter((p) => /\.(html|astro|tsx|jsx|vue|svelte)$/.test(p)).slice(0, 400)) {
     try {
-      const m = readFileSync28(f, "utf8").match(/<link\b[^>]*\brel=["'](?:shortcut )?icon["'][^>]*>/i);
+      const m = readFileSync29(f, "utf8").match(/<link\b[^>]*\brel=["'](?:shortcut )?icon["'][^>]*>/i);
       if (!m) continue;
       const href = m[0].match(/\shref=["']([^"']+)/i)?.[1] ?? "";
-      if (href.startsWith("data:") || /^https?:/.test(href) || existsSync30(join35(web, href.split("?")[0]))) return relative7(root, f).split(sep6).join("/");
+      if (href.startsWith("data:") || /^https?:/.test(href) || existsSync31(join36(web, href.split("?")[0]))) return relative7(root, f).split(sep6).join("/");
     } catch {
     }
   }
   return null;
 }
 function scannedIcons(root) {
-  const base = join35(root, MIGRATION_DIR);
-  if (!existsSync30(base)) return [];
+  const base = join36(root, MIGRATION_DIR);
+  if (!existsSync31(base)) return [];
   const found = [];
   for (const host of readdirSync11(base)) {
-    const dir = join35(base, host, "icons");
+    const dir = join36(base, host, "icons");
     try {
-      const list2 = readJson(join35(dir, "icons.json"));
+      const list2 = readJson(join36(dir, "icons.json"));
       for (const i of list2) {
-        const path = join35(dir, i.file);
-        if (!existsSync30(path)) continue;
-        const size = imageSize(readFileSync28(path));
+        const path = join36(dir, i.file);
+        if (!existsSync31(path)) continue;
+        const size = imageSize(readFileSync29(path));
         found.push({ path, kind: i.kind, big: !size || size.width >= 64 });
       }
     } catch {
@@ -36884,7 +36957,7 @@ function findSource(root) {
   const icons = scannedIcons(root);
   const sharp = icons.find((i) => i.kind === "icon" && i.big);
   if (sharp) return { path: sharp.path, from: "old-icon" };
-  const dirs = ["public", "static", "src/assets", "assets", "images", "img"].map((d) => join35(root, d));
+  const dirs = ["public", "static", "src/assets", "assets", "images", "img"].map((d) => join36(root, d));
   const logos = dirs.flatMap((d) => walk(d)).filter((p) => looksLikeLogo(relative7(root, p).split(sep6).join("/")));
   const logo = logos.find((p) => /\.svg$/i.test(p)) ?? logos[0];
   if (logo) return { path: logo, from: "logo" };
@@ -36898,23 +36971,23 @@ var CODE_EXT2 = /\.(css|scss|sass|less|html|astro|vue|svelte)$/i;
 var READ_CAP = 300;
 function readText2(path) {
   try {
-    return readFileSync28(path, "utf8");
+    return readFileSync29(path, "utf8");
   } catch {
     return "";
   }
 }
 function scanDirs(root) {
-  const base = join35(root, MIGRATION_DIR);
+  const base = join36(root, MIGRATION_DIR);
   try {
-    return readdirSync11(base).map((h) => join35(base, h)).filter((d) => existsSync30(join35(d, "home.html")));
+    return readdirSync11(base).map((h) => join36(base, h)).filter((d) => existsSync31(join36(d, "home.html")));
   } catch {
     return [];
   }
 }
 function homePage(root) {
-  for (const d of scanDirs(root)) return readText2(join35(d, "home.html"));
+  for (const d of scanDirs(root)) return readText2(join36(d, "home.html"));
   for (const f of ["index.html", "public/index.html", "src/index.html", "src/pages/index.astro", "src/pages/index.html", "app/layout.tsx", "src/app/layout.tsx", "src/layouts/Layout.astro"]) {
-    const text4 = readText2(join35(root, f));
+    const text4 = readText2(join36(root, f));
     if (text4) return text4;
   }
   return "";
@@ -36925,30 +36998,30 @@ function siteFacts(root, given = {}) {
   const id2 = readSiteIdentity(home);
   let pkg;
   try {
-    pkg = readJson(join35(root, "package.json")).name;
+    pkg = readJson(join36(root, "package.json")).name;
   } catch {
   }
   const name = given.name?.trim() || readProject(root)?.name || id2.name || (pkg && !pkg.startsWith("@") ? pkg : "") || basename4(root);
   if (given.color) return { name, line: given.line ?? id2.line ?? "", color: given.color, colorFrom: "given" };
-  const old = scanDirs(root).flatMap((d) => walkAll(join35(d, "styles")).map((f) => ({ text: readText2(f) })));
+  const old = scanDirs(root).flatMap((d) => walkAll(join36(d, "styles")).map((f) => ({ text: readText2(f) })));
   const fromOld = scanDirs(root).length ? pickBrandColor([{ text: home, themeColor: id2.themeColor }, ...old]) : null;
   const sources = [{ text: home, themeColor: id2.themeColor }];
-  for (const f of ["tailwind.config.js", "tailwind.config.ts", "tailwind.config.mjs", "tailwind.config.cjs"]) sources.push({ text: readText2(join35(root, f)) });
-  const code = ["src", "app", "styles", "css", "public", "static"].flatMap((d) => walk(join35(root, d))).filter((p) => CODE_EXT2.test(p));
-  const plain2 = readdirSync11(root).filter((f) => CODE_EXT2.test(f)).map((f) => join35(root, f));
+  for (const f of ["tailwind.config.js", "tailwind.config.ts", "tailwind.config.mjs", "tailwind.config.cjs"]) sources.push({ text: readText2(join36(root, f)) });
+  const code = ["src", "app", "styles", "css", "public", "static"].flatMap((d) => walk(join36(root, d))).filter((p) => CODE_EXT2.test(p));
+  const plain2 = readdirSync11(root).filter((f) => CODE_EXT2.test(f)).map((f) => join36(root, f));
   for (const f of [...plain2, ...code].slice(0, READ_CAP)) sources.push({ text: readText2(f) });
   const color = fromOld ?? pickBrandColor(sources);
   return { name, line: given.line ?? id2.line ?? "", color: color ?? BRAND_DEFAULT_COLOR, colorFrom: color ? "site" : "default" };
 }
 function writeSiteFile(root, file2, data) {
-  const target = join35(webRoot(root), file2);
-  if (existsSync30(target)) {
-    const keep2 = join35(root, BRAND_DIR, "originals");
-    mkdirSync20(keep2, { recursive: true });
-    copyFileSync2(target, join35(keep2, file2));
+  const target = join36(webRoot(root), file2);
+  if (existsSync31(target)) {
+    const keep2 = join36(root, BRAND_DIR, "originals");
+    mkdirSync21(keep2, { recursive: true });
+    copyFileSync2(target, join36(keep2, file2));
   }
-  mkdirSync20(dirname9(target), { recursive: true });
-  writeFileSync29(target, data);
+  mkdirSync21(dirname9(target), { recursive: true });
+  writeFileSync30(target, data);
 }
 var send = (res, status, body = "", type = "text/plain; charset=utf-8") => {
   res.writeHead(status, { "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff" });
@@ -36983,7 +37056,7 @@ function allowed(req, url2, port, token) {
   return req.headers.host === `127.0.0.1:${port}` && url2.searchParams.get("t") === token;
 }
 async function headless(browser, url2, width, until, timeoutMs) {
-  const profile = mkdtempSync3(join35(tmpdir7(), "deployai-brand-"));
+  const profile = mkdtempSync3(join36(tmpdir7(), "deployai-brand-"));
   const child = spawn5(browser, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-extensions", `--user-data-dir=${profile}`, `--window-size=${width},900`, url2], { stdio: "ignore", windowsHide: true });
   child.on("error", () => {
   });
@@ -37083,7 +37156,7 @@ async function drawInBrowser(o, browser) {
   }
 }
 function sourceBytes(path) {
-  return { bytes: readFileSync28(path), type: TYPES[extname2(path).toLowerCase()] ?? "application/octet-stream" };
+  return { bytes: readFileSync29(path), type: TYPES[extname2(path).toLowerCase()] ?? "application/octet-stream" };
 }
 function report(root, r) {
   const where = relative7(root, webRoot(root)).split(sep6).join("/") || "the site root";
@@ -37101,7 +37174,7 @@ function plainIcon(root, source, name, color) {
     const ext = extname2(source.path).toLowerCase();
     if (ext === ".ico" || ext === ".svg" || ext === ".png") {
       const file2 = `favicon${ext}`;
-      writeSiteFile(root, file2, readFileSync28(source.path));
+      writeSiteFile(root, file2, readFileSync29(source.path));
       return [file2];
     }
   }
@@ -37119,7 +37192,7 @@ function printStatus2(root, files) {
   const web = webRoot(root);
   const icon = existingFavicon(root);
   out(icon ? `Icon: ${icon}` : "Icon: missing. Run: npx deployai@latest brand favicon");
-  const missing = files.filter((f) => f !== "favicon.svg" && !existsSync30(join35(web, f)));
+  const missing = files.filter((f) => f !== "favicon.svg" && !existsSync31(join36(web, f)));
   if (files.length) out(missing.length ? `Missing from the full set: ${missing.join(", ")}` : "The full set is there.");
 }
 function printFacts(f, picture2) {
@@ -37138,7 +37211,7 @@ function withLogoColor(facts, source) {
 }
 function pickSource(root, from) {
   const source = from ? { path: from, from: "file" } : findSource(root);
-  if (source.path && !existsSync30(source.path)) throw new CliError(`No such file: ${source.path}`, 1, "usage");
+  if (source.path && !existsSync31(source.path)) throw new CliError(`No such file: ${source.path}`, 1, "usage");
   return source;
 }
 async function brandFaviconCommand(root, opts) {
@@ -37166,7 +37239,7 @@ async function brandFaviconCommand(root, opts) {
 }
 function iconsToDraw(root, force) {
   const icon = force ? null : existingFavicon(root);
-  const keepOg = !force && existsSync30(join35(webRoot(root), "og-image.png"));
+  const keepOg = !force && existsSync31(join36(webRoot(root), "og-image.png"));
   return {
     targets: BRAND_TARGETS.filter((t) => !(keepOg && t.file === "og-image.png") && !(icon && t.icoOnly)),
     keepIcon: Boolean(icon),
@@ -37222,7 +37295,7 @@ async function measurePage(browser, address, width, scripts) {
   }
 }
 function imageFiles(root) {
-  const dirs = [webRoot(root) === root ? null : webRoot(root), join35(root, "src"), join35(root, MIGRATION_DIR)].filter((d) => !!d);
+  const dirs = [webRoot(root) === root ? null : webRoot(root), join36(root, "src"), join36(root, MIGRATION_DIR)].filter((d) => !!d);
   const files = dirs.flatMap((d) => walkAll(d));
   if (webRoot(root) === root) files.push(...walk(root));
   return [...new Set(files)].filter((p) => IMAGE_EXT.test(p) && !p.split(sep6).includes("icons") && !BRAND_FILES.includes(basename4(p)));
@@ -37238,7 +37311,7 @@ function walkAll(dir) {
     }
     for (const n2 of names2) {
       if (found.length >= WALK_CAP) return;
-      const p = join35(d, n2);
+      const p = join36(d, n2);
       try {
         if (statSync7(p).isDirectory()) {
           if (!SKIP_DIRS3.has(n2) || n2 === ".deployai") go(p);
@@ -37257,7 +37330,7 @@ function judgeFiles(root) {
   for (const f of files) {
     let bytes;
     try {
-      bytes = readFileSync28(f);
+      bytes = readFileSync29(f);
     } catch {
       continue;
     }
@@ -37307,10 +37380,10 @@ async function brandImagesCommand(root, urls, opts) {
     if (verdict !== "ok") onPages.push({ where: m.src, width: m.width, height: m.height, shownWidth: m.shownWidth, verdict, alt: m.alt });
   }
   const weak = [...onPages, ...findings];
-  mkdirSync20(join35(root, BRAND_DIR), { recursive: true });
+  mkdirSync21(join36(root, BRAND_DIR), { recursive: true });
   const file2 = `${BRAND_DIR}/images.json`;
   const data = { measuredAt: (/* @__PURE__ */ new Date()).toISOString(), pages: urls, unmeasured, filesChecked: total, imagesMeasured: shown.size, weak };
-  writeFileSync29(join35(root, file2), `${JSON.stringify(data, null, 2)}
+  writeFileSync30(join36(root, file2), `${JSON.stringify(data, null, 2)}
 `);
   if (opts.json) {
     out(JSON.stringify(data));
@@ -37376,8 +37449,12 @@ function buildProgram() {
   const root = (cmd) => resolve12(g(cmd).dir ?? process.cwd());
   const ctx = (cmd) => apiContext(g(cmd).api, root(cmd));
   program.hook("preAction", async (_p, action) => {
-    if (["init", "start", "rules", "hosts"].includes(action.name()) || !existsSync31(join36(root(action), "DEPLOYAI.md"))) return;
+    if (["init", "start", "rules", "hosts"].includes(action.name()) || !existsSync32(join37(root(action), "DEPLOYAI.md"))) return;
     await refreshRules(root(action), ctx(action).apiUrl);
+  });
+  program.hook("postAction", (_p, action) => {
+    const line = mcpHint(root(action), ctx(action).apiUrl);
+    if (line) err(line);
   });
   program.command("init").description("create DEPLOYAI.md and .deployai/ guard files").option("--force", "overwrite DEPLOYAI.md").option("--no-agent-files", "do not add the DEPLOYAI.md line to AGENTS.md and CLAUDE.md").action((opts, cmd) => initCommand(root(cmd), opts, ctx(cmd).apiUrl));
   program.command("rules").description("the current DeployAI rules for the agent, and DEPLOYAI.md brought up to them").action((_o, cmd) => rulesCommand(root(cmd), ctx(cmd).apiUrl));
@@ -37416,6 +37493,7 @@ ${AGENT_FEEDBACK_RULES.join("\n\n")}
   program.command("backup").description("save one zip with the whole site (code, every database, files) into this folder; it can be restored on the Backups tab of the site (D-1205)").action((_opts, cmd) => backupCommand(root(cmd), ctx(cmd)).then(() => void 0));
   program.command("sync").description("bring the live site's changes into this folder before deploying, when someone else put a version live (D-907)").action((_opts, cmd) => syncCommand(root(cmd), ctx(cmd)));
   program.command("claim").description("print this folder's temporary site keep link again; --email mails it, with a reminder before the delete").option("--email <address>", "the owner's email for the link and the reminder").action((opts, cmd) => claimCommand(root(cmd), ctx(cmd), opts));
+  program.command("doctor").argument("[site]", "the site id, else the linked site").description("site health: https, redirects, canonical address, mail and old DNS records, each problem with its fix").option("--json", "print the answer as JSON").action((site, opts, cmd) => doctorCommand(root(cmd), ctx(cmd), site, opts));
   program.command("requests").argument("[action]").argument("[address]").description('incoming requests: did a webhook arrive, and what happened. "requests open <address>" opens an address to every country, "requests close <address>" closes it').option("--limit <n>", "how many, 30 by default").action((action, address, opts, cmd) => {
     if (action !== "open" && action !== "close") return requestsCommand(root(cmd), ctx(cmd), opts);
     if (!address) throw new CliError("Name the address, for example: npx deployai@latest requests open /api/webhooks/payments", 1, "usage");
@@ -37609,8 +37687,8 @@ function runWithProxy(args) {
 
 // src/update.ts
 import { spawnSync as spawnSync9 } from "child_process";
-import { existsSync as existsSync32, mkdirSync as mkdirSync21, readdirSync as readdirSync12, readFileSync as readFileSync29, rmSync as rmSync10, writeFileSync as writeFileSync30 } from "fs";
-import { join as join37 } from "path";
+import { existsSync as existsSync33, mkdirSync as mkdirSync22, readdirSync as readdirSync12, readFileSync as readFileSync30, rmSync as rmSync10, writeFileSync as writeFileSync31 } from "fs";
+import { join as join38 } from "path";
 var CHECK_EVERY_MS = 60 * 60 * 1e3;
 var ASK_NPM_MS = 1500;
 var GET_VERSION_MS = 12e4;
@@ -37648,11 +37726,11 @@ function updateAllowed(env, args) {
   return resolveApiUrl(void 0, loadConfig()) === API_BASE_DEFAULT.replace(/\/+$/, "");
 }
 function statePath() {
-  return join37(configDir(), "update-check.json");
+  return join38(configDir(), "update-check.json");
 }
 function readState() {
   try {
-    const data = JSON.parse(readFileSync29(statePath(), "utf8"));
+    const data = JSON.parse(readFileSync30(statePath(), "utf8"));
     return data && typeof data === "object" ? data : {};
   } catch {
     return {};
@@ -37660,8 +37738,8 @@ function readState() {
 }
 function writeState(state) {
   try {
-    mkdirSync21(configDir(), { recursive: true });
-    writeFileSync30(statePath(), JSON.stringify(state) + "\n");
+    mkdirSync22(configDir(), { recursive: true });
+    writeFileSync31(statePath(), JSON.stringify(state) + "\n");
   } catch {
   }
 }
@@ -37677,20 +37755,20 @@ async function askNpmLatest(env) {
   }
 }
 function versionEntry(version2) {
-  return join37(configDir(), "cli", version2, "node_modules", "deployai", "dist", "index.js");
+  return join38(configDir(), "cli", version2, "node_modules", "deployai", "dist", "index.js");
 }
 function getVersion(version2, env) {
   process.stderr.write(`Getting the newest DeployAI CLI, version ${version2}.
 `);
-  const root = join37(configDir(), "cli");
-  const dir = join37(root, version2);
-  mkdirSync21(dir, { recursive: true });
-  writeFileSync30(join37(dir, "package.json"), '{"private":true}\n');
+  const root = join38(configDir(), "cli");
+  const dir = join38(root, version2);
+  mkdirSync22(dir, { recursive: true });
+  writeFileSync31(join38(dir, "package.json"), '{"private":true}\n');
   const installed = spawnSync9(`npm install deployai@${version2} --ignore-scripts --no-audit --no-fund --silent`, { cwd: dir, env, shell: true, stdio: "ignore", windowsHide: true, timeout: GET_VERSION_MS });
   if (installed.status !== 0) return false;
   const ran = spawnSync9(process.execPath, [versionEntry(version2), "--version"], { env: { ...env, DEPLOYAI_NO_UPDATE: "1" }, encoding: "utf8", timeout: GET_VERSION_MS });
   if (ran.status !== 0 || ran.stdout.trim() !== version2) return false;
-  for (const old of readdirSync12(root)) if (old !== version2) rmSync10(join37(root, old), { recursive: true, force: true });
+  for (const old of readdirSync12(root)) if (old !== version2) rmSync10(join38(root, old), { recursive: true, force: true });
   return true;
 }
 function runVersion(version2, args, env = process.env) {
@@ -37710,7 +37788,7 @@ async function versionToRun(current, args, env = process.env, deps = {}) {
   }
   const latest = state.latest;
   if (!latest || !PLAIN_VERSION.test(latest) || compareVersions(latest, current) <= 0) return null;
-  if (state.ready === latest && existsSync32(versionEntry(latest))) return latest;
+  if (state.ready === latest && existsSync33(versionEntry(latest))) return latest;
   if (now - (state.triedAt ?? 0) < CHECK_EVERY_MS) return null;
   state.triedAt = now;
   if (get2(latest, env)) state.ready = latest;

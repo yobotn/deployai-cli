@@ -1,6 +1,6 @@
 {
   "name": "deployai",
-  "version": "0.1.0-beta.83",
+  "version": "0.1.0-beta.84",
   "description": "DeployAI CLI: the Israeli deploy platform for websites and web apps built with AI coding agents. Check the site, preview it, put it live. Hebrew first, prices in shekels.",
   "keywords": [
     "deployai",
