@@ -725,22 +725,22 @@ function stripConfigComments(src) {
   return src.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:'"\\])\/\/[^\n]*/g, "$1");
 }
 function detectFramework(p) {
-  const has = (d) => Object.prototype.hasOwnProperty.call(p.deps, d);
+  const has2 = (d) => Object.prototype.hasOwnProperty.call(p.deps, d);
   const fileSet = new Set(p.files);
   for (const def of FRAMEWORKS) {
-    const depHit = def.deps.find(has);
+    const depHit = def.deps.find(has2);
     const fileHit = def.files.some((f) => fileSet.has(f));
     if (!depHit && !fileHit) continue;
-    if (def.id === "static" && SERVER_DEPS.some(has)) continue;
+    if (def.id === "static" && SERVER_DEPS.some(has2)) continue;
     const version2 = depHit ? majorVersion(p.deps[depHit]) : null;
     const base = { framework: def, version: version2, flavor: null };
     if (def.id === "vite") {
-      const flavor = VITE_FLAVORS.find(([d]) => has(d))?.[1] ?? null;
+      const flavor = VITE_FLAVORS.find(([d]) => has2(d))?.[1] ?? null;
       return { ...base, flavor, adapterStatus: "not_needed", adapter: null, server: false };
     }
     if (def.id === "static") return { ...base, adapterStatus: "not_needed", adapter: null, server: false };
     if (def.id === "hono") {
-      const nodeServer = has("@hono/node-server") && !p.files.some((f) => /^wrangler\.(jsonc?|toml)$/.test(f));
+      const nodeServer = has2("@hono/node-server") && !p.files.some((f) => /^wrangler\.(jsonc?|toml)$/.test(f));
       return { ...base, adapterStatus: nodeServer ? "missing" : "not_needed", adapter: nodeServer ? "@hono/node-server" : null, server: true };
     }
     const a = def.adapter;
@@ -748,7 +748,7 @@ function detectFramework(p) {
     if (a.buildEnv && !a.missingCode) return { ...base, adapterStatus: "not_needed", adapter: a.buildEnv.NITRO_PRESET ?? null, server: true };
     const cfgRaw = a.configFiles.length ? firstConfig(p, a.configFiles) : null;
     const cfg = cfgRaw != null ? stripConfigComments(cfgRaw) : null;
-    const depOk = a.deps.length === 0 || a.deps.some(has);
+    const depOk = a.deps.length === 0 || a.deps.some(has2);
     const cfgOk = !a.configFiles.length || cfg != null && (!a.configPattern || new RegExp(a.configPattern).test(cfg));
     if (def.id === "qwik") {
       const present = cfgOk;
@@ -761,7 +761,7 @@ function detectFramework(p) {
       if (cfgOther || other) return { ...base, adapterStatus: "other", adapter: cfgOther ?? other ?? null, server: false };
       return astroNeedsServer(cfg, p) ? { ...base, adapterStatus: "missing", adapter: null, server: true } : { ...base, adapterStatus: "static", adapter: null, server: false };
     }
-    if (def.id === "sveltekit" && has("@sveltejs/adapter-static")) {
+    if (def.id === "sveltekit" && has2("@sveltejs/adapter-static")) {
       return { ...base, adapterStatus: "static", adapter: "@sveltejs/adapter-static", server: false };
     }
     if (def.id === "react-router") {
@@ -21102,7 +21102,7 @@ function visit(schema, fnOrHandlers) {
     return h ? h(node2, rewritten) : node2;
   };
   const cache = /* @__PURE__ */ new Map();
-  function run(s) {
+  function run2(s) {
     const cached2 = cache.get(s);
     if (cached2 === RESOLVING) {
       return new $ZodLazy({
@@ -21128,21 +21128,21 @@ function visit(schema, fnOrHandlers) {
         let changed = false;
         const newShape = {};
         for (const k of keys) {
-          const mapped = run(oldShape[k]);
+          const mapped = run2(oldShape[k]);
           if (mapped !== oldShape[k])
             changed = true;
           newShape[k] = mapped;
         }
         let newCatchall = def.catchall;
         if (def.catchall) {
-          newCatchall = run(def.catchall);
+          newCatchall = run2(def.catchall);
           if (newCatchall !== def.catchall)
             changed = true;
         }
         return changed ? clone(s, { ...def, shape: newShape, catchall: newCatchall }) : s;
       }
       case "array": {
-        const mapped = run(def.element);
+        const mapped = run2(def.element);
         return mapped === def.element ? s : clone(s, { ...def, element: mapped });
       }
       case "tuple": {
@@ -21150,14 +21150,14 @@ function visit(schema, fnOrHandlers) {
         let changed = false;
         const newItems = [];
         for (const item of oldItems) {
-          const mapped = run(item);
+          const mapped = run2(item);
           if (mapped !== item)
             changed = true;
           newItems.push(mapped);
         }
         let newRest = def.rest;
         if (def.rest) {
-          newRest = run(def.rest);
+          newRest = run2(def.rest);
           if (newRest !== def.rest)
             changed = true;
         }
@@ -21165,12 +21165,12 @@ function visit(schema, fnOrHandlers) {
       }
       case "record":
       case "map": {
-        const newKey = run(def.keyType);
-        const newVal = run(def.valueType);
+        const newKey = run2(def.keyType);
+        const newVal = run2(def.valueType);
         return newKey === def.keyType && newVal === def.valueType ? s : clone(s, { ...def, keyType: newKey, valueType: newVal });
       }
       case "set": {
-        const newVal = run(def.valueType);
+        const newVal = run2(def.valueType);
         return newVal === def.valueType ? s : clone(s, { ...def, valueType: newVal });
       }
       case "union": {
@@ -21178,7 +21178,7 @@ function visit(schema, fnOrHandlers) {
         let changed = false;
         const newOptions = [];
         for (const opt of oldOptions) {
-          const mapped = run(opt);
+          const mapped = run2(opt);
           if (mapped !== opt)
             changed = true;
           newOptions.push(mapped);
@@ -21186,8 +21186,8 @@ function visit(schema, fnOrHandlers) {
         return changed ? clone(s, { ...def, options: newOptions }) : s;
       }
       case "intersection": {
-        const newLeft = run(def.left);
-        const newRight = run(def.right);
+        const newLeft = run2(def.left);
+        const newRight = run2(def.right);
         return newLeft === def.left && newRight === def.right ? s : clone(s, { ...def, left: newLeft, right: newRight });
       }
       case "optional":
@@ -21199,23 +21199,23 @@ function visit(schema, fnOrHandlers) {
       case "nonoptional":
       case "promise":
       case "success": {
-        const newInner = run(def.innerType);
+        const newInner = run2(def.innerType);
         return newInner === def.innerType ? s : clone(s, { ...def, innerType: newInner });
       }
       case "pipe": {
-        const newIn = run(def.in);
-        const newOut = run(def.out);
+        const newIn = run2(def.in);
+        const newOut = run2(def.out);
         return newIn === def.in && newOut === def.out ? s : clone(s, { ...def, in: newIn, out: newOut });
       }
       case "function": {
-        const newInput = run(def.input);
-        const newOutput = run(def.output);
+        const newInput = run2(def.input);
+        const newOutput = run2(def.output);
         return newInput === def.input && newOutput === def.output ? s : clone(s, { ...def, input: newInput, output: newOutput });
       }
       case "lazy": {
         const original = def.getter;
         const { _cachedInner, ...rest } = def;
-        return clone(s, { ...rest, getter: () => run(original()) });
+        return clone(s, { ...rest, getter: () => run2(original()) });
       }
       // A leaf by choice: `parts` are regex fragments, not data positions.
       case "template_literal":
@@ -21246,7 +21246,7 @@ function visit(schema, fnOrHandlers) {
       }
     }
   }
-  return run(schema);
+  return run2(schema);
 }
 
 // ../../node_modules/.pnpm/zod@4.6.6/node_modules/zod/v4/classic/deep-partial.js
@@ -22537,6 +22537,14 @@ async function readCapped(res, limit, failOver, deadline) {
   }
   return out2;
 }
+function decodeBody(body, contentType) {
+  const charset = /charset=([\w-]+)/i.exec(contentType)?.[1]?.toLowerCase() ?? "utf-8";
+  try {
+    return new TextDecoder(charset).decode(body);
+  } catch {
+    return new TextDecoder("utf-8").decode(body);
+  }
+}
 
 // ../shared/src/readable-url.ts
 var RUN = /(?:%[0-9a-f]{2})+/gi;
@@ -22544,8 +22552,8 @@ var RESERVED = /* @__PURE__ */ new Set(["/", "?", "#", "%", "&", "=", "+"]);
 var HIDDEN = [[0, 31], [127, 159], [1564, 1564], [8203, 8207], [8234, 8238], [8294, 8297], [65279, 65279]];
 var keep = (ch) => RESERVED.has(ch) || HIDDEN.some(([a, b]) => ch.codePointAt(0) >= a && ch.codePointAt(0) <= b);
 var letterBytes = (b) => b < 128 ? 1 : b >= 194 && b < 224 ? 2 : b >= 224 && b < 240 ? 3 : b >= 240 && b < 245 ? 4 : 0;
-function decodeRun(run) {
-  const codes = run.match(/%[0-9a-f]{2}/gi) ?? [];
+function decodeRun(run2) {
+  const codes = run2.match(/%[0-9a-f]{2}/gi) ?? [];
   let out2 = "";
   for (let i = 0; i < codes.length; ) {
     const n2 = letterBytes(parseInt(codes[i].slice(1), 16)) || 1;
@@ -22845,16 +22853,16 @@ function webManifest(name, color, files) {
 `;
 }
 function brandHeadTags(files) {
-  const has = (f) => files.includes(f);
+  const has2 = (f) => files.includes(f);
   return [
-    has("favicon.ico") ? '<link rel="icon" href="/favicon.ico" sizes="48x48">' : "",
-    has("favicon.svg") ? '<link rel="icon" href="/favicon.svg" type="image/svg+xml">' : "",
-    has("favicon-96x96.png") ? '<link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96">' : "",
-    has("apple-touch-icon.png") ? '<link rel="apple-touch-icon" href="/apple-touch-icon.png">' : "",
-    has("site.webmanifest") ? '<link rel="manifest" href="/site.webmanifest">' : "",
-    has("og-image.png") ? '<meta property="og:image" content="<the site address>/og-image.png">' : "",
-    has("og-image.png") ? '<meta property="og:image:width" content="1200">' : "",
-    has("og-image.png") ? '<meta property="og:image:height" content="630">' : ""
+    has2("favicon.ico") ? '<link rel="icon" href="/favicon.ico" sizes="48x48">' : "",
+    has2("favicon.svg") ? '<link rel="icon" href="/favicon.svg" type="image/svg+xml">' : "",
+    has2("favicon-96x96.png") ? '<link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96">' : "",
+    has2("apple-touch-icon.png") ? '<link rel="apple-touch-icon" href="/apple-touch-icon.png">' : "",
+    has2("site.webmanifest") ? '<link rel="manifest" href="/site.webmanifest">' : "",
+    has2("og-image.png") ? '<meta property="og:image" content="<the site address>/og-image.png">' : "",
+    has2("og-image.png") ? '<meta property="og:image:width" content="1200">' : "",
+    has2("og-image.png") ? '<meta property="og:image:height" content="630">' : ""
   ].filter(Boolean);
 }
 function buildIco(images) {
@@ -23213,7 +23221,66 @@ function mapPsi(json2, strategy) {
 }
 
 // ../shared/src/tool-fetch.ts
+var run = async (fn) => {
+  try {
+    return { ok: true, data: await fn() };
+  } catch (e3) {
+    return { ok: false, error: e3 instanceof UnsafeUrlError ? e3.code : "unreachable" };
+  }
+};
+function fetchToolPage(url2, opts = {}) {
+  return run(async () => {
+    const r = await safeFetch(url2, { maxBytes: 2 * 1024 * 1024, timeoutMs: 1e4, ...opts });
+    const html = /html|xml|text\/plain|text\/css/.test(r.contentType) || !r.contentType ? decodeBody(r.body, r.contentType) : "";
+    return { finalUrl: r.finalUrl, status: r.status, contentType: r.contentType, headers: r.headers, redirects: r.redirects, html };
+  });
+}
 var FILE_BYTES = 512 * 1024;
+async function siteFile(url2, opts, bytes = FILE_BYTES) {
+  try {
+    const r = await safeFetch(url2, { timeoutMs: 8e3, headBytes: bytes, ...opts });
+    return { url: r.finalUrl, status: r.status, contentType: r.contentType, text: decodeBody(r.body, r.contentType) };
+  } catch {
+    return null;
+  }
+}
+async function fetchToolFiles(pageUrl, opts = {}) {
+  return run(async () => {
+    const origin = new URL(parseToolUrl(pageUrl).url).origin;
+    const [robots, llms, llmsFull, security, http] = await Promise.all([
+      siteFile(`${origin}/robots.txt`, opts),
+      siteFile(`${origin}/llms.txt`, opts),
+      siteFile(`${origin}/llms-full.txt`, opts, 1024),
+      siteFile(`${origin}/.well-known/security.txt`, opts, 4096),
+      (async () => {
+        try {
+          const r = await safeFetch(`http://${new URL(pageUrl).host}/`, { timeoutMs: 6e3, headBytes: 1024, noFollow: true, ...opts });
+          return /^https:\/\//i.test(new URL(r.headers.location ?? "", `http://${new URL(pageUrl).host}/`).toString()) && r.status >= 300 && r.status < 400;
+        } catch {
+          return null;
+        }
+      })()
+    ]);
+    const fromRobots = robots && robots.status === 200 ? /^\s*sitemap\s*:\s*(\S+)/im.exec(robots.text)?.[1] : void 0;
+    let sitemapUrl = `${origin}/sitemap.xml`;
+    if (fromRobots) {
+      try {
+        sitemapUrl = new URL(fromRobots, origin).toString();
+      } catch {
+      }
+    }
+    const sitemap = await siteFile(sitemapUrl, opts);
+    const ok2 = (f) => !!f && f.status === 200 && !/html/i.test(f.contentType) && f.text.trim().length > 0;
+    return { robots, sitemap, llms, llmsFull, securityTxt: ok2(security) && /contact\s*:/i.test(security.text), httpRedirectsToHttps: http };
+  });
+}
+function isBotWall(page3) {
+  const html = page3.html.slice(0, 2e5).replace(/\/cdn-cgi\/challenge-platform\/scripts\/jsd\/[^"'\s<>]*/g, "");
+  const title = /<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1]?.trim() ?? "";
+  if (/^(attention required|just a moment|access denied|request blocked|checking your browser|ddos protection|please wait|security check|you have been blocked|pardon our interruption|are you a robot)/i.test(title)) return true;
+  if (/cf-chl-|challenge-platform|cf_chl_opt|_Incapsula_Resource|px-captcha|captcha-delivery\.com|datadome|ak_bmsc|Reference #[\d.a-f]+/i.test(html) && (page3.status === 403 || page3.status === 429 || page3.status === 503 || html.length < 2e4)) return true;
+  return false;
+}
 
 // ../shared/src/seo-audit.ts
 var textOf = (html) => decode3(html.replace(/<[^>]*>/g, " "));
@@ -23244,6 +23311,90 @@ function readPageSeo(html, headers = {}) {
     spaShell: isSpaShell(html)
   };
 }
+function sameUrl(a, b) {
+  try {
+    const norm = (u) => {
+      const x = new URL(u);
+      return `${x.hostname.replace(/^www\./, "")}${x.pathname.replace(/\/+$/, "") || "/"}${x.search}`;
+    };
+    return norm(a) === norm(b);
+  } catch {
+    return null;
+  }
+}
+var JSONLD_RULES = {
+  Organization: { required: ["name", "url"], recommended: ["logo", "sameAs", ["address", "contactPoint", "telephone", "email"]] },
+  LocalBusiness: { required: ["name", "address"], recommended: ["telephone", "url", ["openingHoursSpecification", "openingHours"], "image", "geo", "priceRange"] },
+  WebSite: { required: ["name", "url"], recommended: ["inLanguage"] },
+  WebPage: { required: [], recommended: ["name", "description"] },
+  Product: { required: ["name"], recommended: ["image", "description", "offers", "brand", ["aggregateRating", "review"]] },
+  Offer: { required: [["price", "priceSpecification"], "priceCurrency"], recommended: ["availability", "url"] },
+  FAQPage: { required: ["mainEntity"], recommended: [] },
+  BreadcrumbList: { required: ["itemListElement"], recommended: [] },
+  Article: { required: ["headline"], recommended: ["image", "datePublished", "author"] },
+  Event: { required: ["name", "startDate", "location"], recommended: ["endDate", "offers", "image", "description"] }
+};
+var LOCAL_BUSINESS = /(Business|Store|Restaurant|Cafe|Bakery|Clinic|Dentist|Physician|Salon|Shop|Agency|Hotel|Gym|SportsActivityLocation|LegalService|Attorney|Plumber|Electrician|HomeAndConstructionBusiness|FoodEstablishment|ProfessionalService|MedicalBusiness|HealthAndBeautyBusiness|AutoRepair|RealEstateAgent|TravelAgency|ChildCare|School)$/;
+var ARTICLE = /^(Article|BlogPosting|NewsArticle|TechArticle|Report)$/;
+function ruleFor(type) {
+  if (JSONLD_RULES[type]) return [type, JSONLD_RULES[type]];
+  if (type === "Organization" || /Organization$/.test(type)) return ["Organization", JSONLD_RULES.Organization];
+  if (LOCAL_BUSINESS.test(type)) return ["LocalBusiness", JSONLD_RULES.LocalBusiness];
+  if (ARTICLE.test(type)) return ["Article", JSONLD_RULES.Article];
+  return null;
+}
+var jsonLdKind = (type) => ruleFor(type)?.[0] ?? null;
+var has = (o, k) => o?.[k] !== void 0 && o[k] !== null && o[k] !== "" && !(Array.isArray(o[k]) && o[k].length === 0);
+var show = (v) => typeof v === "string" || typeof v === "number" || typeof v === "boolean" ? String(v) : Array.isArray(v) ? v.map(show).join(", ") : v && typeof v === "object" ? v.name ?? v["@id"] ?? v.url ?? v["@type"] ?? "object" : "";
+function checkItem(o, out2) {
+  if (!o || typeof o !== "object") return;
+  if (Array.isArray(o["@graph"])) for (const g of o["@graph"]) checkItem(g, out2);
+  const types = [].concat(o["@type"] ?? []).filter((t) => typeof t === "string");
+  for (const type of types) {
+    const rule2 = ruleFor(type);
+    const miss = (list2) => list2.filter((k) => Array.isArray(k) ? !k.some((x) => has(o, x)) : !has(o, k)).map((k) => Array.isArray(k) ? k.join(" / ") : k);
+    const props = {};
+    for (const [k, v] of Object.entries(o)) if (!k.startsWith("@") && Object.keys(props).length < 12) props[k] = show(v).slice(0, 140);
+    out2.push({ type, props, missingRequired: rule2 ? miss(rule2[1].required) : [], missingRecommended: rule2 ? miss(rule2[1].recommended) : [] });
+  }
+  for (const k of ["offers", "mainEntity"]) for (const child of [].concat(o[k] ?? [])) if (child && typeof child === "object" && child["@type"]) checkItem(child, out2);
+}
+function readJsonLd(html) {
+  const blocks = [];
+  const re = /<script\b[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script\s*>/gi;
+  let m;
+  let index = 0;
+  while (m = re.exec(html)) {
+    index++;
+    try {
+      const data = JSON.parse(m[1].trim());
+      const items = [];
+      for (const o of [].concat(data)) {
+        if (!o || typeof o !== "object") continue;
+        if (!o["@context"] && !o["@graph"]) items.push({ type: "?", props: {}, missingRequired: ["@context"], missingRecommended: [] });
+        checkItem(o, items);
+        if (!o["@type"] && !o["@graph"]) items.push({ type: "?", props: {}, missingRequired: ["@type"], missingRecommended: [] });
+      }
+      blocks.push({ index, ok: true, items });
+    } catch (e3) {
+      blocks.push({ index, ok: false, error: String(e3?.message ?? e3).slice(0, 200), items: [] });
+    }
+  }
+  return blocks;
+}
+var AI_BOTS = [
+  { bot: "OAI-SearchBot", owner: "OpenAI (ChatGPT search)", kind: "search" },
+  { bot: "ChatGPT-User", owner: "OpenAI (ChatGPT browsing)", kind: "user" },
+  { bot: "GPTBot", owner: "OpenAI (training)", kind: "training" },
+  { bot: "Claude-SearchBot", owner: "Anthropic (Claude search)", kind: "search" },
+  { bot: "Claude-User", owner: "Anthropic (Claude browsing)", kind: "user" },
+  { bot: "ClaudeBot", owner: "Anthropic (training)", kind: "training" },
+  { bot: "PerplexityBot", owner: "Perplexity", kind: "search" },
+  { bot: "GrokBot", owner: "xAI (Grok)", kind: "search" },
+  { bot: "Google-Extended", owner: "Google (Gemini training)", kind: "training" },
+  { bot: "Applebot-Extended", owner: "Apple (training)", kind: "training" },
+  { bot: "CCBot", owner: "Common Crawl (training)", kind: "training" }
+];
 function parseRobots(text4) {
   const groups = [];
   const sitemaps = [];
@@ -23269,6 +23420,76 @@ function parseRobots(text4) {
     else if ((key2 === "allow" || key2 === "disallow") && current) current.rules.push({ allow: key2 === "allow", path: value2 });
   }
   return { groups, sitemaps };
+}
+function patternMatches(pattern, path) {
+  const anchored = pattern.endsWith("$");
+  const body = anchored ? pattern.slice(0, -1) : pattern;
+  const re = new RegExp("^" + body.split("*").map((s) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*") + (anchored ? "$" : ""));
+  return re.test(path);
+}
+function robotsAllows(robots, bot, path) {
+  const name = bot.toLowerCase();
+  let best = [];
+  let bestLen = -1;
+  for (const g of robots.groups) {
+    for (const a of g.agents) {
+      const len2 = a === "*" ? 0 : name.includes(a) ? a.length : -1;
+      if (len2 > bestLen) {
+        bestLen = len2;
+        best = [g];
+      } else if (len2 === bestLen && len2 >= 0 && !best.includes(g)) best.push(g);
+    }
+  }
+  const rules = best.flatMap((g) => g.rules);
+  let verdict = true;
+  let len = -1;
+  for (const r of rules) {
+    if (r.path === "") continue;
+    if (!patternMatches(r.path, path)) continue;
+    const l = r.path.replace(/\*/g, "").length;
+    if (l > len || l === len && r.allow) {
+      len = l;
+      verdict = r.allow;
+    }
+  }
+  return verdict;
+}
+function readRobots(file2, pageUrl) {
+  const found = !!file2 && file2.status === 200 && !/html/i.test(file2.contentType);
+  const parsed = found ? parseRobots(file2.text) : { groups: [], sitemaps: [] };
+  let path = "/";
+  try {
+    const u = new URL(pageUrl);
+    path = u.pathname + u.search;
+  } catch {
+  }
+  return {
+    found,
+    sitemaps: parsed.sitemaps,
+    googlebotAllowed: robotsAllows(parsed, "Googlebot", path),
+    bots: AI_BOTS.map((b) => ({ ...b, allowed: robotsAllows(parsed, b.bot, path) }))
+  };
+}
+function readSitemap(file2, pageUrl) {
+  if (!file2 || file2.status !== 200 || !/<(urlset|sitemapindex)\b/i.test(file2.text)) return { found: !!file2 && file2.status === 200, url: file2?.url ?? null, kind: null, count: 0, containsPage: null };
+  const index = /<sitemapindex\b/i.test(file2.text);
+  const locs = [...file2.text.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => decode3(m[1]));
+  return { found: true, url: file2.url, kind: index ? "index" : "urlset", count: locs.length, containsPage: index ? null : locs.some((l) => sameUrl(l, pageUrl) === true) };
+}
+function readLlms(file2, full) {
+  const ok2 = (f) => !!f && f.status === 200 && !/html/i.test(f.contentType) && f.text.trim().length > 0;
+  if (!ok2(file2)) return { found: false, title: null, summary: false, sections: 0, links: 0, bytes: 0, fullFound: ok2(full) };
+  const text4 = file2.text;
+  const lines = text4.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  return {
+    found: true,
+    title: lines[0]?.startsWith("# ") ? lines[0].slice(2).trim() : null,
+    summary: lines.some((l) => l.startsWith("> ")),
+    sections: lines.filter((l) => l.startsWith("## ")).length,
+    links: (text4.match(/\[[^\]]+\]\([^)]+\)/g) ?? []).length,
+    bytes: new TextEncoder().encode(text4).length,
+    fullFound: ok2(full)
+  };
 }
 
 // ../shared/src/rtl-audit.ts
@@ -23299,6 +23520,106 @@ function stylesheetLinks(html, pageUrl, max = 4) {
 
 // ../shared/src/agent-ready.ts
 var SMALL = 16 * 1024;
+async function jsonFile(url2, opts) {
+  try {
+    const r = await safeFetch(url2, { timeoutMs: 6e3, headBytes: SMALL, ...opts, headers: { accept: "application/json, application/linkset+json;q=0.9, */*;q=0.1", ...opts.headers } });
+    if (r.status !== 200) return false;
+    const text4 = decodeBody(r.body, r.contentType).trim();
+    return /^[[{]/.test(text4) && !/html/i.test(r.contentType);
+  } catch {
+    return false;
+  }
+}
+async function fetchAgentFiles(pageUrl, opts = {}) {
+  try {
+    const url2 = parseToolUrl(pageUrl).url;
+    const origin = new URL(url2).origin;
+    const [markdown, apiCatalog, openapi, mcpA, mcpB, cardA, cardB] = await Promise.all([
+      (async () => {
+        try {
+          const r = await safeFetch(url2, { timeoutMs: 8e3, headBytes: SMALL, ...opts, headers: { accept: "text/markdown, text/plain;q=0.5", ...opts.headers } });
+          const text4 = decodeBody(r.body, r.contentType).trimStart();
+          return { status: r.status, contentType: r.contentType, looksMarkdown: /markdown/i.test(r.contentType) || /text\/plain/i.test(r.contentType) && /^(#|>|-|\*)\s/m.test(text4) && !/^<(!doctype|html)/i.test(text4) };
+        } catch {
+          return null;
+        }
+      })(),
+      jsonFile(`${origin}/.well-known/api-catalog`, opts),
+      jsonFile(`${origin}/openapi.json`, opts),
+      jsonFile(`${origin}/.well-known/mcp.json`, opts),
+      jsonFile(`${origin}/.well-known/mcp`, opts),
+      jsonFile(`${origin}/.well-known/agent-card.json`, opts),
+      jsonFile(`${origin}/.well-known/agent.json`, opts)
+    ]);
+    return { ok: true, data: { markdown, apiCatalog, openapi, mcp: mcpA || mcpB, agentCard: cardA || cardB } };
+  } catch (e3) {
+    return { ok: false, error: e3 instanceof UnsafeUrlError ? e3.code : "unreachable" };
+  }
+}
+var POOL = { essential: 80, recommended: 20 };
+var BONUS_CAP = 5;
+var credit = (r) => r === "pass" ? 1 : r === "partial" ? 0.5 : 0;
+function scoreAgentChecks(checks) {
+  const pool = (tier) => {
+    const list2 = checks.filter((c) => c.tier === tier && c.result !== "na");
+    const earned = list2.length ? POOL[tier] * list2.reduce((s, c) => s + credit(c.result), 0) / list2.length : 0;
+    return { earned: Math.round(earned * 10) / 10, available: list2.length ? POOL[tier] : 0, passing: list2.filter((c) => c.result === "pass").length, total: list2.length };
+  };
+  const essential = pool("essential");
+  const recommended = pool("recommended");
+  const signals = checks.filter((c) => c.tier === "bonus" && c.result === "pass").length;
+  const available = essential.available + recommended.available;
+  const base = available ? (essential.earned + recommended.earned) * 100 / available : 0;
+  const points = Math.min(BONUS_CAP, signals);
+  return { score: Math.min(100, Math.round(base + (available ? points : 0))), breakdown: { essential, recommended, bonus: { points, signals } } };
+}
+function auditAgents(input2) {
+  const checks = [];
+  const add2 = (id2, tier, result, params) => checks.push({ id: id2, tier, result, ...params ? { params } : {} });
+  add2("agent_fetch", "essential", input2.page ? "pass" : "fail");
+  const robots = readRobots(input2.robots, input2.url);
+  const blocked = robots.bots.filter((b) => b.kind !== "training" && !b.allowed).map((b) => b.bot);
+  add2("ai_bots", "essential", blocked.length === 0 ? "pass" : blocked.length < robots.bots.filter((b) => b.kind !== "training").length ? "partial" : "fail", blocked.length ? { bots: blocked.join(", ") } : void 0);
+  const llms = readLlms(input2.llms, input2.llmsFull);
+  add2("llms", "essential", !llms.found ? "fail" : llms.title && llms.links ? "pass" : "partial");
+  const sitemap = readSitemap(input2.sitemap, input2.url);
+  add2("sitemap", "essential", !sitemap.found || !sitemap.kind ? "fail" : sitemap.containsPage === false ? "partial" : "pass");
+  if (input2.page) {
+    const html = input2.page.html;
+    const text4 = visibleText(html).length;
+    add2("server_html", "essential", isSpaShell(html) || text4 < 120 ? "fail" : text4 < 400 ? "partial" : "pass", { chars: text4 });
+    const items = readJsonLd(html).flatMap((b) => b.items);
+    const entity = items.find((i) => jsonLdKind(i.type) === "LocalBusiness") ?? items.find((i) => jsonLdKind(i.type) === "Organization");
+    const local2 = entity && jsonLdKind(entity.type) === "LocalBusiness";
+    const missingLocal = local2 ? entity.missingRecommended.filter((k) => /telephone|openingHours/.test(k)) : [];
+    add2("entity", "essential", !entity ? "fail" : entity.missingRequired.length || missingLocal.length ? "partial" : "pass", entity ? { type: entity.type, missing: [...entity.missingRequired, ...missingLocal].join(", ") } : void 0);
+    const hrefs = tags(html, "a").map((a) => (a.attrs.href ?? "").trim().toLowerCase());
+    const direct = hrefs.some((h) => /^(tel:|mailto:|https?:\/\/(wa\.me|api\.whatsapp\.com)\/)/.test(h)) || items.some((i) => "telephone" in i.props || "email" in i.props);
+    const forms = tags(html, "form").length;
+    add2("contact", "essential", direct ? "pass" : forms ? "partial" : "fail");
+    const linkAlt = tags(html, "link").some((l) => /alternate/i.test(l.attrs.rel ?? "") && /markdown/i.test(l.attrs.type ?? ""));
+    add2("markdown", "recommended", input2.files?.markdown?.looksMarkdown || linkAlt || /type="?text\/markdown/i.test(input2.page.headers.link ?? "") ? "pass" : input2.files ? "fail" : "na");
+    const h1 = (html.match(/<h1\b/gi) ?? []).length;
+    const lang = !!htmlTag(html)?.attrs.lang;
+    add2("structure", "recommended", h1 === 1 && lang ? "pass" : h1 === 1 || lang ? "partial" : "fail", { h1 });
+    add2("link_header", "bonus", /rel="?(alternate|describedby|service-desc)/i.test(input2.page.headers.link ?? "") ? "pass" : "fail");
+  } else {
+    for (const id2 of ["server_html", "entity", "contact"]) add2(id2, "essential", "na");
+    add2("markdown", "recommended", input2.files?.markdown?.looksMarkdown ? "pass" : "na");
+    add2("structure", "recommended", "na");
+  }
+  add2("content_signals", "recommended", !robots.found ? "fail" : /^\s*content-signal\s*:/im.test(input2.robots?.text ?? "") ? "pass" : "fail");
+  const lh = input2.lighthouse;
+  add2("lighthouse", "recommended", !lh || !lh.total ? "na" : lh.passed === lh.total ? "pass" : lh.passed / lh.total >= 0.5 ? "partial" : "fail", lh ? { passed: lh.passed, total: lh.total } : void 0);
+  add2("llms_full", "bonus", llms.fullFound ? "pass" : "fail");
+  const f = input2.files;
+  add2("api_catalog", "bonus", f?.apiCatalog ? "pass" : "fail");
+  add2("openapi", "bonus", f?.openapi ? "pass" : "fail");
+  add2("mcp", "bonus", f?.mcp ? "pass" : "fail");
+  add2("agent_card", "bonus", f?.agentCard ? "pass" : "fail");
+  const findings = checks.filter((c) => c.tier !== "bonus" && (c.result === "fail" || c.result === "partial")).map((c) => ({ code: c.id, severity: c.tier === "essential" && c.result === "fail" ? "error" : "warn", ...c.params ? { params: c.params } : {} })).sort((a, b) => a.severity === b.severity ? 0 : a.severity === "error" ? -1 : 1);
+  return { ...scoreAgentChecks(checks), checks, findings };
+}
 
 // ../shared/src/plan-copy.ts
 var PLAN_FEATURES = [
@@ -23662,6 +23983,7 @@ var CLI_MAP_NODES = [
   n("cmd-addon-run", "cli", "addon run / done", "\u05EA\u05D5\u05E1\u05E3 \u05D0\u05D7\u05D3 \u05DC\u05E4\u05D9 \u05E9\u05DD, \u05D5\u05D3\u05D9\u05D5\u05D5\u05D7 \u05E9\u05D4\u05E9\u05DC\u05D1 \u05D4\u05E1\u05EA\u05D9\u05D9\u05DD.", "One add-on by name, and the report that a step is done."),
   n("cmd-env", "cli", "env list / set / remove", "\u05DE\u05E9\u05EA\u05E0\u05D9 \u05D4\u05E1\u05D1\u05D9\u05D1\u05D4 \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8. \u05E1\u05D5\u05D3 \u05DB\u05D1\u05E8\u05D9\u05E8\u05EA \u05DE\u05D7\u05D3\u05DC, \u05D5\u05DC\u05D0 \u05DE\u05D5\u05E6\u05D2 \u05E9\u05D5\u05D1.", "The site's environment variables. A secret by default, never shown again."),
   n("cmd-speed", "cli", "speed <url>", "\u05D1\u05D3\u05D9\u05E7\u05EA \u05DE\u05D4\u05D9\u05E8\u05D5\u05EA \u05E9\u05DC \u05DB\u05EA\u05D5\u05D1\u05EA \u05D7\u05D9\u05D4.", "A speed test of a live address."),
+  n("cmd-agents", "cli", "agents <url>", "\u05D1\u05D3\u05D9\u05E7\u05EA \u05D4\u05D7\u05D9\u05E4\u05D5\u05E9 \u05D1-AI \u05D5\u05D4\u05E1\u05D5\u05DB\u05E0\u05D9\u05DD, \u05DE\u05D4\u05DE\u05D7\u05E9\u05D1 \u05D4\u05D6\u05D4.", "The AI search and agents check, from this computer."),
   n("cmd-shot", "cli", "shot <url>", "\u05EA\u05DE\u05D5\u05E0\u05D5\u05EA \u05D8\u05DC\u05E4\u05D5\u05DF \u05D5\u05DE\u05D7\u05E9\u05D1 \u05E9\u05DC \u05E2\u05DE\u05D5\u05D3, \u05D1\u05D3\u05E4\u05D3\u05E4\u05DF \u05E9\u05DB\u05D1\u05E8 \u05D1\u05DE\u05D7\u05E9\u05D1.", "Phone and desktop pictures of a page, with the browser already on the computer."),
   n("cmd-iphone", "cli", "iphone [url]", "\u05DE\u05D4 \u05E0\u05E9\u05D1\u05E8 \u05D1\u05D0\u05D9\u05D9\u05E4\u05D5\u05DF: \u05E1\u05E8\u05D9\u05E7\u05EA \u05D4\u05E7\u05D5\u05D3, \u05D5\u05D0\u05D6 \u05D4\u05E2\u05DE\u05D5\u05D3 \u05D1\u05DE\u05E0\u05D5\u05E2 \u05E9\u05DC \u05E1\u05E4\u05D0\u05E8\u05D9 \u05D1\u05DE\u05E1\u05DA \u05E9\u05DC \u05D0\u05D9\u05D9\u05E4\u05D5\u05DF 15.", "What breaks on an iPhone: a code scan, then the page in Safari's engine on an iPhone 15 screen."),
   n("cmd-optimize", "cli", "optimize [folder]", "AVIF \u05D5\u05BEWebP \u05DC\u05D9\u05D3 \u05DB\u05DC \u05EA\u05DE\u05D5\u05E0\u05D4, \u05D1\u05DC\u05D9 \u05DC\u05D2\u05E2\u05EA \u05D1\u05DE\u05E7\u05D5\u05E8.", "AVIF and WebP next to each image, originals untouched."),
@@ -24324,18 +24646,18 @@ function siteProfile(scan, opts = {}) {
   if (scan.loginElsewhere && !scan.pages.get("login")?.size && !scan.pages.get("protected")?.has(scan.loginElsewhere)) add(scan, "login", scan.loginElsewhere);
   for (const c of scan.closed) add(scan, "protected", c);
   const features = SITE_FEATURE_KEYS.filter((k) => scan.pages.has(k)).map((key2) => ({ key: key2, pages: [...scan.pages.get(key2)].slice(0, MAX_PAGES), providers: [...scan.providers.get(key2) ?? []].slice(0, 10) }));
-  const has = (k) => features.some((f) => f.key === k);
+  const has2 = (k) => features.some((f) => f.key === k);
   const kinds = [];
-  const store = has("checkout") || has("cart") && (scan.storeSigns > 0 || has("payments")) || ["shopify", "woocommerce"].includes(opts.platform ?? "") || has("cart") && (scan.pages.get("cart")?.size ?? 0) > 1;
-  const members2 = has("protected") || has("login") && scan.memberSigns > 0;
-  if (scan.plainPages > 0 || !(store || has("booking") || members2)) kinds.push("content");
+  const store = has2("checkout") || has2("cart") && (scan.storeSigns > 0 || has2("payments")) || ["shopify", "woocommerce"].includes(opts.platform ?? "") || has2("cart") && (scan.pages.get("cart")?.size ?? 0) > 1;
+  const members2 = has2("protected") || has2("login") && scan.memberSigns > 0;
+  if (scan.plainPages > 0 || !(store || has2("booking") || members2)) kinds.push("content");
   if (store) kinds.push("store");
-  if (has("booking")) kinds.push("bookings");
+  if (has2("booking")) kinds.push("bookings");
   if (members2) kinds.push("members");
   const connectFirst = [];
   const pay = features.find((f) => f.key === "payments")?.providers ?? [];
   for (const p of pay) connectFirst.push({ feature: "payments", provider: p });
-  if (!pay.length && (has("checkout") || store)) connectFirst.push({ feature: "payments", provider: null });
+  if (!pay.length && (has2("checkout") || store)) connectFirst.push({ feature: "payments", provider: null });
   for (const p of features.find((f) => f.key === "booking")?.providers ?? []) connectFirst.push({ feature: "booking", provider: p });
   for (const p of features.find((f) => f.key === "login")?.providers ?? []) connectFirst.push({ feature: "login", provider: p });
   return { kinds, features, connectFirst: connectFirst.slice(0, 20) };
@@ -25645,12 +25967,12 @@ function legalDrift(texts, loaded) {
   };
   for (const t of texts) for (const name of oldPlatformsIn(t.text)) add2("oldPlatform", name, t.where);
   if (!loaded) return found;
-  const has = new Set(loaded);
-  const viaTagManager = has.has("gtm");
+  const has2 = new Set(loaded);
+  const viaTagManager = has2.has("gtm");
   for (const t of texts) {
     for (const s of SERVICES) {
       const named = s.re.test(t.text);
-      const on = s.keys.some((k) => has.has(k));
+      const on = s.keys.some((k) => has2.has(k));
       if (named && !on && !viaTagManager) add2("notLoaded", s.name, t.where);
       if (t.privacy && on && !named) add2("notNamed", s.name, t.where);
     }
@@ -27502,7 +27824,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.85";
+var CLI_VERSION = "0.1.0-beta.86";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -29796,9 +30118,9 @@ async function recordHistory(root, ctx, projectId, behind) {
   const t = messages(root);
   const gitDir = join13(root, ".git");
   if (!existsSync12(gitDir)) return null;
-  const run = (args, env = {}) => spawnSync3("git", [`--git-dir=${gitDir}`, ...args], { encoding: "utf8", env: { ...process.env, ...env } });
-  let tip = run(["rev-parse", "-q", "--verify", LIVE_REF]).stdout.trim() || null;
-  const lastNumber = tip ? Number(/^v(\d+)/.exec(run(["log", "-1", "--format=%s", LIVE_REF]).stdout.trim())?.[1] ?? 0) : 0;
+  const run2 = (args, env = {}) => spawnSync3("git", [`--git-dir=${gitDir}`, ...args], { encoding: "utf8", env: { ...process.env, ...env } });
+  let tip = run2(["rev-parse", "-q", "--verify", LIVE_REF]).stdout.trim() || null;
+  const lastNumber = tip ? Number(/^v(\d+)/.exec(run2(["log", "-1", "--format=%s", LIVE_REF]).stdout.trim())?.[1] ?? 0) : 0;
   const todo = behind.newer.filter((v) => v.number > lastNumber).slice(-HISTORY_MAX);
   let added = 0;
   for (const v of todo) {
@@ -29809,10 +30131,10 @@ async function recordHistory(root, ctx, projectId, behind) {
     try {
       extractInto(gz, tree, t("pullDamaged"));
       const env = { GIT_INDEX_FILE: index };
-      if (run([`--work-tree=${tree}`, "add", "-A"], env).status !== 0) continue;
-      const id2 = run(["write-tree"], env).stdout.trim();
+      if (run2([`--work-tree=${tree}`, "add", "-A"], env).status !== 0) continue;
+      const id2 = run2(["write-tree"], env).stdout.trim();
       if (!id2) continue;
-      const c = run(["commit-tree", id2, ...tip ? ["-p", tip] : [], "-m", `v${v.number}: ${v.message || "update"}`], botEnv(`${v.by ?? "Someone"} via DeployAI`, v.at));
+      const c = run2(["commit-tree", id2, ...tip ? ["-p", tip] : [], "-m", `v${v.number}: ${v.message || "update"}`], botEnv(`${v.by ?? "Someone"} via DeployAI`, v.at));
       const sha2 = c.stdout.trim();
       if (c.status !== 0 || !sha2) continue;
       tip = sha2;
@@ -29823,7 +30145,7 @@ async function recordHistory(root, ctx, projectId, behind) {
     }
   }
   if (!tip) return null;
-  run(["update-ref", LIVE_REF, tip]);
+  run2(["update-ref", LIVE_REF, tip]);
   return { sha: tip, added };
 }
 function printBroughtIn(root, r, behind) {
@@ -30502,7 +30824,7 @@ function addToIndex(dir, entries) {
   const kept = readShotIndex(dir).filter((e3) => !entries.some((n2) => n2.file === e3.file));
   writeFileSync11(join16(dir, SHOTS_INDEX), JSON.stringify([...kept, ...entries], null, 2) + "\n");
 }
-async function shotCommand(root, address, opts = {}, run = runNpx) {
+async function shotCommand(root, address, opts = {}, run2 = runNpx) {
   let url2;
   try {
     url2 = new URL(address);
@@ -30512,8 +30834,8 @@ async function shotCommand(root, address, opts = {}, run = runNpx) {
   }
   const browser = opts.webkit ? null : findBrowser();
   const bundled = !opts.webkit && !browser;
-  if (bundled && await run(["--yes", PLAYWRIGHT, "install", "chromium"]) !== 0) throw new CliError("No Chrome or Edge was found here, and Chromium could not be downloaded (the network may block it). Install Chrome, set CHROME_PATH to its path, or allow the Playwright browser download on this network, then run shot again.", 1, "no_browser");
-  if (opts.webkit && await run(["--yes", PLAYWRIGHT, "install", "webkit"]) !== 0) throw new CliError("Safari's engine could not be installed. Run shot without --webkit to use Chrome or Edge.", 1, "shot_failed");
+  if (bundled && await run2(["--yes", PLAYWRIGHT, "install", "chromium"]) !== 0) throw new CliError("No Chrome or Edge was found here, and Chromium could not be downloaded (the network may block it). Install Chrome, set CHROME_PATH to its path, or allow the Playwright browser download on this network, then run shot again.", 1, "no_browser");
+  if (opts.webkit && await run2(["--yes", PLAYWRIGHT, "install", "webkit"]) !== 0) throw new CliError("Safari's engine could not be installed. Run shot without --webkit to use Chrome or Edge.", 1, "shot_failed");
   const dir = resolve4(root, opts.out ?? join16(".deployai", "shots"));
   mkdirSync8(dir, { recursive: true });
   const taker = join16(tmpdir2(), "deployai-shot.cjs");
@@ -30527,7 +30849,7 @@ async function shotCommand(root, address, opts = {}, run = runNpx) {
     rmSync4(file2, { force: true });
     rmSync4(againName(file2), { force: true });
     const again = opts.again ? [`--again=${againName(file2)}`] : [];
-    const code = await run(["--yes", "-p", PLAYWRIGHT, "node", taker, ...engine3, `--viewport-size=${s.size}`, ...again, url2.toString(), file2]);
+    const code = await run2(["--yes", "-p", PLAYWRIGHT, "node", taker, ...engine3, `--viewport-size=${s.size}`, ...again, url2.toString(), file2]);
     if (code !== 0 || !existsSync15(file2)) {
       const step = existsSync15(`${file2}.step`) ? readFileSync14(`${file2}.step`, "utf8").trim() : "";
       rmSync4(`${file2}.step`, { force: true });
@@ -30782,7 +31104,7 @@ function webkitInstalled() {
   }
 }
 var runnerTimeout = (max) => Math.min(20 * 6e4, 9e4 + max * 45e3);
-async function runIphone(root, address, opts = {}, run = runNpx) {
+async function runIphone(root, address, opts = {}, run2 = runNpx) {
   let url2;
   try {
     url2 = new URL(address);
@@ -30791,7 +31113,7 @@ async function runIphone(root, address, opts = {}, run = runNpx) {
     throw new CliError("Give a full page address, like https://my-site.co.il.", 1, "bad_address");
   }
   if (!webkitLibsHere()) throw new CliError("Safari's engine needs system libraries this computer does not have (GTK 4, GStreamer). Install them with: npx playwright@1.56 install-deps webkit", 1, "no_webkit");
-  if (await run(["--yes", PLAYWRIGHT, "install", "webkit"], runnerTimeout(0)) !== 0) throw new CliError("Safari's engine could not be downloaded (the network may block it). The code scan still ran: npx deployai@latest iphone --scan", 1, "no_webkit");
+  if (await run2(["--yes", PLAYWRIGHT, "install", "webkit"], runnerTimeout(0)) !== 0) throw new CliError("Safari's engine could not be downloaded (the network may block it). The code scan still ran: npx deployai@latest iphone --scan", 1, "no_webkit");
   const max = Math.max(1, Math.min(60, opts.max ?? 5));
   const dir = resolve5(root, opts.out ?? join17(".deployai", "shots"));
   mkdirSync9(dir, { recursive: true });
@@ -30799,7 +31121,7 @@ async function runIphone(root, address, opts = {}, run = runNpx) {
   writeFileSync12(runner, RUNNER);
   const result = join17(tmpdir3(), `deployai-iphone-${process.pid}.json`);
   rmSync5(result, { force: true });
-  const code = await run(["--yes", "-p", PLAYWRIGHT, "node", runner, url2.toString(), result, dir, String(max)], runnerTimeout(max));
+  const code = await run2(["--yes", "-p", PLAYWRIGHT, "node", runner, url2.toString(), result, dir, String(max)], runnerTimeout(max));
   let data = { pages: [], error: null };
   try {
     data = JSON.parse(readFileSync15(result, "utf8"));
@@ -30829,12 +31151,12 @@ function printPages(pages) {
   }
   return n2;
 }
-async function iphoneDeployHint(root, preview, run = runNpx) {
+async function iphoneDeployHint(root, preview, run2 = runNpx) {
   if (process.env.DEPLOYAI_NO_IPHONE) return;
   out(!webkitInstalled() ? "iPhone: checking the preview in Safari's engine. The first time downloads it (about 100 MB, once)." : "iPhone: checking the preview in Safari's engine.");
   let pages;
   try {
-    pages = await runIphone(root, preview, {}, run);
+    pages = await runIphone(root, preview, {}, run2);
   } catch (e3) {
     out(`  Skipped: ${e3 instanceof Error ? e3.message : String(e3)}`);
     out();
@@ -30844,14 +31166,14 @@ async function iphoneDeployHint(root, preview, run = runNpx) {
   out(n2 ? `  Fix each, deploy again, and check one page with: npx deployai@latest iphone <its preview address>` : `  ${pages.length} ${pages.length === 1 ? "page" : "pages"} checked, nothing breaks there.`);
   out();
 }
-async function iphoneCommand(root, url2, opts, run = runNpx) {
+async function iphoneCommand(root, url2, opts, run2 = runNpx) {
   const found = scanIphone(root);
   let pages = null;
   let skipped = null;
   if (!opts.scan) {
     if (!url2) throw new CliError("Give the page address to check in Safari's engine, or run only the code scan: npx deployai@latest iphone --scan", 1, "usage");
     try {
-      pages = await runIphone(root, url2, { max: opts.max ? Number(opts.max) : void 0, out: opts.out }, run);
+      pages = await runIphone(root, url2, { max: opts.max ? Number(opts.max) : void 0, out: opts.out }, run2);
     } catch (e3) {
       if (!(e3 instanceof CliError) || e3.category !== "no_webkit") throw e3;
       skipped = e3.message;
@@ -31932,9 +32254,12 @@ var INSPECT = String.raw`() => {
     overlays.push({ kind: consent ? 'consent' : 'popup', sel: path(el), buttons: buttons.slice(0, 3).map((b) => ({ sel: path(b), label: label(b) })), shape: { fields, picture, width: Math.round(Math.min(box.width, W)), height: Math.round(Math.min(box.height, H)), ...(pic ? { pic } : {}), title: head ? (head.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40) : '', actions } });
   }
   let overflow = null;
-  if (document.documentElement.scrollWidth > W + 4) {
-    const wide = [...document.querySelectorAll('body *')].find((el) => { const r = el.getBoundingClientRect(); return r.right > W + 4 && r.width > 0 && getComputedStyle(el).position !== 'fixed'; });
-    overflow = { px: document.documentElement.scrollWidth - W, sel: wide ? path(wide) : null };
+  // Wider than the screen at any width, past either edge (D-1358, adiet 2026-12-04: a closed phone menu parked past the right
+  // edge and a footer card past the left one gave a 1440 page a sideways scrollbar, and only the phone was measured).
+  const VW = document.documentElement.clientWidth || W;
+  if (document.documentElement.scrollWidth > VW + 4) {
+    const wide = [...document.querySelectorAll('body *')].find((el) => { const r = el.getBoundingClientRect(); return (r.right > VW + 4 || r.left < -4) && r.width > 0 && getComputedStyle(el).position !== 'fixed'; });
+    overflow = { px: document.documentElement.scrollWidth - VW, sel: wide ? path(wide) : null };
   }
   const lum = (c) => { const m = c.match(/[\d.]+/g); if (!m) return null; const [r, g, b] = m.slice(0, 3).map((v) => { v = Number(v) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return { l: 0.2126 * r + 0.7152 * g + 0.0722 * b, a: m.length > 3 ? Number(m[3]) : 1 }; };
   const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.backgroundImage && s.backgroundImage !== 'none') return null; const c = lum(s.backgroundColor); if (c && c.a > 0.5) return c.l; } return 1; };
@@ -33150,7 +33475,8 @@ function formChanges(o, n2) {
 function stuckChanges(o, n2) {
   const say2 = (s) => `the bar${s.words.length ? ` with ${listWords(s.words.map((w) => `"${shortKey(w)}"`))}` : ""} (${s.height}px)`;
   if (o.length && !n2.length) return [`on the old site ${o.map(say2).join(" and ")} stays at the top while a visitor scrolls; on the preview nothing does. Keep it at the top as the old one does. position: sticky sticks only inside its parent: put it on the header itself, a direct child of body, or make the bar position: fixed with a spacer of its height`];
-  if (!o.length && n2.length) return [`the preview keeps ${n2.map(say2).join(" and ")} at the top while a visitor scrolls; the old site lets it scroll away`];
+  if (!o.length && n2.length) return [];
+  if (!o.length && !n2.length) return ["the header scrolls away on the preview. The header stays at the top while a visitor scrolls on every site we build: make it position: sticky with top: 0 on the header itself, a direct child of body, or position: fixed with a spacer of its height, and keep it short on a phone"];
   const lines = [];
   const oh = o.reduce((a, s) => a + s.height, 0), nh = n2.reduce((a, s) => a + s.height, 0);
   if (oh >= 20 && Math.abs(nh - oh) >= 24 && (nh > oh * 1.25 || nh < oh / 1.25)) lines.push(`what stays at the top while a visitor scrolls is ${nh}px tall, the old one ${oh}px: ${o.map(say2).join(" and ")}`);
@@ -33245,7 +33571,7 @@ function probeFindings(rows2, pathOf2 = (u) => new URL(u).pathname) {
   };
   for (const r of rows2) {
     if (r.error) continue;
-    if (r.width === "phone" && r.overflow) add2(r, "phone_overflow", `the page is ${r.overflow.px}px wider than the phone${r.overflow.sel ? `, from ${r.overflow.sel}` : ""}`);
+    if (r.overflow) add2(r, "phone_overflow", `the page scrolls sideways: ${r.overflow.px}px wider than the ${r.width === "phone" ? "phone" : "screen"}${r.overflow.sel ? `, from ${r.overflow.sel}` : ""}`);
     if (r.width === "phone" && (r.small ?? 0) >= SMALL_MIN && (r.small ?? 0) / Math.max(1, r.total ?? 0) >= SMALL_SHARE) add2(r, "small_text", `${r.small} of ${r.total} texts are under 12px on a phone: ${(r.smallSample ?? []).join(", ")}`);
     if ((r.faint ?? 0) >= FAINT_MIN) add2(r, "low_contrast", `${r.faint} texts are too faint to read (under 3:1): ${(r.faintSample ?? []).join(", ")}`);
     for (const d of r.dead ?? []) add2(r, "widget_dead", `the ${d.kind === "consent" ? "cookie banner" : "pop up"} button "${d.label}" does not close it${d.error ? ` (${d.error})` : ""}`);
@@ -33254,17 +33580,17 @@ function probeFindings(rows2, pathOf2 = (u) => new URL(u).pathname) {
   }
   return found.filter((f, i) => found.findIndex((g) => g.id === f.id && g.what === f.what) === i);
 }
-async function engine(run) {
+async function engine(run2) {
   const browser = findBrowser();
-  if (!browser) return await run(["--yes", PLAYWRIGHT, "install", "chromium"]) === 0 ? [] : null;
+  if (!browser) return await run2(["--yes", PLAYWRIGHT, "install", "chromium"]) === 0 ? [] : null;
   const channel = channelFor(browser);
   return channel ? [`--channel=${channel}`] : [`--exec=${browser}`];
 }
 var waitFor = (pages) => Math.min(30 * 6e4, 12e4 + pages * 3e5);
-async function probePages(urls, workDir, run = runNpx, opts = {}) {
+async function probePages(urls, workDir, run2 = runNpx, opts = {}) {
   if (!urls.length) return [];
   try {
-    const args = await engine(run);
+    const args = await engine(run2);
     if (!args) return null;
     mkdirSync12(workDir, { recursive: true });
     const list2 = join22(workDir, "probe-urls.json");
@@ -33278,7 +33604,7 @@ async function probePages(urls, workDir, run = runNpx, opts = {}) {
     writeFileSync17(trackers, TRACKER_HOSTS.source);
     const script = join22(tmpdir4(), "deployai-probe.cjs");
     writeFileSync17(script, PROBER);
-    await run(["--yes", "-p", PLAYWRIGHT, "node", script, ...args, `--inspect=${inspect}`, `--parts=${parts2}`, ...opts.split ? ["--split=1"] : [], `--trackers=${trackers}`, list2, outFile], waitFor(urls.length));
+    await run2(["--yes", "-p", PLAYWRIGHT, "node", script, ...args, `--inspect=${inspect}`, `--parts=${parts2}`, ...opts.split ? ["--split=1"] : [], `--trackers=${trackers}`, list2, outFile], waitFor(urls.length));
     if (!existsSync19(outFile)) return null;
     return JSON.parse(readFileSync21(outFile, "utf8"));
   } catch {
@@ -33352,7 +33678,7 @@ var WORDS2 = {
   gaps: (n2) => `${n2} different spaces between sections`
 };
 var FINDING_WORDS = {
-  phone_overflow: "the page is wider than a phone",
+  phone_overflow: "the page scrolls sideways",
   small_text: "much of the text is under 12px on a phone",
   low_contrast: "texts too faint to read"
 };
@@ -33469,17 +33795,17 @@ const LOOK = opt('look') ? fs.readFileSync(opt('look'), 'utf8') : '';
   await browser.close();
 })().catch(() => process.exit(1));
 `;
-async function engine2(run) {
+async function engine2(run2) {
   const browser = findBrowser();
-  if (!browser) return await run(["--yes", PLAYWRIGHT, "install", "chromium"]) === 0 ? [] : null;
+  if (!browser) return await run2(["--yes", PLAYWRIGHT, "install", "chromium"]) === 0 ? [] : null;
   const channel = channelFor(browser);
   return channel ? [`--channel=${channel}`] : [`--exec=${browser}`];
 }
 var waitFor2 = (pages) => Math.min(25 * 6e4, 6e4 + pages * 8e3);
-async function renderPages(urls, outDir, run = runNpx, opts = {}) {
+async function renderPages(urls, outDir, run2 = runNpx, opts = {}) {
   if (!urls.length) return [];
   try {
-    const args = await engine2(run);
+    const args = await engine2(run2);
     if (!args) return [];
     mkdirSync13(outDir, { recursive: true });
     const list2 = join24(outDir, "urls.json");
@@ -33488,7 +33814,7 @@ async function renderPages(urls, outDir, run = runNpx, opts = {}) {
     writeFileSync18(script, RENDERER);
     const lookFile = join24(outDir, "look.js");
     if (opts.look) writeFileSync18(lookFile, LOOK_SCRIPT);
-    await run(["--yes", "-p", PLAYWRIGHT, "node", script, ...args, ...opts.look ? [`--look=${lookFile}`] : [], list2, outDir], waitFor2(urls.length));
+    await run2(["--yes", "-p", PLAYWRIGHT, "node", script, ...args, ...opts.look ? [`--look=${lookFile}`] : [], list2, outDir], waitFor2(urls.length));
     const index = join24(outDir, "rendered.json");
     if (!existsSync21(index)) return [];
     const done = JSON.parse(readFileSync23(index, "utf8"));
@@ -33576,7 +33902,7 @@ function movePages(root) {
     return inv ? beforePages(inv.pages, inv.source) : [];
   });
 }
-var AUDIT_WORDS = { phone_overflow: "wider than a phone", small_text: "text too small on a phone", low_contrast: "text too faint", widget_dead: "a button that does nothing", tracker_before_consent: "trackers before consent" };
+var AUDIT_WORDS = { phone_overflow: "scrolls sideways", small_text: "text too small on a phone", low_contrast: "text too faint", widget_dead: "a button that does nothing", tracker_before_consent: "trackers before consent" };
 async function migrateAuditCommand(root, opts = {}, probe = probePages) {
   const say2 = (line) => {
     if (!opts.quiet) out(line);
@@ -33955,12 +34281,17 @@ async function sendReport(root, ctx, host, open2, verify) {
   let url2 = state.url;
   try {
     const send2 = () => apiRequest(ctx, "/api/migrations/report", null, { method: "POST", auth: false, body: { startId, host, report: report2 } });
-    const r = await send2().catch(async () => {
+    const r = await send2().catch(async (e3) => {
+      if (e3 instanceof CliError && e3.category === "not_found") throw e3;
       await sleep3(2500);
       return send2();
     });
     url2 = r.url ?? url2;
   } catch (e3) {
+    if (e3 instanceof CliError && e3.category === "not_found") {
+      out(`The move report was not sent: DeployAI no longer takes reports for this move's start (${startId}). It has expired, was made on another DeployAI server, or was not started for ${host}. Nothing is lost: the plan is in .deployai/migration/plan.md. Do not try again; say this in your last message.`);
+      return;
+    }
     out(`The move report could not be sent (${e3.message}). Nothing is lost: run npx deployai@latest migrate report to try again.`);
     return;
   }
@@ -34950,7 +35281,7 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
     for (const f of visitor) out(`  ${readableUrl(f.page)}  ${f.width}  ${f.what}`);
     if (visitor.some((f) => f.kind === "widget_dead")) out("Each button of a cookie banner or pop up must close it, and the choice is remembered. A builder's banner copied without its script does nothing: write a small script of the site's own for it.");
     if (visitor.some((f) => f.kind === "tracker_before_consent")) out("The page asks for consent, so trackers load only after Accept: load Tag Manager and each pixel from the Accept button (or set Google consent mode to denied first), and Reject is as easy as Accept.");
-    if (visitor.some((f) => f.kind === "phone_overflow")) out("Make the page fit 390px wide: the element named above is wider than the screen.");
+    if (visitor.some((f) => f.kind === "phone_overflow")) out("No page scrolls sideways, at any width: the element named above sticks out past the edge of the screen. Keep a closed menu or drawer inside the screen (transform it off with overflow hidden on its own box, or display: none), and make wide parts fit the width.");
     out(`Deploy again and run verify again: npx deployai@latest migrate verify ${previewRaw}`);
     blockedBy(...visitor.map((f) => f.kind).filter(isVisitor));
     process.exitCode = 1;
@@ -36203,8 +36534,8 @@ function removeLane(root, lane) {
 }
 function addonsMergeCommand(root) {
   if (laneOf(root)) throw new CliError("This is a lane folder. Run addons merge in the main folder, after every lane is done.", 1, "in_lane");
-  const run = readRun(root);
-  const wave = run?.wave;
+  const run2 = readRun(root);
+  const wave = run2?.wave;
   if (!wave) {
     out("No lanes are running, so there is nothing to merge. To go on: npx deployai@latest addons run --parallel");
     return;
@@ -36457,14 +36788,14 @@ async function addonDoneCommand(root, ctx, runId, opts) {
     else out(`Lane ${lane.name} is done. Do not deploy and do not merge: tell the main agent this lane is done. It runs npx deployai@latest addons merge in ${lane.main} once every lane is done.`);
     return;
   }
-  const run = readRun(root);
-  if (run?.mode === "parallel") out('Build the site, run npx deployai@latest check, and commit: git add -A, then git commit -m "<the add-on>". Do not deploy yet. Then at once: npx deployai@latest addons run --parallel');
-  else if (r.next && run) out(`Next: ${r.next}. Do not deploy yet: everything goes up in one deploy after the last add-on. Run npx deployai@latest check, commit, then at once: npx deployai@latest addon next`);
+  const run2 = readRun(root);
+  if (run2?.mode === "parallel") out('Build the site, run npx deployai@latest check, and commit: git add -A, then git commit -m "<the add-on>". Do not deploy yet. Then at once: npx deployai@latest addons run --parallel');
+  else if (r.next && run2) out(`Next: ${r.next}. Do not deploy yet: everything goes up in one deploy after the last add-on. Run npx deployai@latest check, commit, then at once: npx deployai@latest addon next`);
   else if (r.next) out(`Next: ${r.next}. Tell the site owner what is next, and only with their OK run: npx deployai@latest addon next`);
   else {
     writeRun(root, null);
     out("The add-ons of this run are done or skipped.");
-    if (run) out(finalPublish(run.end ?? (isCi() ? "preview" : void 0)));
+    if (run2) out(finalPublish(run2.end ?? (isCi() ? "preview" : void 0)));
   }
 }
 
@@ -36495,12 +36826,12 @@ function runLighthouse(url2, strategy, browser, file2) {
     child.once("exit", end);
   });
 }
-async function localSpeed(url2, strategy, run = runLighthouse, browser = findBrowser()) {
+async function localSpeed(url2, strategy, run2 = runLighthouse, browser = findBrowser()) {
   if (!browser) return null;
   const dir = mkdtempSync2(join34(tmpdir6(), "deployai-speed-"));
   try {
     const file2 = join34(dir, "report.json");
-    await run(url2, strategy, browser, file2);
+    await run2(url2, strategy, browser, file2);
     const lighthouseResult = JSON.parse(readFileSync27(file2, "utf8"));
     return lighthouseResult.categories ? mapPsi({ lighthouseResult }, strategy) : null;
   } catch {
@@ -36583,20 +36914,20 @@ async function speedCommand(ctx, url2, opts, deps = {}) {
   if (!id2) return local(page3, strategy, deps, dir, now);
   out(`Testing ${url2} (${strategy}) with Google PageSpeed Insights. This usually takes 15 to 40 seconds...`);
   const deadline = Date.now() + (deps.waitMs ?? 15e4);
-  let run = null;
+  let run2 = null;
   while (Date.now() < deadline) {
     await new Promise((r) => setTimeout(r, deps.pollMs ?? 3e3));
-    run = await apiRequest(ctx, `/api/tools/runs/${id2}`, null, { auth: false });
-    if (run.status === "done" || run.status === "failed") break;
+    run2 = await apiRequest(ctx, `/api/tools/runs/${id2}`, null, { auth: false });
+    if (run2.status === "done" || run2.status === "failed") break;
   }
-  if (run?.status === "done" && run.result) {
-    writeCache(dir, page3, strategy, { at: now(), report: run.result, local: false, link: `${ctx.apiUrl}/tools/r/${id2}` });
-    printReport(run.result, strategy, false);
+  if (run2?.status === "done" && run2.result) {
+    writeCache(dir, page3, strategy, { at: now(), report: run2.result, local: false, link: `${ctx.apiUrl}/tools/r/${id2}` });
+    printReport(run2.result, strategy, false);
     out();
     out(`Full report: ${ctx.apiUrl}/tools/r/${id2}`);
     return;
   }
-  if (run?.error === "psi_unreachable") throw new CliError("Google could not load this page. Check that the address opens and is public, then try again.", 1, "speed_failed");
+  if (run2?.error === "psi_unreachable") throw new CliError("Google could not load this page. Check that the address opens and is public, then try again.", 1, "speed_failed");
   return local(page3, strategy, deps, dir, now);
 }
 async function local(page3, strategy, deps, dir, now) {
@@ -36609,6 +36940,50 @@ async function local(page3, strategy, deps, dir, now) {
   printReport(report2, strategy, true);
   out();
   out("Measured on this computer, so compare it only with numbers measured the same way.");
+}
+
+// src/commands/agents.ts
+var NAMES = {
+  agent_fetch: "An agent can open the page without a bot wall",
+  ai_bots: "AI search and browsing bots may read the site",
+  server_html: "The content is in the HTML, not only built by JavaScript",
+  llms: "There is an llms.txt with a title and links",
+  entity: "Business details in JSON-LD (name, address, phone, hours)",
+  contact: "A phone, email or WhatsApp link an agent can use",
+  sitemap: "There is a sitemap with this page",
+  markdown: "The page is offered as Markdown",
+  content_signals: "robots.txt says how AI may use the content (Content Signals)",
+  lighthouse: "Google Lighthouse Agentic Browsing",
+  structure: "One h1 heading and the page language set",
+  link_header: "A Link header that points agents to the Markdown or the docs",
+  llms_full: "An llms-full.txt with the full text",
+  api_catalog: "An API catalog (/.well-known/api-catalog)",
+  openapi: "An OpenAPI file (/openapi.json)",
+  mcp: "An MCP server card (/.well-known/mcp)",
+  agent_card: "An A2A agent card"
+};
+var MARK4 = { pass: "pass", partial: "half", fail: "FAIL", na: "n/a" };
+var NO_FILES = { robots: null, sitemap: null, llms: null, llmsFull: null, securityTxt: false, httpRedirectsToHttps: null };
+async function agentsCommand(url2) {
+  const [page3, files, agentFiles] = await Promise.all([fetchToolPage(url2), fetchToolFiles(url2), fetchAgentFiles(url2)]);
+  if (!page3.ok) throw new CliError(`The page could not be opened (${page3.error}). Check the address and that the site is live.`, 1, "network");
+  const wall = isBotWall(page3.data);
+  if (!wall && page3.data.status >= 400) throw new CliError(`The page answered ${page3.data.status}. Check the address and that the site is live.`, 1, "not_found");
+  const f = files.ok ? files.data : NO_FILES;
+  const audit = auditAgents({ url: page3.data.finalUrl, page: wall ? null : { html: page3.data.html, headers: page3.data.headers }, robots: f.robots, sitemap: f.sitemap, llms: f.llms, llmsFull: f.llmsFull, files: agentFiles.ok ? agentFiles.data : null, lighthouse: null });
+  out(`AI search and agents: ${audit.score} of 100 (${page3.data.finalUrl})`);
+  if (wall) {
+    out("Blocked: this computer got a visitor check instead of the page. The site may be open only to some countries; do not change that setting, tell the owner. The score below is without the page.");
+  }
+  for (const tier of ["essential", "recommended", "bonus"]) {
+    const checks = audit.checks.filter((c) => c.tier === tier);
+    if (!checks.length) continue;
+    out();
+    out(tier === "bonus" ? "Extras (a point each):" : `${tier[0].toUpperCase()}${tier.slice(1)}:`);
+    for (const c of checks) out(`  ${(tier === "bonus" && c.result === "fail" ? "no" : MARK4[c.result]).padEnd(4)}  ${NAMES[c.id]}`);
+  }
+  out();
+  out("Not scored here: Google Lighthouse Agentic Browsing, which reads the site from abroad. Read from this computer, so it sees what a visitor in this country sees.");
 }
 
 // src/commands/images.ts
@@ -37243,9 +37618,9 @@ function pickSource(root, from) {
 }
 async function brandFaviconCommand(root, opts) {
   if (opts.check) return printStatus2(root, []);
-  const has = existingFavicon(root);
-  if (has && !opts.force) {
-    out(`This site has an icon: ${has}. Nothing changed.`);
+  const has2 = existingFavicon(root);
+  if (has2 && !opts.force) {
+    out(`This site has an icon: ${has2}. Nothing changed.`);
     return;
   }
   const source = pickSource(root, opts.from);
@@ -37572,6 +37947,7 @@ ${AGENT_FEEDBACK_RULES.join("\n\n")}
   addon.command("buy").description("print the link where the site owner buys an add-on").argument("<name>", "the add-on name, as npx deployai@latest addons lists it").action((name, _opts, cmd) => addonBuyCommand(root(cmd), ctx(cmd), name));
   addon.command("done").description("save the report of a finished add-on and print the next one").argument("<runId>", "the run id printed at the top of the add-on").option("--status <status>", "done, failed or skipped", "done").option("--report <file>", "the JSON report, for example .deployai/addon-report.json").action((runId, opts, cmd) => addonDoneCommand(root(cmd), ctx(cmd), runId, opts));
   program.command("speed").description("Google PageSpeed test of a page, or Lighthouse on this computer when Google's is not available: lab results, real visitor data, biggest opportunities").argument("<url>", "the page address").option("--desktop", "test a desktop load instead of a phone").action((url2, opts, cmd) => speedCommand(ctx(cmd), url2, opts));
+  program.command("agents").description("the AI search and agents check, out of 100, read from this computer, so a site open only to some countries is still checked").argument("<url>", "the page address").action((url2) => agentsCommand(url2));
   program.command("shot").description("phone (390) and desktop (1440) pictures of a page, full page, with the Chrome or Edge on this computer").argument("<url>", "the page address").option("--out <folder>", "where to save them (default .deployai/shots)").option("--webkit", "use Safari's engine instead (downloads it first)").option("--again", "also a second picture 4 seconds later, so migrate compare leaves out what moves by itself").action(async (url2, opts, cmd) => {
     await shotCommand(root(cmd), url2, opts);
   });
