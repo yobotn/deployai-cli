@@ -27824,7 +27824,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.86";
+var CLI_VERSION = "0.1.0-beta.87";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -32278,7 +32278,7 @@ var INSPECT = String.raw`() => {
   const consentMode = dl.some((e) => e && e[0] === 'consent' && e[1] === 'default' && e[2] && (e[2].analytics_storage === 'denied' || e[2].ad_storage === 'denied'));
   return { overlays, overflow, total, small, smallSample, faint, faintSample, consentMode };
 }`;
-var PARTS_VERSION = 8;
+var PARTS_VERSION = 9;
 var PARTS = String.raw`() => {
   const PARTS_V = ${PARTS_VERSION};
   const PRICE_RE = /^\s*([₪$€£]\s*[\d.,]+|[\d.,]+\s*[₪$€£])\s*$/;
@@ -32634,6 +32634,32 @@ var PARTS = String.raw`() => {
   // A header or footer stays with no words: bali-studio's header was measured (two rows) and then dropped here, so verify
   // had no old header to hold the copy to (D-1288).
   }).filter((s) => s.keys.length || s.part);
+  // The space between stacked sections (D-1367, adiet 2026-12-04: the old sections touched, 0px, and the copy put 28px and
+  // 48px between them): one section's bottom to the next one's top, for the page's own blocks, never header, footer or a
+  // fixed layer.
+  const flow = blocks.slice(0, 40).filter((b) => !b.matches(HEAD + ', ' + FOOT) && !b.querySelector('.elementor-location-header, .elementor-location-footer') && getComputedStyle(b).position !== 'fixed').map((b) => b.getBoundingClientRect()).filter((q) => q.height > 40 && q.width > W * 0.5);
+  const gaps = flow.slice(1).map((q, i) => Math.round(q.top - flow[i].bottom)).filter((g) => g >= 0 && g <= 300).slice(0, 20);
+  // The small fixed controls in the lower corners (D-1367, adiet: the WhatsApp and accessibility buttons came back on swapped
+  // sides, and the accessibility one was a link to the terms page where the old one opened a menu): what each is, its side,
+  // size, distance from the edge and the bottom, and whether it is a button on this page or a link to another one.
+  const ctlKind = (e) => { const t = [e.getAttribute('aria-label'), e.getAttribute('title'), (e.textContent || '').slice(0, 60), String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className || ''), e.id, e.getAttribute('href'), ...[...e.querySelectorAll('img, [aria-label]')].slice(0, 4).map((i) => (i.getAttribute('alt') || '') + ' ' + (i.getAttribute('aria-label') || '') + ' ' + (i.getAttribute('src') || ''))].join(' ').toLowerCase(); return /נגיש|accessib|a11y|userway|nagish|equalweb/.test(t) ? 'a11y' : /whatsapp|wa\.me|וואטסאפ|ווטסאפ/.test(t) ? 'chat' : 'other'; };
+  const corners = [];
+  for (const f of fixedEls.filter((e) => !fixedEls.some((o) => o !== e && o.contains(e)))) {
+    if (corners.length >= 4) break;
+    for (const e of [f, ...f.querySelectorAll('a, button, [role=button], iframe, img, div')].slice(0, 80)) {
+      if (!shown(e) || getComputedStyle(e).visibility === 'hidden') continue;
+      const q = e.getBoundingClientRect(), VH = innerHeight;
+      if (q.width < 24 || q.height < 24 || q.width > 140 || q.height > 140 || q.bottom < VH * 0.6 || q.bottom > VH + 2) continue;
+      const mid = q.left + q.width / 2, side = mid < W * 0.25 ? 'left' : mid > W * 0.75 ? 'right' : null;
+      if (!side) continue;
+      const kind = ctlKind(e) !== 'other' ? ctlKind(e) : ctlKind(f);
+      const btn = e.closest('a, button, [role=button]') || e.querySelector('a, button, [role=button]');
+      const href = btn && btn.tagName === 'A' ? btn.getAttribute('href') || '' : '';
+      const how = !btn ? 'other' : href && !/^(#|javascript:)/i.test(href) && !/wa\.me|whatsapp|^tel:|^mailto:/i.test(href) ? 'link' : 'button';
+      corners.push([kind, side, Math.round(q.width), Math.round(q.height), Math.round(side === 'left' ? q.left : W - q.right), Math.round(VH - q.bottom), how]);
+      break;
+    }
+  }
   const media = new Set(); const words = []; const big = new Set(); const sizes = []; const seenText = {};
   const layer = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).position === 'fixed' || e.matches('[role=dialog], [aria-modal=true], dialog, .elementor-popup-modal')) return true; return false; };
   for (const el of document.querySelectorAll('body *')) {
@@ -32811,7 +32837,7 @@ var PARTS = String.raw`() => {
     const bs = getComputedStyle(blk);
     tops.push([t.slice(0, 60), lines, Math.round(blk.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight)), Math.round(rg.getBoundingClientRect().width)]);
   }
-  return { v: PARTS_V, ...(garbled.length ? { garbled } : {}), ...(tops.length ? { tops } : {}), ...(prices ? { prices } : {}), ...(priceSize ? { priceSize } : {}), carousels, sections, states: found.map(state), media: [...media].slice(0, 400), big: [...big].slice(0, 200), sizes, text: words.join(' ').slice(0, 200000), type, icons, ...(reviews ? { reviews } : {}), ...(labels.length ? { labels } : {}), ...(forms.length ? { forms } : {}), fontFiles, hl: topLines(), cons, links };
+  return { v: PARTS_V, ...(garbled.length ? { garbled } : {}), ...(tops.length ? { tops } : {}), ...(prices ? { prices } : {}), ...(priceSize ? { priceSize } : {}), carousels, sections, states: found.map(state), media: [...media].slice(0, 400), big: [...big].slice(0, 200), sizes, text: words.join(' ').slice(0, 200000), type, icons, ...(reviews ? { reviews } : {}), ...(labels.length ? { labels } : {}), ...(forms.length ? { forms } : {}), fontFiles, hl: topLines(), cons, links, ...(gaps.length ? { gaps } : {}), corners };
 }`;
 var MARK = String.raw`() => { let i = 0; const out = []; for (const el of document.querySelectorAll('body *')) { if (el.__dpi === undefined) el.__dpi = i; i++; if (el.closest('script,style,noscript')) continue; const r = el.getBoundingClientRect(); if (r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== 'hidden') out.push(el.__dpi); } return out; }`;
 var ONLY = String.raw`(only) => {
@@ -33106,7 +33132,7 @@ function oldParts(rows2, pathOf2 = (u) => new URL(u).pathname) {
     const desktop = rows2.find((x) => x.url === r.url && x.width === "desktop");
     const only = desktop?.widthOnly?.[r.width];
     const popups = (r.overlays ?? []).filter((o) => o.kind === "popup" && o.shape).map((o) => o.shape);
-    out2.push({ page: pathOf2(r.url), width: r.width, ...r.parts.rise ? { rise: r.parts.rise } : {}, ...r.parts.forms?.length ? { forms: r.parts.forms } : {}, ...r.parts.hl?.length ? { hl: r.parts.hl } : {}, ...r.parts.labels?.length ? { labels: r.parts.labels } : {}, ...r.parts.fontFiles?.length ? { fontFiles: r.parts.fontFiles } : {}, ...r.parts.mid?.length ? { mid: r.parts.mid } : {}, ...r.parts.garbled?.length ? { garbled: r.parts.garbled } : {}, ...r.parts.tops?.length ? { tops: r.parts.tops } : {}, ...r.parts.narrow?.length ? { narrow: r.parts.narrow } : {}, ...r.parts.wide?.length ? { wide: r.parts.wide } : {}, ...r.parts.v ? { v: r.parts.v } : {}, ...r.parts.stuck ? { stuck: r.parts.stuck } : {}, ...r.parts.prices ? { prices: r.parts.prices } : {}, ...r.parts.priceSize ? { priceSize: r.parts.priceSize } : {}, carousels: r.parts.carousels, ...r.parts.sections?.length ? { sections: r.parts.sections } : {}, ...only?.length ? { widthOnly: only } : {}, ...popups.length ? { popups } : {}, ...r.parts.type && Object.keys(r.parts.type).length ? { type: r.parts.type } : {}, ...r.parts.sizes?.length ? { sizes: r.parts.sizes } : {}, ...r.parts.icons?.length ? { icons: r.parts.icons } : {}, ...r.parts.reviews ? { reviews: r.parts.reviews } : {} });
+    out2.push({ page: pathOf2(r.url), width: r.width, ...r.parts.gaps?.length ? { gaps: r.parts.gaps } : {}, ...r.parts.corners ? { corners: r.parts.corners } : {}, ...r.parts.rise ? { rise: r.parts.rise } : {}, ...r.parts.forms?.length ? { forms: r.parts.forms } : {}, ...r.parts.hl?.length ? { hl: r.parts.hl } : {}, ...r.parts.labels?.length ? { labels: r.parts.labels } : {}, ...r.parts.fontFiles?.length ? { fontFiles: r.parts.fontFiles } : {}, ...r.parts.mid?.length ? { mid: r.parts.mid } : {}, ...r.parts.garbled?.length ? { garbled: r.parts.garbled } : {}, ...r.parts.tops?.length ? { tops: r.parts.tops } : {}, ...r.parts.narrow?.length ? { narrow: r.parts.narrow } : {}, ...r.parts.wide?.length ? { wide: r.parts.wide } : {}, ...r.parts.v ? { v: r.parts.v } : {}, ...r.parts.stuck ? { stuck: r.parts.stuck } : {}, ...r.parts.prices ? { prices: r.parts.prices } : {}, ...r.parts.priceSize ? { priceSize: r.parts.priceSize } : {}, carousels: r.parts.carousels, ...r.parts.sections?.length ? { sections: r.parts.sections } : {}, ...only?.length ? { widthOnly: only } : {}, ...popups.length ? { popups } : {}, ...r.parts.type && Object.keys(r.parts.type).length ? { type: r.parts.type } : {}, ...r.parts.sizes?.length ? { sizes: r.parts.sizes } : {}, ...r.parts.icons?.length ? { icons: r.parts.icons } : {}, ...r.parts.reviews ? { reviews: r.parts.reviews } : {} });
   }
   return out2;
 }
@@ -33194,6 +33220,9 @@ function partsFindings(old, preview, pathOf2 = (u) => new URL(u).pathname) {
     const extra = n2.big ? otherOnly.filter((p) => p.pics.some((x) => bigNow.has(x))) : [];
     if (extra.length) found.push({ id: `width-extra:${o.page}:${o.width}`, page: o.page, width: o.width, what: `the preview shows ${extra.slice(0, 4).map((p) => `the picture ${p.pics.find((x) => bigNow.has(x))}`).join(", ")} on a ${o.width === "phone" ? "phone" : "desktop"}, which the old page shows only on a ${o.width === "phone" ? "desktop" : "phone"}. Hide it at this width` });
     if (o.icons?.length && n2.icons) for (const line of iconChanges(o.icons, n2.icons)) found.push({ id: `icons:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
+    if (o.sections?.length && n2.sections?.length) for (const line of headerChanges(o.sections, n2.sections)) found.push({ id: `header:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
+    for (const line of gapChanges(o.gaps, n2.gaps)) found.push({ id: `gaps:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
+    for (const line of cornerChanges(o.corners, n2.corners)) found.push({ id: `corners:${o.page}:${o.width}:${said(line)}`, page: o.page, width: o.width, what: line });
     for (const line of reviewChanges(o.reviews, n2.reviews)) found.push({ id: `reviews:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
     const media = new Set(n2.media);
     const missing = (o.widthOnly ?? []).filter((p) => {
@@ -33472,6 +33501,35 @@ function formChanges(o, n2) {
   });
   return out2;
 }
+function headerChanges(o, n2) {
+  const b = n2.find((x) => x.part === "header");
+  const a = o.find((x) => x.part === "header") ?? (b ? o.slice(0, 2).find((x) => !x.part && x.keys.some((k) => b.keys.includes(k))) : void 0);
+  if (!a?.height || !b?.height) return [];
+  const r = Math.max(a.height, b.height) / Math.min(a.height, b.height);
+  if (Math.abs(a.height - b.height) < 12 || r < 1.15 || r >= 2) return [];
+  return [`the header is ${b.height}px tall, the old one ${a.height}px. Match the old height at this width: the same logo size, padding and rows`];
+}
+function gapChanges(o, n2) {
+  if (!o || o.length < 2 || !n2 || n2.length < 2) return [];
+  const mid = (g) => [...g].sort((x, y) => x - y)[Math.floor(g.length / 2)];
+  const a = mid(o), b = mid(n2);
+  if (Math.abs(a - b) < 16) return [];
+  return [`the space between stacked sections is about ${b}px (${n2.slice(0, 4).join("px, ")}px), the old page's about ${a}px. ${a <= 4 ? "The old sections touch: no margin between them" : `Space them about ${a}px apart`}, and keep each section's own padding as the old one`];
+}
+var CORNER_NAMES = { a11y: "accessibility button", chat: "WhatsApp or chat button" };
+function cornerChanges(o, n2) {
+  if (!n2?.length) return [];
+  const out2 = [];
+  const chat = n2.find((c) => c[0] === "chat"), a11y = n2.find((c) => c[0] === "a11y");
+  if (chat && a11y && chat[1] !== a11y[1]) out2.push(`the WhatsApp or chat button is in the lower ${chat[1]} corner and the accessibility button in the lower ${a11y[1]} one. On every site we build they share one corner, one above the other with a small gap, so neither covers the page's content on a phone`);
+  for (const kind of ["a11y", "chat"]) {
+    const a = o?.find((c) => c[0] === kind), b = n2.find((c) => c[0] === kind);
+    if (!a || !b) continue;
+    if (Math.abs(a[2] - b[2]) >= 10 && Math.max(a[2], b[2]) / Math.min(a[2], b[2]) > 1.3) out2.push(`the ${CORNER_NAMES[kind]} is ${b[2]}x${b[3]}px, the old one ${a[2]}x${a[3]}px`);
+    if (kind === "a11y" && a[6] === "button" && b[6] === "link") out2.push("the accessibility control is a link to another page, and on the old site a button that opens a menu on the same page. Make it a button that opens the accessibility panel, with the statement linked from inside the panel");
+  }
+  return out2;
+}
 function stuckChanges(o, n2) {
   const say2 = (s) => `the bar${s.words.length ? ` with ${listWords(s.words.map((w) => `"${shortKey(w)}"`))}` : ""} (${s.height}px)`;
   if (o.length && !n2.length) return [`on the old site ${o.map(say2).join(" and ")} stays at the top while a visitor scrolls; on the preview nothing does. Keep it at the top as the old one does. position: sticky sticks only inside its parent: put it on the header itself, a direct child of body, or make the bar position: fixed with a spacer of its height`];
@@ -33541,6 +33599,9 @@ function partsLines(old) {
     for (const h of (o.sections ?? []).filter((y) => y.part === "header" && y.bands)) lines.push(`${o.page}  ${o.width}  header bands from top: ${h.bands.map((b) => `${b}px`).join(", ")}`);
     if (o.prices) lines.push(`${o.page}  ${o.width}  sale prices: the struck price ${o.prices === "first" ? "first" : "last"} in reading order`);
     if (o.priceSize) lines.push(`${o.page}  ${o.width}  prices: ${o.priceSize}px`);
+    for (const h of (o.sections ?? []).filter((x) => x.part === "header").slice(0, 1)) lines.push(`${o.page}  ${o.width}  header: ${h.height}px tall`);
+    if (o.gaps?.length) lines.push(`${o.page}  ${o.width}  space between stacked sections: ${o.gaps.slice(0, 6).map((g) => `${g}px`).join(", ")}`);
+    for (const c of (o.corners ?? []).filter((x) => x[0] !== "other")) lines.push(`${o.page}  ${o.width}  ${CORNER_NAMES[c[0]]} in the lower ${c[1]} corner, ${c[2]}x${c[3]}px, ${c[4]}px from the edge and ${c[5]}px from the bottom, ${c[6] === "link" ? "a link to another page" : "a button on the page"}`);
     if (o.stuck?.length) lines.push(`${o.page}  ${o.width}  stays at the top while scrolling: ${o.stuck.map((s) => `a ${s.height}px bar${s.words.length ? ` with ${s.words.map((w) => `"${shortKey(w)}"`).join(", ")}` : ""}`).join(", ")}`);
     for (const x of (o.sections ?? []).filter((y) => y.part && y.bg)) lines.push(`${o.page}  ${o.width}  ${x.part} background ${x.bg}`);
     if (o.reviews) lines.push(`${o.page}  ${o.width}  reviews${o.reviews.vendor ? ` from ${o.reviews.vendor}` : ""}, ${o.reviews.height}px tall`);
