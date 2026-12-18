@@ -21825,7 +21825,7 @@ var ARCH_NODES = [
   { id: "web", kind: "app", zone: "platform", label: "Web app (Next.js)", summary: "\u05D0\u05EA\u05E8 \u05D4\u05E9\u05D9\u05D5\u05D5\u05E7, \u05DC\u05D5\u05D7 \u05D4\u05D1\u05E7\u05E8\u05D4, \u05D4\u05D0\u05D3\u05DE\u05D9\u05DF \u05D5\u05D4\u05BEAPI \u05E9\u05DC \u05D4\u05BECLI. \u05DE\u05DB\u05E0\u05D9\u05E1 \u05E2\u05D1\u05D5\u05D3\u05D5\u05EA \u05DC\u05EA\u05D5\u05E8.", summaryEn: "The marketing site, the dashboard, the admin and the CLI API. Puts jobs in the queue.", code: ["apps/web/src/app", "apps/web/src/server"], env: ["DEPLOYAI_SPACE", "BETTER_AUTH_SECRET", "DEV_SUPERADMIN_PASSWORD", "OPENAI_APPS_CHALLENGE", "POSTHOG_PROJECT_KEY", "POSTHOG_PROJECT_ID", "FLEET_GITHUB_TOKEN"], portability: "Our app (site, dashboard, API, builds)", docs: ["docs/04-architecture.md"], decisions: ["D-020", "D-057", "D-104", "D-149", "D-238", "D-293"] },
   { id: "queue", kind: "db", zone: "platform", label: "pg-boss queue", summary: "\u05DB\u05DC \u05DE\u05D4 \u05E9\u05D0\u05D9\u05D8\u05D9 \u05D0\u05D5 \u05E0\u05D5\u05D2\u05E2 \u05D1\u05BECloudflare \u05E8\u05E5 \u05DB\u05E2\u05D1\u05D5\u05D3\u05D4 \u05D1\u05EA\u05D5\u05E8.", summaryEn: "Everything slow or that touches Cloudflare runs as a job in the queue.", code: ["apps/web/src/server/queue.ts"], portability: "Job queue", decisions: ["D-058"] },
   { id: "worker", kind: "app", zone: "platform", label: "Job worker", summary: "\u05EA\u05D4\u05DC\u05D9\u05DA \u05E0\u05E4\u05E8\u05D3 \u05E9\u05DE\u05E8\u05D9\u05E5 \u05D0\u05EA \u05D4\u05E2\u05D1\u05D5\u05D3\u05D5\u05EA \u05DE\u05D4\u05EA\u05D5\u05E8: \u05D1\u05E0\u05D9\u05D9\u05D4, \u05D4\u05E2\u05DC\u05D0\u05D4, \u05E0\u05D9\u05EA\u05D5\u05D1, \u05D1\u05D9\u05E7\u05D5\u05E8\u05D9\u05DD, \u05E2\u05DC\u05D5\u05D9\u05D5\u05EA \u05D5\u05DE\u05D9\u05D9\u05DC\u05D9\u05DD \u05DC\u05DE\u05E9\u05E4\u05DA (pnpm worker, \u05D0\u05D5 pnpm worker:public \u05DE\u05D0\u05D7\u05D5\u05E8\u05D9 \u05D4\u05BEtunnel).", summaryEn: "A separate process that runs the queued jobs: build, upload, routing, visits, costs and lifecycle emails (pnpm worker, or pnpm worker:public behind the tunnel).", code: ["apps/web/src/server/worker.ts", "apps/web/src/server/jobs.ts", "apps/web/src/server/site-data.ts", "apps/web/src/server/lifecycle", "apps/web/src/server/host-report.ts"], env: ["BUILD_SLOTS", "LIFECYCLE_NOW", "A11Y_RENDER", "DOCKER_HOST", "HOST_REPORT_PATH", "APP_SHOTS_SITES"], decisions: ["D-058", "D-148", "D-180", "D-340"] },
-  { id: "build", kind: "app", zone: "platform", label: "Build service (Docker)", summary: "\u05E7\u05D5\u05E0\u05D8\u05D9\u05D9\u05E0\u05E8 \u05D7\u05D3\u05E9 \u05DC\u05DB\u05DC \u05E9\u05DC\u05D1, \u05D1\u05DC\u05D9 \u05E1\u05D5\u05D3\u05D5\u05EA. \u05D1\u05D5\u05E0\u05D4 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D3 \u05E9\u05DC \u05D4\u05DC\u05E7\u05D5\u05D7 \u05DC\u05E7\u05D5\u05D1\u05E5 Worker.", summaryEn: "A fresh container for every step, with no secrets. Builds the customer's code into a Worker file.", code: ["apps/web/src/server/build.ts"], env: ["BUILD_MODE"] },
+  { id: "build", kind: "app", zone: "platform", label: "Build service (Cloudflare sandbox)", summary: "\u05DE\u05DB\u05D5\u05E0\u05D4 \u05DE\u05D1\u05D5\u05D3\u05D3\u05EA \u05E9\u05DC Cloudflare \u05DC\u05DB\u05DC \u05D1\u05E0\u05D9\u05D9\u05D4, \u05D1\u05DC\u05D9 \u05E1\u05D5\u05D3\u05D5\u05EA \u05D5\u05D1\u05DC\u05D9 \u05D2\u05D9\u05E9\u05D4 \u05DC\u05E9\u05E8\u05EA \u05E9\u05DC\u05E0\u05D5. Docker \u05E0\u05E9\u05D0\u05E8 \u05DB\u05D3\u05E8\u05DA \u05D7\u05D6\u05E8\u05D4. \u05D1\u05D5\u05E0\u05D4 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D3 \u05E9\u05DC \u05D4\u05DC\u05E7\u05D5\u05D7 \u05DC\u05E7\u05D5\u05D1\u05E5 Worker.", summaryEn: "A Cloudflare sandbox for every build, with no secrets and no way into our server. Docker stays as the way back. Builds the customer's code into a Worker file.", code: ["apps/web/src/server/build.ts", "apps/web/src/server/build-cloudflare.ts"], env: ["BUILD_MODE", "BUILD_RUNNER_KEY"], docs: ["docs/38-builds-on-cloudflare.md"], decisions: ["D-1482", "D-1483", "D-1486"] },
   { id: "postgres", kind: "db", zone: "platform", label: "Postgres", summary: "\u05DE\u05E1\u05D3 \u05D4\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05E9\u05DC\u05E0\u05D5: \u05DE\u05E9\u05EA\u05DE\u05E9\u05D9\u05DD, \u05D0\u05EA\u05E8\u05D9\u05DD, \u05D2\u05E8\u05E1\u05D0\u05D5\u05EA, \u05EA\u05E9\u05DC\u05D5\u05DE\u05D9\u05DD, \u05D1\u05D9\u05E7\u05D5\u05E8\u05D9\u05DD \u05D5\u05D9\u05D5\u05DE\u05DF. \u05D1\u05D9\u05D9\u05E6\u05D5\u05E8 \u05D2\u05D9\u05D1\u05D5\u05D9 pg_dump \u05DC\u05D9\u05DC\u05D9 \u05DC\u05D3\u05DC\u05D9 R2 \u05E0\u05E4\u05E8\u05D3 (14 \u05D9\u05D5\u05DE\u05D9\u05D9\u05DD, 4 \u05E9\u05D1\u05D5\u05E2\u05D9\u05D9\u05DD), \u05DE\u05D5\u05E6\u05E4\u05DF \u05D1\u05BEage, \u05D5\u05DE\u05D2\u05D1\u05D9\u05DD \u05D2\u05DD \u05D9\u05D3\u05E0\u05D9\u05EA \u05DE\u05D0\u05D3\u05DE\u05D9\u05DF, \u05E9\u05E8\u05EA, \u05D2\u05D9\u05D1\u05D5\u05D9\u05D9\u05DD.", summaryEn: "Our database: users, sites, versions, payments, visits and the audit log. In production a nightly pg_dump goes to its own R2 bucket (14 daily, 4 weekly), encrypted with age, plus manual copies from Admin, Server, Backups.", code: ["apps/web/src/server/db/schema.ts"], env: ["DATABASE_URL"], portability: "Our database", docs: ["docs/04-architecture.md", "docs/22-go-live.md", "docs/23-server.md"], decisions: ["D-336", "D-340"] },
   { id: "files", kind: "storage", zone: "platform", label: "Version files", summary: "\u05D0\u05E8\u05DB\u05D9\u05D5\u05E0\u05D9 \u05DE\u05E7\u05D5\u05E8 \u05D5\u05EA\u05D5\u05E6\u05E8\u05D9 \u05D1\u05E0\u05D9\u05D9\u05D4 \u05E9\u05DC \u05DB\u05DC \u05D2\u05E8\u05E1\u05D4, \u05D3\u05E8\u05DA storage.ts \u05D1\u05DC\u05D1\u05D3. \u05D3\u05DC\u05D9 R2 \u05DC\u05DB\u05DC \u05E1\u05D1\u05D9\u05D1\u05D4, \u05D5\u05E0\u05D9\u05E7\u05D5\u05D9 \u05DC\u05D9\u05DC\u05D9 \u05E9\u05DC \u05E7\u05D1\u05E6\u05D9\u05DD \u05E9\u05D0\u05E3 \u05D2\u05E8\u05E1\u05D4 \u05DC\u05D0 \u05DE\u05E9\u05EA\u05DE\u05E9\u05EA \u05D1\u05D4\u05DD. \u05D1\u05D9\u05D9\u05E6\u05D5\u05E8 \u05E9\u05D9\u05E7\u05D5\u05E3 \u05DC\u05D9\u05DC\u05D9 \u05DC\u05D3\u05DC\u05D9 \u05D4\u05D2\u05D9\u05D1\u05D5\u05D9\u05D9\u05DD, \u05EA\u05D7\u05EA files/ (D-473).", summaryEn: "Source archives and build output of every version, through storage.ts only. One R2 bucket per place, and a nightly sweep of files no version uses. In prod a nightly mirror into the backups bucket, under files/ (D-473).", code: ["apps/web/src/server/storage.ts", "apps/web/src/server/storage-sweep.ts", "scripts/mirror-files.sh"], env: ["STORAGE_DIR", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"], portability: "Version files (uploads and build output)", docs: ["docs/17-portability.md"], decisions: ["D-095", "D-096", "D-316", "D-473"] },
   { id: "server-scripts", kind: "app", zone: "platform", label: "\u05E1\u05E7\u05E8\u05D9\u05E4\u05D8\u05D9\u05DD \u05D1\u05E9\u05E8\u05EA", labelEn: "Server scripts", summary: "\u05E9\u05E0\u05D9 \u05D8\u05D9\u05D9\u05DE\u05E8\u05D9\u05DD \u05E9\u05DC systemd \u05D1\u05E9\u05E8\u05EA \u05D4\u05D9\u05D9\u05E6\u05D5\u05E8: deployai-backup \u05D1\u05BE03:30 \u05DE\u05E8\u05D9\u05E5 \u05D0\u05EA backup-db.sh (pg_dump \u05E9\u05DC \u05DE\u05E1\u05D3 \u05D4\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD, \u05DE\u05D5\u05E6\u05E4\u05DF \u05D1\u05BEage, \u05DC\u05D3\u05DC\u05D9 \u05D4\u05D2\u05D9\u05D1\u05D5\u05D9\u05D9\u05DD) \u05D5\u05BEdeployai-mirror \u05D1\u05BE04:15 \u05DE\u05E8\u05D9\u05E5 \u05D0\u05EA mirror-files.sh (\u05E9\u05D9\u05E7\u05D5\u05E3 \u05E7\u05D1\u05E6\u05D9 \u05D4\u05D2\u05E8\u05E1\u05D0\u05D5\u05EA \u05DC\u05D0\u05D5\u05EA\u05D5 \u05D3\u05DC\u05D9). \u05E9\u05D7\u05D6\u05D5\u05E8 \u05D4\u05D5\u05D0 restore-db.sh \u05E9\u05D0\u05D3\u05DD \u05DE\u05E8\u05D9\u05E5 \u05D1\u05BESSH, \u05DC\u05E2\u05D5\u05DC\u05DD \u05DC\u05D0 \u05DB\u05E4\u05EA\u05D5\u05E8.", summaryEn: "Two systemd timers on the production server: deployai-backup at 03:30 runs backup-db.sh (a pg_dump of the database, encrypted with age, into the backups bucket) and deployai-mirror at 04:15 runs mirror-files.sh (the version files mirrored into the same bucket). A restore is restore-db.sh, run by a person over SSH, never a button.", code: ["scripts/backup-db.sh", "scripts/mirror-files.sh", "scripts/restore-db.sh", "scripts/backup-lock.ts"], env: ["BACKUP_S3_ACCESS_KEY_ID", "BACKUP_S3_SECRET_ACCESS_KEY", "BACKUP_AGE_RECIPIENT"], docs: ["docs/23-server.md", "docs/22-go-live.md"], decisions: ["D-336", "D-340", "D-373", "D-473", "D-475", "D-1306"] },
@@ -23323,6 +23323,12 @@ function mapPsi(json2, strategy) {
   };
 }
 
+// ../shared/src/probe.ts
+var TEAM_PASS_MAX_AGE_S = 8 * 3600;
+var HUMAN_CHECK_PATH = "/__deployai/check";
+var HUMAN_COOKIE = "__deployai_human";
+var HUMAN_MAX_AGE_S = 7 * 86400;
+
 // ../shared/src/tool-fetch.ts
 var run = async (fn) => {
   try {
@@ -23679,7 +23685,7 @@ function scoreAgentChecks(checks) {
 function auditAgents(input2) {
   const checks = [];
   const add2 = (id2, tier, result, params) => checks.push({ id: id2, tier, result, ...params ? { params } : {} });
-  add2("agent_fetch", "essential", input2.page ? "pass" : "fail");
+  add2("agent_fetch", "essential", input2.page && input2.agentsAllowed !== false ? "pass" : "fail");
   const robots = readRobots(input2.robots, input2.url);
   const blocked = robots.bots.filter((b) => b.kind !== "training" && !b.allowed).map((b) => b.bot);
   add2("ai_bots", "essential", blocked.length === 0 ? "pass" : blocked.length < robots.bots.filter((b) => b.kind !== "training").length ? "partial" : "fail", blocked.length ? { bots: blocked.join(", ") } : void 0);
@@ -23764,18 +23770,13 @@ var NAMED_BOTS = [
   { name: "Applebot", tokens: ["Applebot"] },
   { name: "DuckDuckBot", tokens: ["DuckDuckBot"] }
 ];
-var UNVERIFIED_BOT_TOKENS = LET_THROUGH_BOTS.grok.tokens.map((t) => t.toLowerCase());
+var PERPLEXITY = { tokens: ["perplexitybot", "perplexity-user"], ips: ["107.20.236.150", "18.210.92.235", "18.97.1.228", "18.97.9.96/29", "3.222.232.239", "3.224.62.45", "3.41.218.160/29", "18.97.43.80/29", "34.193.163.52", "44.208.221.197"] };
+var UNVERIFIED_BOT_TOKENS = [...LET_THROUGH_BOTS.grok.tokens.map((t) => t.toLowerCase()), ...PERPLEXITY.tokens];
 var V6_PRIVATE = [[[...Array(16).fill(0)], 127], [[252, ...Array(15).fill(0)], 7], [[254, 128, ...Array(14).fill(0)], 10], [[255, ...Array(15).fill(0)], 8]];
 
 // ../shared/src/site-config.ts
 var DEFAULT_EDGE_RULES = { countries: ["IL"], searchBots: true, aiBots: true };
 var DEFAULT_SITE_RECORD = { tier: "free", cpuMs: 50, badge: false, guestUntil: null, rules: { ...DEFAULT_EDGE_RULES, countries: [...DEFAULT_EDGE_RULES.countries] }, off: false, quota: false, domain: null, primaryHost: null };
-
-// ../shared/src/probe.ts
-var TEAM_PASS_MAX_AGE_S = 8 * 3600;
-var HUMAN_CHECK_PATH = "/__deployai/check";
-var HUMAN_COOKIE = "__deployai_human";
-var HUMAN_MAX_AGE_S = 7 * 86400;
 
 // ../shared/src/deploy-tools.ts
 var DEPLOY_TOOL_NAMES = {
@@ -25137,7 +25138,8 @@ var ENV_KEYS = {
   CARDCOM_DEPARTMENT_ID: { scope: "same", section: "payments", about: "Optional. The Cardcom department number put on every invoice and credit invoice, for reports on a shared terminal (D-371)." },
   CARDCOM_CSS_URL: { scope: "own", section: "payments", about: "Our stylesheet for Cardcom's card page, https only, test terminals only (D-699). Leave unset: the app address is used, the tunnel in dev." },
   CARDCOM_TOKEN_KEY: { scope: "server", section: "payments", required: ["server"], about: "32 bytes in base64 that seal saved card tokens (openssl rand -base64 32). Back it up offline; without it no saved card works." },
-  BUILD_MODE: { scope: "own", section: "builds", sample: { server: "docker" }, about: "docker = a fresh container per build. Production only: empty on this computer, so only static sites build and Docker Desktop can stay closed. Set docker here only to test builds or run cli:e2e (D-1009)." },
+  BUILD_MODE: { scope: "own", section: "builds", sample: { server: "docker" }, about: "docker = a fresh container per build. Production only: empty on this computer, so only static sites build and Docker Desktop can stay closed. Set docker here only to test builds or run cli:e2e (D-1009). cloudflare = each build in a Cloudflare sandbox through the runner Worker of this space (docs/38, D-1483), production since 2026-12-18; docker there is the way back." },
+  BUILD_RUNNER_KEY: { scope: "own", section: "builds", about: "The key of the build runner Worker of this space (workers/builds, docs/38), for BUILD_MODE=cloudflare: 64 random characters, the same value as the Worker secret. Each space its own." },
   BUILD_SLOTS: { scope: "own", section: "builds", about: "Builds running at the same time in the queue worker. Default 2." },
   DOCKER_HOST: { scope: "server", section: "builds", sample: { server: "unix:///run/user/<uid of deploy>/docker.sock" }, about: "Rootless Docker of the deploy user (D-340). Read by docker itself." },
   STORAGE_DIR: { scope: "local", section: "builds", about: "Folder for files when a space stores them on disk (tests). Default apps/web/.deployai-uploads." },
@@ -27354,7 +27356,7 @@ var M = {
     agoDay: "a day ago",
     agoDaysTwo: "2 days ago",
     agoDays: "{n} days ago",
-    pullTooLarge: "The code of this version is over 50 MB, too large to download.",
+    pullTooLarge: "The code of this version is over 400 MB, too large to download.",
     pullDamaged: "The download is damaged. Try again.",
     guestEmailHint: "To get it by email, with a reminder before the delete: npx deployai@latest claim --email <email>",
     claimEmailed: "Sent the keep link to {email}. A reminder comes 3 days before the site is deleted.",
@@ -27551,7 +27553,6 @@ var M = {
     uploadTooLargeGuest: "Upload too large for a site without an account: packed {size}, max {max}. Log in to upload more: npx deployai@latest login",
     notLinked: "This folder is not linked to a site. Run: npx deployai@latest link",
     askGuest: "Deploy without an account? You get a temporary site you can claim later. (y/N) ",
-    inviteOnly: "Sites without an account are paused while DeployAI is invite only. If you have an account or an invite, run: npx deployai@latest login",
     guestOneSite: "A temporary site cannot make more sites. Keep it in a free account first: npx deployai@latest claim",
     siteLimit: "Your plan allows {max} site(s), and they are all in use. Update one of them instead (npx deployai@latest link), or upgrade the plan: {url}. A temporary site (deploy --guest) holds up to 10 MB of files.",
     siteLimitNoMax: "Your plan has no room for another site. Update one of your sites instead (npx deployai@latest link), or upgrade the plan: {url}. A temporary site (deploy --guest) holds up to 10 MB of files.",
@@ -27742,7 +27743,7 @@ var M = {
     agoDay: "\u05D0\u05EA\u05DE\u05D5\u05DC",
     agoDaysTwo: "\u05DC\u05E4\u05E0\u05D9 \u05D9\u05D5\u05DE\u05D9\u05D9\u05DD",
     agoDays: "\u05DC\u05E4\u05E0\u05D9 {n} \u05D9\u05DE\u05D9\u05DD",
-    pullTooLarge: "\u05D4\u05E7\u05D5\u05D3 \u05E9\u05DC \u05D4\u05D2\u05E8\u05E1\u05D4 \u05D4\u05D6\u05D5 \u05D2\u05D3\u05D5\u05DC \u05DE\u05BE50MB, \u05D2\u05D3\u05D5\u05DC \u05DE\u05D3\u05D9 \u05DC\u05D4\u05D5\u05E8\u05D3\u05D4.",
+    pullTooLarge: "\u05D4\u05E7\u05D5\u05D3 \u05E9\u05DC \u05D4\u05D2\u05E8\u05E1\u05D4 \u05D4\u05D6\u05D5 \u05D2\u05D3\u05D5\u05DC \u05DE\u05BE400MB, \u05D2\u05D3\u05D5\u05DC \u05DE\u05D3\u05D9 \u05DC\u05D4\u05D5\u05E8\u05D3\u05D4.",
     pullDamaged: "\u05D4\u05D4\u05D5\u05E8\u05D3\u05D4 \u05E4\u05D2\u05D5\u05DE\u05D4. \u05E0\u05E1\u05D5 \u05E9\u05D5\u05D1.",
     guestEmailHint: "\u05DC\u05E7\u05D1\u05DC \u05D0\u05D5\u05EA\u05D5 \u05D1\u05DE\u05D9\u05D9\u05DC, \u05E2\u05DD \u05EA\u05D6\u05DB\u05D5\u05E8\u05EA \u05DC\u05E4\u05E0\u05D9 \u05D4\u05DE\u05D7\u05D9\u05E7\u05D4: npx deployai@latest claim --email <email>",
     claimEmailed: "\u05E9\u05DC\u05D7\u05E0\u05D5 \u05D0\u05EA \u05E7\u05D9\u05E9\u05D5\u05E8 \u05D4\u05E9\u05DE\u05D9\u05E8\u05D4 \u05DC\u05BE{email}. \u05EA\u05D6\u05DB\u05D5\u05E8\u05EA \u05EA\u05D2\u05D9\u05E2 3 \u05D9\u05DE\u05D9\u05DD \u05DC\u05E4\u05E0\u05D9 \u05E9\u05D4\u05D0\u05EA\u05E8 \u05E0\u05DE\u05D7\u05E7.",
@@ -27939,7 +27940,6 @@ var M = {
     uploadTooLargeGuest: "\u05D4\u05D4\u05E2\u05DC\u05D0\u05D4 \u05D2\u05D3\u05D5\u05DC\u05D4 \u05DE\u05D3\u05D9 \u05DC\u05D0\u05EA\u05E8 \u05D1\u05DC\u05D9 \u05D7\u05E9\u05D1\u05D5\u05DF: {size} \u05D0\u05D7\u05E8\u05D9 \u05DB\u05D9\u05D5\u05D5\u05E5, \u05D5\u05D0\u05E4\u05E9\u05E8 \u05E2\u05D3 {max}. \u05D4\u05EA\u05D7\u05D1\u05E8\u05D5 \u05DB\u05D3\u05D9 \u05DC\u05D4\u05E2\u05DC\u05D5\u05EA \u05D9\u05D5\u05EA\u05E8: npx deployai@latest login",
     notLinked: "\u05D4\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05D4\u05D6\u05D5 \u05DC\u05D0 \u05DE\u05D7\u05D5\u05D1\u05E8\u05EA \u05DC\u05D0\u05EA\u05E8. \u05D4\u05E8\u05D9\u05E6\u05D5: npx deployai@latest link",
     askGuest: "\u05DC\u05D4\u05E2\u05DC\u05D5\u05EA \u05D1\u05DC\u05D9 \u05D7\u05E9\u05D1\u05D5\u05DF? \u05EA\u05E7\u05D1\u05DC\u05D5 \u05D0\u05EA\u05E8 \u05D6\u05DE\u05E0\u05D9 \u05E9\u05D0\u05E4\u05E9\u05E8 \u05DC\u05E9\u05DE\u05D5\u05E8 \u05D0\u05D7\u05E8 \u05DB\u05DA. (y/N) ",
-    inviteOnly: "\u05D4\u05E2\u05DC\u05D0\u05D4 \u05D1\u05DC\u05D9 \u05D7\u05E9\u05D1\u05D5\u05DF \u05DE\u05D5\u05E9\u05D4\u05D9\u05EA \u05DB\u05DC \u05E2\u05D5\u05D3 \u05D4\u05D4\u05E8\u05E9\u05DE\u05D4 \u05DC\u05BEDeployAI \u05D1\u05D4\u05D6\u05DE\u05E0\u05D4 \u05D1\u05DC\u05D1\u05D3. \u05D0\u05DD \u05D9\u05E9 \u05DC\u05DB\u05DD \u05D7\u05E9\u05D1\u05D5\u05DF \u05D0\u05D5 \u05D4\u05D6\u05DE\u05E0\u05D4, \u05D4\u05E8\u05D9\u05E6\u05D5: npx deployai@latest login",
     guestOneSite: "\u05D0\u05EA\u05E8 \u05D6\u05DE\u05E0\u05D9 \u05DC\u05D0 \u05D9\u05DB\u05D5\u05DC \u05DC\u05D9\u05E6\u05D5\u05E8 \u05D0\u05EA\u05E8\u05D9\u05DD \u05E0\u05D5\u05E1\u05E4\u05D9\u05DD. \u05E7\u05D5\u05D3\u05DD \u05E9\u05DE\u05E8\u05D5 \u05D0\u05D5\u05EA\u05D5 \u05D1\u05D7\u05E9\u05D1\u05D5\u05DF \u05D7\u05D9\u05E0\u05DD: npx deployai@latest claim",
     siteLimit: "\u05D4\u05DE\u05E1\u05DC\u05D5\u05DC \u05E9\u05DC\u05DB\u05DD \u05DE\u05D0\u05E4\u05E9\u05E8 {max} \u05D0\u05EA\u05E8\u05D9\u05DD, \u05D5\u05DB\u05D5\u05DC\u05DD \u05D1\u05E9\u05D9\u05DE\u05D5\u05E9. \u05E2\u05D3\u05DB\u05E0\u05D5 \u05D0\u05D7\u05D3 \u05DE\u05D4\u05DD \u05D1\u05DE\u05E7\u05D5\u05DD (npx deployai@latest link), \u05D0\u05D5 \u05E9\u05D3\u05E8\u05D2\u05D5 \u05D0\u05EA \u05D4\u05DE\u05E1\u05DC\u05D5\u05DC: {url}. \u05D0\u05EA\u05E8 \u05D6\u05DE\u05E0\u05D9 (deploy --guest) \u05DE\u05E7\u05D1\u05DC \u05E2\u05D3 10 MB \u05E9\u05DC \u05E7\u05D1\u05E6\u05D9\u05DD.",
     siteLimitNoMax: "\u05D1\u05DE\u05E1\u05DC\u05D5\u05DC \u05E9\u05DC\u05DB\u05DD \u05D0\u05D9\u05DF \u05DE\u05E7\u05D5\u05DD \u05DC\u05D0\u05EA\u05E8 \u05E0\u05D5\u05E1\u05E3. \u05E2\u05D3\u05DB\u05E0\u05D5 \u05D0\u05D7\u05D3 \u05DE\u05D4\u05D0\u05EA\u05E8\u05D9\u05DD \u05E9\u05DC\u05DB\u05DD \u05D1\u05DE\u05E7\u05D5\u05DD (npx deployai@latest link), \u05D0\u05D5 \u05E9\u05D3\u05E8\u05D2\u05D5 \u05D0\u05EA \u05D4\u05DE\u05E1\u05DC\u05D5\u05DC: {url}. \u05D0\u05EA\u05E8 \u05D6\u05DE\u05E0\u05D9 (deploy --guest) \u05DE\u05E7\u05D1\u05DC \u05E2\u05D3 10 MB \u05E9\u05DC \u05E7\u05D1\u05E6\u05D9\u05DD.",
@@ -28050,7 +28050,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.88";
+var CLI_VERSION = "0.1.0-beta.89";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -28221,8 +28221,6 @@ function knownError(code, max, t, extra) {
       return t("versionRolledBack", { n: String(extra?.number ?? "?"), live: String(extra?.live ?? "?"), dropped: String(extra?.dropped ?? "") });
     case "version_not_ready":
       return t("versionNotReady");
-    case "invite_only":
-      return t("inviteOnly");
     case "guest_one_site":
       return t("guestOneSite");
     case "versions_limit":
@@ -30002,10 +30000,10 @@ async function downloadSample(ctx, key2, root) {
   if (gz.length > MAX_BYTES) throw new CliError(messages()("sampleTooLarge"), 1, "api");
   return extractInto(gz, root, "The sample download is damaged. Try again.");
 }
-function extractInto(gz, root, damaged, kept) {
+function extractInto(gz, root, damaged, kept, maxUnpacked = MAX_BYTES * 4) {
   let entries;
   try {
-    entries = readTar(gunzipSync(gz, { maxOutputLength: MAX_BYTES * 4 }));
+    entries = readTar(gunzipSync(gz, { maxOutputLength: maxUnpacked }));
   } catch {
     throw new CliError(damaged, 1, "api");
   }
@@ -30063,7 +30061,8 @@ async function samplesCommand(cwd, ctx, key2, opts = {}) {
 }
 
 // src/commands/pull.ts
-var MAX_BYTES2 = 50 * 1024 * 1024;
+var MAX_BYTES2 = 400 * 1024 * 1024;
+var PULL_UNPACKED_BYTES = 1024 * 1024 * 1024;
 async function pullCommand(root, ctx, opts = {}) {
   const t = messages(root);
   const projectId = readProject(root)?.projectId;
@@ -30077,7 +30076,7 @@ async function pullCommand(root, ctx, opts = {}) {
   }
   if (opts.save !== void 0 && (!Number.isInteger(opts.save) || opts.save < 1)) throw new CliError(t("pullSaveNumber"), 1, "usage");
   const kept = [];
-  const n2 = extractInto(await fetchSource(root, ctx, projectId, void 0, opts.save ? { save: opts.save } : opts.live ? {} : { mine: true }), root, t("pullDamaged"), hasFiles ? kept : void 0);
+  const n2 = extractInto(await fetchSource(root, ctx, projectId, void 0, opts.save ? { save: opts.save } : opts.live ? {} : { mine: true }), root, t("pullDamaged"), hasFiles ? kept : void 0, PULL_UNPACKED_BYTES);
   const builtOn = lastVersion && Number(lastVersion) > 0 ? Number(lastVersion) : void 0;
   if (builtOn) updateProject(root, { builtOn });
   await touchWork(ctx, root, projectId, builtOn);
@@ -30136,7 +30135,7 @@ async function pullHistory(root, ctx, projectId) {
     const gz = await fetchSource(root, ctx, projectId, v.number).catch(() => null);
     if (!gz) continue;
     clearTree(root);
-    extractInto(gz, root, t("pullDamaged"));
+    extractInto(gz, root, t("pullDamaged"), void 0, PULL_UNPACKED_BYTES);
     git(root, ["add", "-A"]);
     const when = { GIT_AUTHOR_DATE: v.createdAt, GIT_COMMITTER_DATE: v.createdAt };
     const r = git(root, ["-c", "user.name=DeployAI", "-c", "user.email=versions@deployai.co.il", "commit", "-q", "--allow-empty", "-m", `v${v.number}: ${v.message}`], when);
@@ -30298,7 +30297,7 @@ async function recordHistory(root, ctx, projectId, behind) {
     const tree = mkdtempSync(join13(tmpdir(), "deployai-history-"));
     const index = join13(tmpdir(), `deployai-index-${process.pid}-${v.number}`);
     try {
-      extractInto(gz, tree, t("pullDamaged"));
+      extractInto(gz, tree, t("pullDamaged"), void 0, PULL_UNPACKED_BYTES);
       const env = { GIT_INDEX_FILE: index };
       if (run2([`--work-tree=${tree}`, "add", "-A"], env).status !== 0) continue;
       const id2 = run2(["write-tree"], env).stdout.trim();
