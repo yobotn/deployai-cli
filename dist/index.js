@@ -479,6 +479,16 @@ var ISSUES = [
     titleHe: "\u05D4\u05D0\u05EA\u05E8 \u05DE\u05E4\u05E0\u05D4 \u05D1\u05D9\u05DF \u05D4\u05D3\u05D5\u05DE\u05D9\u05D9\u05DF \u05DC\u05BEwww \u05D1\u05E7\u05D5\u05D3",
     agentLine: "{loc} redirects between the domain and its www{detail}.",
     fixForAgent: "Remove it. DeployAI sends the other name (www or the bare domain) to the site's main address itself, with the path kept, so the site never needs a redirect or a forced host in its code. A redirect in the code only decides which of the two names is the main address."
+  },
+  {
+    // A file over 10 MB is left out of the upload, and check said "ready" (sweep of 2026-12-22: a 30 MB movie.mp4), so the
+    // page that shows it broke after going live with nothing said before.
+    code: "file_too_large",
+    severity: "warning",
+    titleEn: "A file is too large to upload",
+    titleHe: "\u05E7\u05D5\u05D1\u05E5 \u05D2\u05D3\u05D5\u05DC \u05DE\u05D3\u05D9 \u05DC\u05D4\u05E2\u05DC\u05D0\u05D4",
+    agentLine: "{loc} is over 10 MB, so deploy leaves it out{detail}.",
+    fixForAgent: "Make each file 10 MB or less: compress a video (H.264 or AV1, 1080p or less) or put it on a video host like YouTube or Vimeo and embed it, save pictures as WebP or AVIF at most 2560 px wide, and split a large PDF. If the site does not use the file, list it in .deployaiignore."
   }
 ];
 var BLOCKER_CODES = ISSUES.filter((i) => i.severity === "blocker").map((i) => i.code);
@@ -1285,6 +1295,19 @@ var ISSUE_HELP = {
       what: "The redirect file (_redirects) has two lines for the same old address.",
       why: "A site with two redirects for one address does not start. An address in Hebrew letters and the same address in %D7 codes count as one.",
       fix: ["Keep one line for each old address and delete the other."]
+    }
+  },
+  file_too_large: {
+    he: {
+      what: "\u05D9\u05E9 \u05D1\u05E4\u05E8\u05D5\u05D9\u05E7\u05D8 \u05E7\u05D5\u05D1\u05E5 \u05E9\u05E9\u05D5\u05E7\u05DC \u05D9\u05D5\u05EA\u05E8 \u05DE\u05BE10MB.",
+      why: "\u05D6\u05D5 \u05D0\u05D6\u05D4\u05E8\u05D4. \u05E7\u05D5\u05D1\u05E5 \u05DB\u05D6\u05D4 \u05DC\u05D0 \u05E2\u05D5\u05DC\u05D4 \u05E2\u05DD \u05D4\u05D0\u05EA\u05E8, \u05D0\u05D6 \u05E2\u05DE\u05D5\u05D3 \u05E9\u05DE\u05E6\u05D9\u05D2 \u05D0\u05D5\u05EA\u05D5, \u05DC\u05DE\u05E9\u05DC \u05E1\u05E8\u05D8\u05D5\u05DF, \u05D9\u05E8\u05D0\u05D4 \u05D7\u05E1\u05E8 \u05D0\u05D7\u05E8\u05D9 \u05D4\u05E2\u05DC\u05D9\u05D9\u05D4 \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8.",
+      fix: ["\u05DE\u05DB\u05D5\u05D5\u05E6\u05D9\u05DD \u05D0\u05EA \u05D4\u05E1\u05E8\u05D8\u05D5\u05DF, \u05D0\u05D5 \u05DE\u05E2\u05DC\u05D9\u05DD \u05D0\u05D5\u05EA\u05D5 \u05DC\u05BEYouTube \u05D0\u05D5 Vimeo \u05D5\u05DE\u05D8\u05DE\u05D9\u05E2\u05D9\u05DD \u05D0\u05D5\u05EA\u05D5 \u05D1\u05D0\u05EA\u05E8.", "\u05E9\u05D5\u05DE\u05E8\u05D9\u05DD \u05EA\u05DE\u05D5\u05E0\u05D5\u05EA \u05DB\u05BEWebP \u05D0\u05D5 AVIF \u05D1\u05E8\u05D5\u05D7\u05D1 \u05E9\u05DC \u05E2\u05D3 2560 \u05E4\u05D9\u05E7\u05E1\u05DC\u05D9\u05DD.", "\u05E7\u05D5\u05D1\u05E5 \u05E9\u05D4\u05D0\u05EA\u05E8 \u05DC\u05D0 \u05DE\u05E9\u05EA\u05DE\u05E9 \u05D1\u05D5 \u05DE\u05D5\u05E1\u05D9\u05E4\u05D9\u05DD \u05DC\u05BE.deployaiignore."],
+      prompt: "\u05DB\u05DC \u05E7\u05D5\u05D1\u05E5 \u05D1\u05D0\u05EA\u05E8 \u05E6\u05E8\u05D9\u05DA \u05DC\u05E9\u05E7\u05D5\u05DC 10MB \u05D0\u05D5 \u05E4\u05D7\u05D5\u05EA. \u05DB\u05D5\u05D5\u05E5 \u05E1\u05E8\u05D8\u05D5\u05E0\u05D9\u05DD (H.264 \u05D0\u05D5 AV1, \u05E2\u05D3 1080p) \u05D0\u05D5 \u05D4\u05E2\u05DC\u05D4 \u05D0\u05D5\u05EA\u05DD \u05DC\u05BEYouTube \u05D0\u05D5 Vimeo \u05D5\u05D4\u05D8\u05DE\u05E2 \u05D0\u05D5\u05EA\u05DD, \u05E9\u05DE\u05D5\u05E8 \u05EA\u05DE\u05D5\u05E0\u05D5\u05EA \u05DB\u05BEWebP \u05D0\u05D5 AVIF \u05D1\u05E8\u05D5\u05D7\u05D1 \u05E9\u05DC \u05E2\u05D3 2560 \u05E4\u05D9\u05E7\u05E1\u05DC\u05D9\u05DD, \u05D5\u05E4\u05E6\u05DC PDF \u05D2\u05D3\u05D5\u05DC. \u05E7\u05D5\u05D1\u05E5 \u05E9\u05D4\u05D0\u05EA\u05E8 \u05DC\u05D0 \u05DE\u05E9\u05EA\u05DE\u05E9 \u05D1\u05D5 \u05D4\u05D5\u05E1\u05E3 \u05DC\u05BE.deployaiignore."
+    },
+    en: {
+      what: "The project has a file over 10 MB.",
+      why: "This is a warning. A file like this does not upload with the site, so a page that shows it, like a video, looks broken after going live.",
+      fix: ["Compress the video, or put it on YouTube or Vimeo and embed it in the site.", "Save pictures as WebP or AVIF at most 2560 px wide.", "List a file the site does not use in .deployaiignore."]
     }
   },
   www_redirect: {
@@ -27385,6 +27408,7 @@ var M = {
     viaChat: "by an AI chat tool",
     viaDashboard: "from the dashboard",
     viaDeploy: "by deploy --live",
+    viaAuto: "by itself after the build (this site goes live on its own)",
     viaUnknown: "path not recorded",
     showPreview: "  Send them the preview first: {url}",
     homeBroken: "  The preview's home page answers {status}, so visitors would not see the site.",
@@ -27776,6 +27800,7 @@ var M = {
     viaChat: "\u05D1\u05DB\u05DC\u05D9 \u05E6\u05F3\u05D0\u05D8 \u05E9\u05DC AI",
     viaDashboard: "\u05DE\u05DC\u05D5\u05D7 \u05D4\u05D1\u05E7\u05E8\u05D4",
     viaDeploy: "\u05D1\u05E4\u05E7\u05D5\u05D3\u05EA deploy --live",
+    viaAuto: "\u05DE\u05E2\u05E6\u05DE\u05D4 \u05D0\u05D7\u05E8\u05D9 \u05D4\u05D1\u05E0\u05D9\u05D9\u05D4 (\u05D4\u05D0\u05EA\u05E8 \u05D4\u05D6\u05D4 \u05E2\u05D5\u05DC\u05D4 \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8 \u05DC\u05D1\u05D3)",
     viaUnknown: "\u05D4\u05D3\u05E8\u05DA \u05DC\u05D0 \u05E0\u05E8\u05E9\u05DE\u05D4",
     askOwner: '  \u05D2\u05E8\u05E1\u05D4 {n} \u05DE\u05D5\u05DB\u05E0\u05D4 \u05D5\u05E2\u05D5\u05D3 \u05DC\u05D0 \u05D1\u05D0\u05D5\u05D5\u05D9\u05E8. \u05E9\u05D0\u05DC\u05D5 \u05D0\u05EA \u05D1\u05E2\u05DC \u05D4\u05D0\u05EA\u05E8: "\u05D2\u05E8\u05E1\u05D4 {n} \u05DE\u05D5\u05DB\u05E0\u05D4. \u05DC\u05D4\u05E2\u05DC\u05D5\u05EA \u05D0\u05D5\u05EA\u05D4 \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8?"',
     showPreview: "  \u05E9\u05DC\u05D7\u05D5 \u05E7\u05D5\u05D3\u05DD \u05D0\u05EA \u05D4\u05EA\u05E6\u05D5\u05D2\u05D4 \u05D4\u05DE\u05E7\u05D3\u05D9\u05DE\u05D4: {url}",
@@ -28063,7 +28088,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.90";
+var CLI_VERSION = "0.1.0-beta.91";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -29105,6 +29130,7 @@ function analyzeProject(root) {
   }
   for (const env of trackedEnvFiles(root)) add2({ code: "env_file_committed", severity: "blocker", file: env });
   const plan = planUpload(root);
+  for (const f of plan.skippedLarge.slice(0, 5)) add2({ code: "file_too_large", severity: "warning", file: f.rel, detail: ` (${formatBytes(f.size)})` });
   if (plan.totalBytes > MAX_TOTAL_BYTES) {
     add2({
       code: "bundle_too_large",
@@ -30601,7 +30627,7 @@ function printClosedHere(root, s) {
   out(settingsUrl ? t("closedHereOpen", { country: name(country), url: settingsUrl }) : t("closedHereAsk", { country: name(country) }));
   out(t("closedHereVpn"));
 }
-var VIA_WORDS = { cli: "viaCli", chat: "viaChat", dashboard: "viaDashboard", deploy: "viaDeploy" };
+var VIA_WORDS = { cli: "viaCli", chat: "viaChat", dashboard: "viaDashboard", deploy: "viaDeploy", auto: "viaAuto" };
 function printStatus(root, ctx, projectId, s) {
   const p = s.project;
   const t = messages(root);
