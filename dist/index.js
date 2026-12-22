@@ -25267,6 +25267,9 @@ var enc = new TextEncoder();
 var SCHEDULED_PATH = "/__deployai/scheduled";
 
 // ../shared/src/protection-rule.ts
+var PROBE_HARD_PREFIXES = ["/wp-admin", "/wp-login", "/xmlrpc", "/phpmyadmin", "/cgi-bin/", "/.env", "/.git", "/.svn", "/.hg/", "/.aws/", "/.ssh/", "/.htaccess", "/.htpasswd", "/.ds_store", "/.vscode/", "/.idea/"];
+var PROBE_CONTENT_PREFIXES = ["/wp-content", "/wp-includes", "/wp-json"];
+var PROBE_PREFIXES = [...PROBE_HARD_PREFIXES, ...PROBE_CONTENT_PREFIXES];
 var SKIP_ALWAYS = [
   "cf.client.bot",
   'starts_with(http.request.uri.path, "/__app/")',
@@ -27527,6 +27530,11 @@ var M = {
     noNameGiven: "No name given.",
     noProjectPicked: "No site picked.",
     notVersion: "Not a version number: {input}. Example: v5",
+    previewNeeded: "Give the preview address deploy printed: npx deployai@latest migrate verify <preview address>",
+    previewTaken: "Checking the newest preview: {address}",
+    liveTaken: "No preview waits, so checking the live site: {address}",
+    sqlNeedsVersion: "Name the version whose database changes to show: npx deployai@latest sql v5. The versions: npx deployai@latest versions",
+    sqlNotQuery: "sql shows the database changes (SQL files) a version runs before it goes live: npx deployai@latest sql v5. It does not run queries on the site's database. To read data, read it from the site's own code.",
     folderNotEmpty: "The folder {name} is not empty. Run it again and pick another name.",
     sampleDownloadFailed: "Could not download the {key} sample (HTTP {status}). Run the same command again.",
     sampleTooLarge: "The sample download is too large.",
@@ -27914,6 +27922,11 @@ var M = {
     noNameGiven: "\u05DC\u05D0 \u05E0\u05D1\u05D7\u05E8 \u05E9\u05DD.",
     noProjectPicked: "\u05DC\u05D0 \u05E0\u05D1\u05D7\u05E8 \u05D0\u05EA\u05E8.",
     notVersion: "\u05D6\u05D4 \u05DC\u05D0 \u05DE\u05E1\u05E4\u05E8 \u05D2\u05E8\u05E1\u05D4: {input}. \u05DC\u05D3\u05D5\u05D2\u05DE\u05D4: v5",
+    previewNeeded: "\u05E6\u05E8\u05D9\u05DA \u05DC\u05EA\u05EA \u05D0\u05EA \u05DB\u05EA\u05D5\u05D1\u05EA \u05D4\u05EA\u05E6\u05D5\u05D2\u05D4 \u05D4\u05DE\u05E7\u05D3\u05D9\u05DE\u05D4 \u05E9\u05BEdeploy \u05D4\u05D3\u05E4\u05D9\u05E1: npx deployai@latest migrate verify <\u05DB\u05EA\u05D5\u05D1\u05EA \u05D4\u05EA\u05E6\u05D5\u05D2\u05D4 \u05D4\u05DE\u05E7\u05D3\u05D9\u05DE\u05D4>",
+    previewTaken: "\u05D1\u05D5\u05D3\u05E7\u05D9\u05DD \u05D0\u05EA \u05D4\u05EA\u05E6\u05D5\u05D2\u05D4 \u05D4\u05DE\u05E7\u05D3\u05D9\u05DE\u05D4 \u05D4\u05D7\u05D3\u05E9\u05D4 \u05D1\u05D9\u05D5\u05EA\u05E8: {address}",
+    liveTaken: "\u05D0\u05D9\u05DF \u05EA\u05E6\u05D5\u05D2\u05D4 \u05DE\u05E7\u05D3\u05D9\u05DE\u05D4 \u05E9\u05DE\u05D7\u05DB\u05D4, \u05D0\u05D6 \u05D1\u05D5\u05D3\u05E7\u05D9\u05DD \u05D0\u05EA \u05D4\u05D0\u05EA\u05E8 \u05D4\u05D7\u05D9: {address}",
+    sqlNeedsVersion: "\u05E6\u05E8\u05D9\u05DA \u05DC\u05E6\u05D9\u05D9\u05DF \u05D0\u05EA \u05D4\u05D2\u05E8\u05E1\u05D4 \u05E9\u05E9\u05D9\u05E0\u05D5\u05D9\u05D9 \u05DE\u05E1\u05D3 \u05D4\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05E9\u05DC\u05D4 \u05D9\u05D5\u05E6\u05D2\u05D5: npx deployai@latest sql v5. \u05D4\u05D2\u05E8\u05E1\u05D0\u05D5\u05EA: npx deployai@latest versions",
+    sqlNotQuery: "\u05D4\u05E4\u05E7\u05D5\u05D3\u05D4 sql \u05DE\u05E6\u05D9\u05D2\u05D4 \u05D0\u05EA \u05E9\u05D9\u05E0\u05D5\u05D9\u05D9 \u05DE\u05E1\u05D3 \u05D4\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD (\u05E7\u05D5\u05D1\u05E6\u05D9 SQL) \u05E9\u05D2\u05E8\u05E1\u05D4 \u05DE\u05E8\u05D9\u05E6\u05D4 \u05DC\u05E4\u05E0\u05D9 \u05E9\u05D4\u05D9\u05D0 \u05E2\u05D5\u05DC\u05D4 \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8: npx deployai@latest sql v5. \u05D4\u05D9\u05D0 \u05DC\u05D0 \u05DE\u05E8\u05D9\u05E6\u05D4 \u05E9\u05D0\u05D9\u05DC\u05EA\u05D5\u05EA \u05E2\u05DC \u05DE\u05E1\u05D3 \u05D4\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8. \u05DB\u05D3\u05D9 \u05DC\u05E7\u05E8\u05D5\u05D0 \u05E0\u05EA\u05D5\u05E0\u05D9\u05DD, \u05E7\u05E8\u05D0\u05D5 \u05D0\u05D5\u05EA\u05DD \u05DE\u05EA\u05D5\u05DA \u05D4\u05E7\u05D5\u05D3 \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8.",
     folderNotEmpty: "\u05D4\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 {name} \u05DC\u05D0 \u05E8\u05D9\u05E7\u05D4. \u05D4\u05E8\u05D9\u05E6\u05D5 \u05E9\u05D5\u05D1 \u05D5\u05D1\u05D7\u05E8\u05D5 \u05E9\u05DD \u05D0\u05D7\u05E8.",
     sampleDownloadFailed: "\u05DC\u05D0 \u05D4\u05E6\u05DC\u05D7\u05E0\u05D5 \u05DC\u05D4\u05D5\u05E8\u05D9\u05D3 \u05D0\u05EA \u05D4\u05D0\u05EA\u05E8 \u05DC\u05D3\u05D5\u05D2\u05DE\u05D4 {key} (HTTP {status}). \u05D4\u05E8\u05D9\u05E6\u05D5 \u05E9\u05D5\u05D1 \u05D0\u05EA \u05D0\u05D5\u05EA\u05D4 \u05E4\u05E7\u05D5\u05D3\u05D4.",
     sampleTooLarge: "\u05D4\u05D4\u05D5\u05E8\u05D3\u05D4 \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8 \u05DC\u05D3\u05D5\u05D2\u05DE\u05D4 \u05D2\u05D3\u05D5\u05DC\u05D4 \u05DE\u05D3\u05D9.",
@@ -28050,7 +28063,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.89";
+var CLI_VERSION = "0.1.0-beta.90";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -28273,7 +28286,7 @@ import { arch as arch2, platform as platform2 } from "os";
 var TELEMETRY_SENT = [
   "Install id (random, made on this computer) and CLI version",
   "After each command: command name, result (success, blocked, error category), how long it took, which AI tool ran it and where it runs (your computer, a desktop app, an editor or a cloud computer), when the environment says so. A start that has to wait for a login sends one more, before it waits",
-  "After an error: the error line with addresses, paths, file names, emails and ids removed, or the wrong command or flag name. After a blocked result: a short code for the check that stopped it (for example pages_missing)",
+  "After an error: the error line with addresses, paths, file names, emails and ids removed, or the wrong command or flag name (a word that is no name sends only its kind: a start id, an address, a path or other). After a blocked result: a short code for the check that stopped it (for example pages_missing)",
   "A note your agent sends with the feedback command: what got in its way and what would help, or in general words what owners ask it for, one sentence each, shown to you as it was sent",
   "Linked project id, detected framework and version",
   "After each check: compatible or not, blocker and warning codes (for example fs_write)",
@@ -28318,10 +28331,16 @@ async function sendCheckReport(ctx, report2) {
   } catch {
   }
 }
+var START_ID_SHAPE = new RegExp(`^[${START_ID_ALPHABET}]{10}$`);
 function parserErrorLine(code, message) {
   const kind = code.replace(/^commander\./, "");
   const name = /'([^']+)'/.exec(message)?.[1]?.split(" ")[0];
-  return name && /^-{0,2}[a-zA-Z][a-zA-Z-]{0,30}$/.test(name) ? `${kind} ${name}` : kind;
+  if (!name) return kind;
+  if (/^-{0,2}[a-zA-Z][a-zA-Z-]{0,30}$/.test(name)) return `${kind} ${name}`;
+  if (START_ID_SHAPE.test(name)) return `${kind} <start id>`;
+  if (/^(https?:\/\/|www\.)/i.test(name) || /^[\w-]+(\.[\w-]+)+(\/|$)/.test(name)) return `${kind} <address>`;
+  if (/[\\/]/.test(name)) return `${kind} <path>`;
+  return `${kind} <other>`;
 }
 function buildTelemetryEvent(installId, command, result, errorCategory, extra = {}) {
   const ev = {
@@ -30544,6 +30563,17 @@ function fetchStatus(ctx, projectId) {
 }
 var WAIT_MS2 = 5 * 6e4;
 var statusBusy = (s) => s.queue.running || s.queue.position > 0 || Boolean(s.latest?.goingLive) || s.latest?.status === "queued" || s.latest?.status === "building";
+async function previewOrLive(root, ctx, given) {
+  if (given) return given;
+  const t = messages(root);
+  requireToken(ctx);
+  const s = await fetchStatus(ctx, linkedProjectId(root));
+  const preview = s.latest?.preview ?? null;
+  const address = preview ?? s.project.url ?? null;
+  if (!address) throw new CliError(t("previewNeeded"), 1, "usage");
+  out(t(preview ? "previewTaken" : "liveTaken", { address }));
+  return address;
+}
 async function statusCommand(root, ctx, opts = {}) {
   requireToken(ctx);
   const projectId = linkedProjectId(root);
@@ -30554,8 +30584,9 @@ async function statusCommand(root, ctx, opts = {}) {
       await new Promise((r) => setTimeout(r, opts.pollMs ?? 3e3));
       s = await fetchStatus(ctx, projectId);
     }
-    if (statusBusy(s)) out(messages(root)("statusWaitSlow"));
+    if (!opts.json && statusBusy(s)) out(messages(root)("statusWaitSlow"));
   }
+  if (opts.json) return out(JSON.stringify({ ...s, busy: statusBusy(s) }, null, 2));
   printStatus(root, ctx, projectId, s);
   if (!opts.wait && statusBusy(s)) out(messages(root)("statusWait"));
 }
@@ -30704,7 +30735,11 @@ async function approveSqlStep(root, ctx, projectId, n2, approve) {
   out(t("sqlAgentThen", { n: n2, hash: plan.hash }));
   return null;
 }
-async function sqlCommand(root, ctx, version2) {
+var SQL_WORDS = /^\s*(select|insert|update|delete|pragma|create|alter|drop|with|explain)\b/i;
+async function sqlCommand(root, ctx, version2, rest = []) {
+  const t0 = messages(root);
+  if (rest.length || version2 && SQL_WORDS.test(version2)) throw new CliError(t0("sqlNotQuery"), 1, "usage");
+  if (!version2) throw new CliError(t0("sqlNeedsVersion"), 1, "usage");
   requireToken(ctx);
   const projectId = linkedProjectId(root);
   const n2 = parseVersion(version2);
@@ -30992,8 +31027,21 @@ function addToIndex(dir, entries) {
   const kept = readShotIndex(dir).filter((e3) => !entries.some((n2) => n2.file === e3.file));
   writeFileSync11(join16(dir, SHOTS_INDEX), JSON.stringify([...kept, ...entries], null, 2) + "\n");
 }
-async function shotCommand(root, address, opts = {}, run2 = runNpx) {
+function wholeAddress(address) {
+  const a = address.trim();
+  if (/^[a-z][a-z\d+.-]*:\/\//i.test(a)) return a;
+  if (/^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?(\/|$)/i.test(a)) return `http://${a}`;
+  if (/^[a-z\d\u0590-\u05ff-]+(\.[a-z\d\u0590-\u05ff-]+)+(:\d+)?(\/|\?|#|$)/i.test(a)) return `https://${a}`;
+  return a;
+}
+async function shotCommands(root, addresses, opts = {}) {
+  const files = [];
+  for (const a of addresses) files.push(...await shotCommand(root, a, opts));
+  return files;
+}
+async function shotCommand(root, typed, opts = {}, run2 = runNpx) {
   let url2;
+  const address = wholeAddress(typed);
   try {
     url2 = new URL(address);
     if (!/^https?:$/.test(url2.protocol) || address.includes('"')) throw new Error("bad");
@@ -32453,7 +32501,7 @@ var INSPECT = String.raw`() => {
   const consentMode = dl.some((e) => e && e[0] === 'consent' && e[1] === 'default' && e[2] && (e[2].analytics_storage === 'denied' || e[2].ad_storage === 'denied'));
   return { overlays, overflow, total, small, smallSample, faint, faintSample, consentMode };
 }`;
-var PARTS_VERSION = 9;
+var PARTS_VERSION = 11;
 var PARTS = String.raw`() => {
   const PARTS_V = ${PARTS_VERSION};
   const PRICE_RE = /^\s*([₪$€£]\s*[\d.,]+|[\d.,]+\s*[₪$€£])\s*$/;
@@ -32848,7 +32896,7 @@ var PARTS = String.raw`() => {
     const t = own.replace(/\s+/g, ' ').trim();
     // A longer text by its first 60 characters (D-1323, alinl 2026-12-02: every paragraph came back in another weight and no
     // read held a paragraph at all).
-    if (t.length >= 2 && t.length <= 600 && /[^\d\s#₪$.,:%-]/.test(t) && sizes.length < 400 && !layer(el)) { const k = t.length > 60 ? t.slice(0, 60) + '...' : t; const n = (seenText[k] = (seenText[k] || 0) + 1); const st = getComputedStyle(el); sizes.push([n > 1 ? k + ' #' + n : k, Math.round(parseFloat(st.fontSize)), (st.fontFamily.split(',')[0] || '').replace(/["']/g, '').trim().toLowerCase(), parseInt(st.fontWeight, 10) || 400]); }
+    if (t.length >= 2 && t.length <= 600 && /[^\d\s#₪$.,:%-]/.test(t) && sizes.length < 400 && !layer(el)) { const k = t.length > 60 ? t.slice(0, 60) + '...' : t; const n = (seenText[k] = (seenText[k] || 0) + 1); const st = getComputedStyle(el); const fz = parseFloat(st.fontSize) || 16; const head = /^H[1-6]$/.test(el.tagName) || el.getAttribute('role') === 'heading'; const lines = head ? Math.max(1, Math.round(el.getBoundingClientRect().height / (parseFloat(st.lineHeight) || fz * 1.2))) : undefined; sizes.push([n > 1 ? k + ' #' + n : k, Math.round(fz), (st.fontFamily.split(',')[0] || '').replace(/["']/g, '').trim().toLowerCase(), parseInt(st.fontWeight, 10) || 400, ...(head ? [lines] : [])]); }
   }
   // The type, the icons and the reviews (bali-studio 2026-11-29: other text sizes, redrawn icons, the reviews left out).
   // Type: the middle size, the first font and the weight of each kind of text.
@@ -32995,6 +33043,72 @@ var PARTS = String.raw`() => {
     const at = shownText.indexOf(m[0]);
     garbled.push([named, shownText.slice(at, at + 4)]);
   }
+  // A logo cut off by its box (D-1498, o-r.co.il 2026-12-11: the footer logo was drawn about twice its size and its box showed
+  // part of the word). Its drawn size after transforms against what every clipping parent lets through, and object-fit: cover.
+  const cutLogo = [];
+  for (const el of document.querySelectorAll('img, svg')) {
+    if (cutLogo.length >= 3) break;
+    if (!shown(el) || !isLogo(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 8 || r.height < 8) continue;
+    let L = r.left, T = r.top, R = r.right, B = r.bottom;
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const ps = getComputedStyle(p); const q = p.getBoundingClientRect();
+      if (ps.overflowX !== 'visible') { L = Math.max(L, q.left); R = Math.min(R, q.right); }
+      if (ps.overflowY !== 'visible') { T = Math.max(T, q.top); B = Math.min(B, q.bottom); }
+    }
+    const vw = Math.max(0, R - L), vh = Math.max(0, B - T);
+    let cut = vw * vh > 0 && vw * vh < r.width * r.height * 0.85;
+    if (!cut && el.tagName === 'IMG' && getComputedStyle(el).objectFit === 'cover' && el.naturalWidth && el.naturalHeight) { const a = el.naturalWidth / el.naturalHeight, b = r.width / r.height; cut = Math.max(a, b) / Math.min(a, b) > 1.15; }
+    if (cut) cutLogo.push([(el.getAttribute('alt') || el.getAttribute('aria-label') || 'logo').trim().slice(0, 30) || 'logo', Math.round(r.width), Math.round(r.height), Math.round(vw), Math.round(vh)]);
+  }
+  // Which side of its words a link's icon sits (D-1502, o-r.co.il 2026-12-11: each office link had its arrow before the words,
+  // on the right of a Hebrew page, and the copy put it after them, on the left). In reading order: start or end, by the page's
+  // direction. Keyed by the link's words like sizes; a link at most 60 characters, an icon at most 40px, 200 links at most.
+  const iconSide = [];
+  const rtl = getComputedStyle(document.body).direction === 'rtl';
+  const seenLink = {};
+  // An arrow typed as a character counts as an icon too (o-r.co.il: "← לכל תחומי הפעילות"), and is left out of the link's key.
+  const GLYPH = /[←→⟵⟶⇐⇒➔➜➝➞➙›‹»«↗↖↙↘]/g;
+  for (const a of document.querySelectorAll('a[href], button, [role=button]')) {
+    if (iconSide.length >= 200) break;
+    if (a.closest('[role=dialog], [aria-modal=true], dialog') || !shown(a)) continue;
+    const raw = (a.textContent || '').replace(/\s+/g, ' ').trim();
+    const t = raw.replace(GLYPH, '').replace(/\s+/g, ' ').trim();
+    if (t.length < 2 || t.length > 60 || !/[^\d\s#₪$.,:%-]/.test(t)) continue;
+    let q = null, glyphAt = null;
+    const ic = [...a.querySelectorAll('svg, img, i, [class*=icon]')].find((e) => { if (!shown(e) || (e.tagName !== 'svg' && (e.textContent || '').trim())) return false; const b = e.getBoundingClientRect(); return b.width <= 40 && b.height <= 40; }) || null;
+    if (ic) q = ic.getBoundingClientRect();
+    const tw = document.createTreeWalker(a, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    for (let nd = tw.nextNode(); nd; nd = tw.nextNode()) if (nd.textContent.trim() && !(ic && ic.contains(nd)) && !nd.parentElement.closest('svg')) nodes.push(nd);
+    // No icon element: an arrow character first or last in the link's words.
+    if (!q && raw !== t) {
+      const first = /^[←→⟵⟶⇐⇒➔➜➝➞➙›‹»«↗↖↙↘]/.test(raw), last = /[←→⟵⟶⇐⇒➔➜➝➞➙›‹»«↗↖↙↘]$/.test(raw);
+      const nd = first ? nodes[0] : last ? nodes[nodes.length - 1] : null;
+      if (nd) { const tx = nd.textContent; const i = first ? tx.search(/\S/) : tx.search(/\S\s*$/); if (i >= 0) { const rg = document.createRange(); rg.setStart(nd, i); rg.setEnd(nd, i + 1); const b = rg.getBoundingClientRect(); if (b.width > 0) { q = b; glyphAt = [nd, i]; } } }
+    }
+    if (!q) continue;
+    let L = Infinity, R = -Infinity;
+    for (const nd of nodes) {
+      const tx = nd.textContent;
+      const spans = glyphAt && glyphAt[0] === nd ? [[0, glyphAt[1]], [glyphAt[1] + 1, tx.length]] : [[0, tx.length]];
+      for (const [x, y] of spans) {
+        if (!tx.slice(x, y).trim()) continue;
+        const rg = document.createRange(); rg.setStart(nd, x); rg.setEnd(nd, y);
+        for (const b of rg.getClientRects()) if (b.width > 0) { L = Math.min(L, b.left); R = Math.max(R, b.right); }
+      }
+    }
+    if (!(R > L)) continue;
+    // Beside the words only: an icon above or below them, or over them, has no side.
+    const left = q.right <= L + 2, right = q.left >= R - 2;
+    if (left === right) continue;
+    const k = t.slice(0, 60); const n = (seenLink[k] = (seenLink[k] || 0) + 1);
+    iconSide.push([n > 1 ? k + ' #' + n : k, left !== rtl ? 'start' : 'end']);
+  }
+  // The page's full height at this width (D-1502, o-r.co.il: the copy was about 100px taller, its repeated sections 64px apart
+  // where the old ones were 50px).
+  const tall = Math.round(document.documentElement.scrollHeight);
   const tops = [];
   for (const el of document.querySelectorAll('body *')) {
     if (tops.length >= 12) break;
@@ -33012,7 +33126,7 @@ var PARTS = String.raw`() => {
     const bs = getComputedStyle(blk);
     tops.push([t.slice(0, 60), lines, Math.round(blk.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight)), Math.round(rg.getBoundingClientRect().width)]);
   }
-  return { v: PARTS_V, ...(garbled.length ? { garbled } : {}), ...(tops.length ? { tops } : {}), ...(prices ? { prices } : {}), ...(priceSize ? { priceSize } : {}), carousels, sections, states: found.map(state), media: [...media].slice(0, 400), big: [...big].slice(0, 200), sizes, text: words.join(' ').slice(0, 200000), type, icons, ...(reviews ? { reviews } : {}), ...(labels.length ? { labels } : {}), ...(forms.length ? { forms } : {}), fontFiles, hl: topLines(), cons, links, ...(gaps.length ? { gaps } : {}), corners };
+  return { v: PARTS_V, tall, ...(iconSide.length ? { iconSide } : {}), ...(cutLogo.length ? { cutLogo } : {}), ...(garbled.length ? { garbled } : {}), ...(tops.length ? { tops } : {}), ...(prices ? { prices } : {}), ...(priceSize ? { priceSize } : {}), carousels, sections, states: found.map(state), media: [...media].slice(0, 400), big: [...big].slice(0, 200), sizes, text: words.join(' ').slice(0, 200000), type, icons, ...(reviews ? { reviews } : {}), ...(labels.length ? { labels } : {}), ...(forms.length ? { forms } : {}), fontFiles, hl: topLines(), cons, links, ...(gaps.length ? { gaps } : {}), corners };
 }`;
 var MARK = String.raw`() => { let i = 0; const out = []; for (const el of document.querySelectorAll('body *')) { if (el.__dpi === undefined) el.__dpi = i; i++; if (el.closest('script,style,noscript')) continue; const r = el.getBoundingClientRect(); if (r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== 'hidden') out.push(el.__dpi); } return out; }`;
 var ONLY = String.raw`(only) => {
@@ -33300,6 +33414,35 @@ function garbledLine(g) {
   const list2 = g.slice(0, 4).map(([name, shown]) => `${name} shows "${shown}"`).join(", ");
   return `${g.length} icon${g.length === 1 ? "" : "s"} show${g.length === 1 ? "s" : ""} as letters, not pictures (${list2}). The stylesheet holds the icon characters as raw bytes and they were read in the wrong encoding: write each icon as an escape (content:"\\f002") or put @charset "UTF-8"; first in that stylesheet, and keep the icon font loading`;
 }
+function cutLogoLine(c) {
+  const [name, w, h, vw, vh] = c[0];
+  const label = name.length > 28 ? `${name.slice(0, 28)}...` : name;
+  return `the logo "${label}" is drawn ${w}x${h}px and its box shows ${vw}x${vh}px of it, so part of it is cut off, and the old page shows it whole. Size the picture to fit its box: no zoom, scale or object-fit: cover on it`;
+}
+function iconSideChanges(o, n2) {
+  if (!o?.length || !n2?.length) return [];
+  const now = new Map(n2);
+  const moved = o.filter(([t, s]) => now.has(t) && now.get(t) !== s);
+  if (!moved.length) return [];
+  const named = moved.slice(0, 6).map(([t, s]) => `"${shortKey(t.replace(/ #\d+$/, ""))}" ${s === "start" ? "after" : "before"} its words (old ${s === "start" ? "before" : "after"})`);
+  return [`${moved.length} ${moved.length === 1 ? "link has its icon" : "links have their icon"} on the other side of ${moved.length === 1 ? "its" : "their"} words: ${named.join(", ")}${moved.length > 6 ? ` and ${moved.length - 6} more` : ""}. Put each icon where the old site has it (before the words is the right side on a Hebrew page)`];
+}
+function heightChanges(o, n2) {
+  if (!o.tall || !n2.tall) return [];
+  const d = n2.tall - o.tall;
+  if (Math.abs(d) <= Math.max(80, o.tall * 0.04)) return [];
+  const body = (s) => (s ?? []).filter((x) => !x.part);
+  const os = body(o.sections), ns = body(n2.sections);
+  if (!os.length || os.length !== ns.length) return [];
+  if (o.sizes?.length && n2.sizes?.length) {
+    const have = new Set(n2.sizes.map((x) => x[0]));
+    if (o.sizes.filter((x) => have.has(x[0])).length < o.sizes.length * 0.7) return [];
+  }
+  const parts2 = [...(o.sections ?? []).filter((x) => x.part).map((x) => [x, (n2.sections ?? []).find((y) => y.part === x.part)]), ...os.map((x, i) => [x, ns[i]])];
+  const most = parts2.filter(([, y]) => y).map(([x, y]) => ({ x, by: y.height - x.height })).filter((p) => Math.sign(p.by) === Math.sign(d) && Math.abs(p.by) >= 10).sort((p, q) => Math.abs(q.by) - Math.abs(p.by)).slice(0, 3);
+  const name = (s) => s.part ? `the ${s.part}` : `"${shortKey(s.label)}"`;
+  return [`the page is ${n2.tall}px tall, the old one ${o.tall}px (${d > 0 ? `${d}px taller` : `${-d}px shorter`})${most.length ? `, most in ${most.map((p) => `${name(p.x)} ${p.by > 0 ? "+" : ""}${p.by}px`).join(", ")}` : ""}. Keep the old space between and inside sections: each section's padding and margins as the old one`];
+}
 function oldParts(rows2, pathOf2 = (u) => new URL(u).pathname) {
   const out2 = [];
   for (const r of rows2) {
@@ -33307,7 +33450,7 @@ function oldParts(rows2, pathOf2 = (u) => new URL(u).pathname) {
     const desktop = rows2.find((x) => x.url === r.url && x.width === "desktop");
     const only = desktop?.widthOnly?.[r.width];
     const popups = (r.overlays ?? []).filter((o) => o.kind === "popup" && o.shape).map((o) => o.shape);
-    out2.push({ page: pathOf2(r.url), width: r.width, ...r.parts.gaps?.length ? { gaps: r.parts.gaps } : {}, ...r.parts.corners ? { corners: r.parts.corners } : {}, ...r.parts.rise ? { rise: r.parts.rise } : {}, ...r.parts.forms?.length ? { forms: r.parts.forms } : {}, ...r.parts.hl?.length ? { hl: r.parts.hl } : {}, ...r.parts.labels?.length ? { labels: r.parts.labels } : {}, ...r.parts.fontFiles?.length ? { fontFiles: r.parts.fontFiles } : {}, ...r.parts.mid?.length ? { mid: r.parts.mid } : {}, ...r.parts.garbled?.length ? { garbled: r.parts.garbled } : {}, ...r.parts.tops?.length ? { tops: r.parts.tops } : {}, ...r.parts.narrow?.length ? { narrow: r.parts.narrow } : {}, ...r.parts.wide?.length ? { wide: r.parts.wide } : {}, ...r.parts.v ? { v: r.parts.v } : {}, ...r.parts.stuck ? { stuck: r.parts.stuck } : {}, ...r.parts.prices ? { prices: r.parts.prices } : {}, ...r.parts.priceSize ? { priceSize: r.parts.priceSize } : {}, carousels: r.parts.carousels, ...r.parts.sections?.length ? { sections: r.parts.sections } : {}, ...only?.length ? { widthOnly: only } : {}, ...popups.length ? { popups } : {}, ...r.parts.type && Object.keys(r.parts.type).length ? { type: r.parts.type } : {}, ...r.parts.sizes?.length ? { sizes: r.parts.sizes } : {}, ...r.parts.icons?.length ? { icons: r.parts.icons } : {}, ...r.parts.reviews ? { reviews: r.parts.reviews } : {} });
+    out2.push({ page: pathOf2(r.url), width: r.width, ...r.parts.gaps?.length ? { gaps: r.parts.gaps } : {}, ...r.parts.corners ? { corners: r.parts.corners } : {}, ...r.parts.rise ? { rise: r.parts.rise } : {}, ...r.parts.forms?.length ? { forms: r.parts.forms } : {}, ...r.parts.hl?.length ? { hl: r.parts.hl } : {}, ...r.parts.labels?.length ? { labels: r.parts.labels } : {}, ...r.parts.fontFiles?.length ? { fontFiles: r.parts.fontFiles } : {}, ...r.parts.mid?.length ? { mid: r.parts.mid } : {}, ...r.parts.garbled?.length ? { garbled: r.parts.garbled } : {}, ...r.parts.cutLogo?.length ? { cutLogo: r.parts.cutLogo } : {}, ...r.parts.tall ? { tall: r.parts.tall } : {}, ...r.parts.iconSide?.length ? { iconSide: r.parts.iconSide } : {}, ...r.parts.tops?.length ? { tops: r.parts.tops } : {}, ...r.parts.narrow?.length ? { narrow: r.parts.narrow } : {}, ...r.parts.wide?.length ? { wide: r.parts.wide } : {}, ...r.parts.v ? { v: r.parts.v } : {}, ...r.parts.stuck ? { stuck: r.parts.stuck } : {}, ...r.parts.prices ? { prices: r.parts.prices } : {}, ...r.parts.priceSize ? { priceSize: r.parts.priceSize } : {}, carousels: r.parts.carousels, ...r.parts.sections?.length ? { sections: r.parts.sections } : {}, ...only?.length ? { widthOnly: only } : {}, ...popups.length ? { popups } : {}, ...r.parts.type && Object.keys(r.parts.type).length ? { type: r.parts.type } : {}, ...r.parts.sizes?.length ? { sizes: r.parts.sizes } : {}, ...r.parts.icons?.length ? { icons: r.parts.icons } : {}, ...r.parts.reviews ? { reviews: r.parts.reviews } : {} });
   }
   return out2;
 }
@@ -33386,6 +33529,9 @@ function partsFindings(old, preview, pathOf2 = (u) => new URL(u).pathname) {
     if (o.prices && !n2.prices && n2.priceSize) found.push({ id: `prices:${o.page}:${o.width}`, page: o.page, width: o.width, what: "the old page shows sale prices with the old price struck through, and the preview shows none struck. Mark the old price with <del> beside the new one, in the old order" });
     if (o.prices && n2.prices && o.prices !== n2.prices) found.push({ id: `prices:${o.page}:${o.width}`, page: o.page, width: o.width, what: `a sale shows the struck old price ${n2.prices === "first" ? "before" : "after"} the new one in reading order, and the old site ${o.prices === "first" ? "before" : "after"} (on a Hebrew page, ${o.prices === "first" ? "to its right" : "to its left"}). Keep the old order` });
     if (o.priceSize && n2.priceSize && Math.abs(o.priceSize - n2.priceSize) >= 4 && Math.max(o.priceSize, n2.priceSize) / Math.min(o.priceSize, n2.priceSize) > 1.2) found.push({ id: `priceSize:${o.page}:${o.width}`, page: o.page, width: o.width, what: `the prices are ${n2.priceSize}px, the old ones ${o.priceSize}px` });
+    if (n2.cutLogo?.length && !o.cutLogo?.length && (o.v ?? 1) >= 10) found.push({ id: `cutLogo:${o.page}:${o.width}`, page: o.page, width: o.width, what: cutLogoLine(n2.cutLogo) });
+    for (const line of iconSideChanges(o.iconSide, n2.iconSide)) found.push({ id: `iconSide:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
+    for (const line of heightChanges(o, n2)) found.push({ id: `tall:${o.page}:${o.width}`, page: o.page, width: o.width, what: line });
     if (n2.garbled?.length && !o.garbled?.length) found.push({ id: `garbled:${o.page}:${o.width}`, page: o.page, width: o.width, what: garbledLine(n2.garbled) });
     for (const line of topChanges(o, n2)) found.push({ id: `tops:${o.page}:${o.width}:${said(line)}`, page: o.page, width: o.width, what: line });
     if (o.wide?.length && n2.wide?.length) for (const line of wideChanges(o.wide, n2.wide)) found.push({ id: `wide:${o.page}:${said(line)}`, page: o.page, width: o.width, what: line });
@@ -33618,12 +33764,25 @@ var colorFar = (a, b) => {
   return x.reduce((s, c, i) => s + Math.abs(c - y[i]), 0) > 60;
 };
 function sizeChanges(o, n2) {
-  const now = new Map(n2.map(([t, s]) => [t, s]));
-  const off = o.map(([t, a]) => ({ t, a, b: now.get(t) })).filter((x) => x.b !== void 0 && Math.abs(x.a - x.b) >= 3 && Math.max(x.a, x.b) / Math.max(1, Math.min(x.a, x.b)) > 1.15);
-  if (!off.length) return [];
-  off.sort((x, y) => Math.max(y.a, y.b) / Math.min(y.a, y.b) - Math.max(x.a, x.b) / Math.min(x.a, x.b));
-  const named = off.slice(0, 6).map((x) => `"${shortKey(x.t.replace(/ #\d+$/, ""))}" ${x.b}px (old ${x.a}px)`);
-  return [`${off.length} ${off.length === 1 ? "text is" : "texts are"} another size than on the old site: ${named.join(", ")}${off.length > 6 ? ` and ${off.length - 6} more` : ""}. Set each text's size, at this width, as the old site has it`];
+  const now = new Map(n2.map((x) => [x[0], x]));
+  const all = o.map(([t, a, , , la]) => {
+    const m = now.get(t);
+    return { t, a, b: m?.[1], la, lb: m?.[4] };
+  }).filter((x) => x.b !== void 0);
+  const head = (x) => x.la !== void 0 && x.lb !== void 0;
+  const off = all.filter((x) => head(x) ? Math.abs(x.a - x.b) >= 4 : Math.abs(x.a - x.b) >= 3 && Math.max(x.a, x.b) / Math.max(1, Math.min(x.a, x.b)) > 1.15);
+  const out2 = [];
+  if (off.length) {
+    off.sort((x, y) => Math.max(y.a, y.b) / Math.min(y.a, y.b) - Math.max(x.a, x.b) / Math.min(x.a, x.b));
+    const named = off.slice(0, 6).map((x) => `"${shortKey(x.t.replace(/ #\d+$/, ""))}" ${x.b}px (old ${x.a}px)`);
+    out2.push(`${off.length} ${off.length === 1 ? "text is" : "texts are"} another size than on the old site: ${named.join(", ")}${off.length > 6 ? ` and ${off.length - 6} more` : ""}. Set each text's size, at this width, as the old site has it`);
+  }
+  const wrap = all.filter((x) => head(x) && x.la !== x.lb);
+  if (wrap.length) {
+    const named = wrap.slice(0, 6).map((x) => `"${shortKey(x.t.replace(/ #\d+$/, ""))}" ${x.lb} ${x.lb === 1 ? "line" : "lines"} (old ${x.la})`);
+    out2.push(`${wrap.length} ${wrap.length === 1 ? "heading breaks" : "headings break"} into another number of lines than on the old site: ${named.join(", ")}${wrap.length > 6 ? ` and ${wrap.length - 6} more` : ""}. Match the heading's size, width and letter spacing at this width, so it breaks on the same words`);
+  }
+  return out2;
 }
 function fontChanges(o, n2) {
   const low = (t) => t.toLowerCase();
@@ -35358,13 +35517,14 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
     const checkedBefore = checked;
     const findingsBefore = findings.length;
     const linksFrom = /* @__PURE__ */ new Map();
-    let newHomeTitle;
+    let newHome;
     const oldText = (inv?.pages ?? []).map((p) => `${p.title ?? ""} ${p.description ?? ""} ${p.h1 ?? ""}`).join(" ");
     for (const old of inv?.pages ?? []) {
       if (old.status >= 300 || !onlyHere(old.path)) continue;
       const res = await page3(old.path);
       checked++;
       let next = null;
+      let nextH1 = null;
       if (res) {
         const u = new URL(res.url);
         u.searchParams.delete("deployai_preview");
@@ -35385,16 +35545,19 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
           for (const id2 of Object.keys(formIdFound)) if (!formIdFound[id2] && new RegExp(`\\bid\\s*=\\s*["']?${id2.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["'\\s>]`).test(body)) formIdFound[id2] = true;
         }
         next = { status: res.status, finalPath: u.pathname + u.search, title: seo?.title ?? null, description: seo?.description ?? null };
+        nextH1 = seo?.h1[0] ?? null;
       }
       const f = comparePage(old, next, redirects.get(old.path.split("?")[0]));
       if (f) findings.push(f);
       else if (next && old.path.includes("?")) {
-        if (newHomeTitle === void 0) {
+        if (newHome === void 0) {
           const h = await page3("/");
-          newHomeTitle = h?.ok ? readPageSeo(await h.text()).title ?? null : null;
+          const s = h?.ok ? readPageSeo(await h.text()) : null;
+          newHome = { title: s?.title ?? null, h1: s?.h1[0] ?? null };
         }
         const oldHome = (inv?.pages ?? []).find((p) => p.path === "/");
-        if (showsHomeInstead(old.title, oldHome?.title ?? null, next.title, newHomeTitle)) findings.push({ path: old.path, problem: "missing", detail: `(shows the home page, not "${(old.title ?? "").slice(0, 80)}")` });
+        const both = (t, h) => t || h ? `${t ?? ""} | ${h ?? ""}` : null;
+        if (showsHomeInstead(old.title, oldHome?.title ?? null, next.title, newHome.title) || showsHomeInstead(both(old.title, old.h1), both(oldHome?.title, oldHome?.h1), both(next.title, nextH1), both(newHome.title, newHome.h1))) findings.push({ path: old.path, problem: "missing", detail: `(shows the home page, not "${(old.title ?? "").slice(0, 80)}")` });
       }
       await sleep3(PAUSE_MS / 3);
     }
@@ -37045,6 +37208,10 @@ async function addonRunCommand(root, ctx, key2) {
   requireSiteCode(root);
   printAddon(root, await apiRequest(ctx, `/api/cli/addons/${encodeURIComponent(key2.trim().toLowerCase())}?projectId=${encodeURIComponent(projectId)}`, AddonServe));
 }
+function reportIssues(issues) {
+  const one = (i) => `${i.path.map((p, n2) => typeof p === "number" ? `[${p}]` : `${n2 ? "." : ""}${String(p)}`).join("") || "the file"}: ${i.message}`;
+  return issues.slice(0, 3).map(one).join("; ") + (issues.length > 3 ? ` and ${issues.length - 3} more` : "");
+}
 async function addonDoneCommand(root, ctx, runId, opts) {
   requireToken(ctx);
   let report2;
@@ -37054,7 +37221,8 @@ async function addonDoneCommand(root, ctx, runId, opts) {
     } catch {
       throw new CliError(`Cannot read the report file ${opts.report} as JSON.`, 1, "usage");
     }
-    if (!AddonReport.safeParse(report2).success) throw new CliError('The report file does not match the format: {"summary", "changed", "unresolved", "unsupported", "checks"}.', 1, "usage");
+    const parsed = AddonReport.safeParse(report2);
+    if (!parsed.success) throw new CliError(`The report file does not match the format: {"summary", "changed", "unresolved", "unsupported", "checks"}. Fix: ${reportIssues(parsed.error.issues)}.`, 1, "usage");
   }
   const body = AddonDoneRequest.safeParse({ status: opts.status ?? "done", report: report2 });
   if (!body.success) throw new CliError("Status must be done, failed or skipped.", 1, "usage");
@@ -38203,8 +38371,8 @@ ${AGENT_FEEDBACK_RULES.join("\n\n")}
   program.command("versions").description("list versions").action((_opts, cmd) => versionsCommand(root(cmd), ctx(cmd)));
   program.command("rollback").description("put an earlier version back live, with no rebuild").argument("<version>", "for example v5").action((version2, _opts, cmd) => changeLiveCommand(root(cmd), ctx(cmd), version2, "rollback"));
   program.command("promote").description("put a version live; new database changes (SQL) are shown and run first, after a yes").argument("<version>", "for example v5").option("--approve-sql <code>", "for an agent, after the owner said yes to the SQL that sql printed: the code it printed; never for SQL that removes data").option("--anyway", "put live a version made before a newer one went live, only after the owner said so (D-907)").action((version2, opts, cmd) => changeLiveCommand(root(cmd), ctx(cmd), version2, "promote", opts));
-  program.command("sql").description("the database changes (SQL) a version runs before it goes live").argument("<version>", "for example v5").action((version2, _opts, cmd) => sqlCommand(root(cmd), ctx(cmd), version2));
-  program.command("status").description("site state, live version and queue").option("--wait", "wait until the build or go live ends, up to 5 minutes, instead of asking again").action((opts, cmd) => statusCommand(root(cmd), ctx(cmd), opts));
+  program.command("sql").description("the database changes (SQL) a version runs before it goes live").argument("[version]", "for example v5").argument("[query...]").action((version2, rest, _opts, cmd) => sqlCommand(root(cmd), ctx(cmd), version2, rest));
+  program.command("status").description("site state, live version and queue").option("--wait", "wait until the build or go live ends, up to 5 minutes, instead of asking again").option("--json", "print the state as JSON").action((opts, cmd) => statusCommand(root(cmd), ctx(cmd), opts));
   const migrate = program.command("migrate").description("move an existing site: scan it, download its files, check the new one keeps its addresses");
   migrate.command("scan").description("read the old site: every address with its title and description, the platform, and WordPress content").argument("<url>", "the old site address").option("--max <n>", "the most pages to read (up to 1000)", (v) => Number(v)).action(async (url2, opts, cmd) => {
     await migrateScanCommand(root(cmd), url2, { ...opts, ctx: ctx(cmd) });
@@ -38218,8 +38386,8 @@ ${AGENT_FEEDBACK_RULES.join("\n\n")}
   });
   migrate.command("legal").description("start the dashboard's Documents and Accessibility pages from what the scan found").action((_opts, cmd) => migrateLegalCommand(root(cmd)));
   migrate.command("redirects").description("write public/_redirects for the old addresses that cannot stay (feeds, attachment pages)").action((_opts, cmd) => migrateRedirectsCommand(root(cmd)));
-  migrate.command("verify").description("open every old address on the preview: lists pages that moved, are missing or lost their title or description, and measures each page shot into .deployai/migration/before").argument("<preview>", "the preview address deploy printed").option("--max-diff <percent>", `the most a page may change before it fails (default ${DEFAULT_MAX_DIFF})`).option("--page <path>", "check this one page only, like / for the home round of a move").action(async (preview, opts, cmd) => migrateVerifyCommand(root(cmd), preview, ctx(cmd), void 0, { maxDiff: parseMaxDiff(opts.maxDiff), ...opts.page ? { page: opts.page } : {} }));
-  migrate.command("compare").description("shoot each page of .deployai/migration/before on the preview and measure it: the share changed, leaving out what moves by itself, and a diff picture").argument("<preview>", "the preview address deploy printed").option("--max-diff <percent>", `the most a page may change before it fails (default ${DEFAULT_MAX_DIFF})`).option("--json", "print the result as JSON").action(async (preview, opts, cmd) => migrateCompareCommand(root(cmd), preview, opts));
+  migrate.command("verify").description("open every old address on the preview: lists pages that moved, are missing or lost their title or description, and measures each page shot into .deployai/migration/before").argument("[preview]", "the preview address deploy printed (default: the newest preview, else the live site)").option("--max-diff <percent>", `the most a page may change before it fails (default ${DEFAULT_MAX_DIFF})`).option("--page <path>", "check this one page only, like / for the home round of a move").action(async (given, opts, cmd) => migrateVerifyCommand(root(cmd), await previewOrLive(root(cmd), ctx(cmd), given), ctx(cmd), void 0, { maxDiff: parseMaxDiff(opts.maxDiff), ...opts.page ? { page: opts.page } : {} }));
+  migrate.command("compare").description("shoot each page of .deployai/migration/before on the preview and measure it: the share changed, leaving out what moves by itself, and a diff picture").argument("[preview]", "the preview address deploy printed (default: the newest preview, else the live site)").option("--max-diff <percent>", `the most a page may change before it fails (default ${DEFAULT_MAX_DIFF})`).option("--json", "print the result as JSON").action(async (given, opts, cmd) => migrateCompareCommand(root(cmd), await previewOrLive(root(cmd), ctx(cmd), given), opts));
   migrate.command("audit").description("measure the old pages in a browser for what a visitor suffers (too wide on a phone, small or faint text, a banner that does not close, trackers before consent): the only reasons a moved page may change").action(async (_opts, cmd) => {
     await migrateAuditCommand(root(cmd));
   });
@@ -38246,8 +38414,8 @@ ${AGENT_FEEDBACK_RULES.join("\n\n")}
   addon.command("done").description("save the report of a finished add-on and print the next one").argument("<runId>", "the run id printed at the top of the add-on").option("--status <status>", "done, failed or skipped", "done").option("--report <file>", "the JSON report, for example .deployai/addon-report.json").action((runId, opts, cmd) => addonDoneCommand(root(cmd), ctx(cmd), runId, opts));
   program.command("speed").description("Google PageSpeed test of a page, or Lighthouse on this computer when Google's is not available: lab results, real visitor data, biggest opportunities").argument("<url>", "the page address").option("--desktop", "test a desktop load instead of a phone").action((url2, opts, cmd) => speedCommand(ctx(cmd), url2, opts));
   program.command("agents").description("the AI search and agents check, out of 100, read from this computer, so a site open only to some countries is still checked").argument("<url>", "the page address").action((url2) => agentsCommand(url2));
-  program.command("shot").description("phone (390) and desktop (1440) pictures of a page, full page, with the Chrome or Edge on this computer").argument("<url>", "the page address").option("--out <folder>", "where to save them (default .deployai/shots)").option("--webkit", "use Safari's engine instead (downloads it first)").option("--again", "also a second picture 4 seconds later, so migrate compare leaves out what moves by itself").action(async (url2, opts, cmd) => {
-    await shotCommand(root(cmd), url2, opts);
+  program.command("shot").description("phone (390) and desktop (1440) pictures of a page, full page, with the Chrome or Edge on this computer").argument("<url...>", "the page address, or several").option("--out <folder>", "where to save them (default .deployai/shots)").option("--webkit", "use Safari's engine instead (downloads it first)").option("--again", "also a second picture 4 seconds later, so migrate compare leaves out what moves by itself").action(async (urls, opts, cmd) => {
+    await shotCommands(root(cmd), urls, opts);
   });
   program.command("iphone").description("what breaks on an iPhone (D-1223): a scan of the code, then the page in Safari's engine with an iPhone 15 screen").argument("[url]", "the page address (the home page, then the pages with a form, a video or a dialog)").option("--scan", "only the code scan, no browser").option("--max <pages>", "how many pages to check (default 5; the Responsive add-on checks every page)").option("--out <folder>", "where to save the pictures (default .deployai/shots)").option("--json", "the result as JSON").action(async (url2, opts, cmd) => {
     await iphoneCommand(root(cmd), url2, opts);
