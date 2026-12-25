@@ -146,7 +146,7 @@ var ISSUES = [
     titleEn: "Astro server pages need the adapter",
     titleHe: "\u05DC\u05D3\u05E4\u05D9 \u05D4\u05E9\u05E8\u05EA \u05E9\u05DC Astro \u05D7\u05E1\u05E8 \u05DE\u05EA\u05D0\u05DD",
     agentLine: "Astro renders pages on the server but has no Cloudflare adapter{detail} ({loc}).",
-    fixForAgent: 'Keep Astro. Add the official adapter: install @astrojs/cloudflare, then in astro.config.mjs import cloudflare from "@astrojs/cloudflare" and set adapter: cloudflare(). Do not remove server routes or convert the site.'
+    fixForAgent: 'Keep Astro. Add the official adapter: install @astrojs/cloudflare (on Astro 7: npm install --save-exact @astrojs/cloudflare@14, never 15 or latest, which does not read wrangler.jsonc), then in astro.config.mjs import cloudflare from "@astrojs/cloudflare" and set adapter: cloudflare(). Do not remove server routes or convert the site.'
   },
   {
     code: "adapter_missing_sveltekit",
@@ -657,7 +657,7 @@ var FRAMEWORKS = [
     files: [],
     adapter: {
       package: "@astrojs/cloudflare",
-      setup: 'add @astrojs/cloudflare as a dependency, and in astro.config.mjs import cloudflare from "@astrojs/cloudflare" and set adapter: cloudflare()',
+      setup: 'add @astrojs/cloudflare as a dependency (on Astro 7: npm install --save-exact @astrojs/cloudflare@14, never 15 or latest, which does not read wrangler.jsonc), and in astro.config.mjs import cloudflare from "@astrojs/cloudflare" and set adapter: cloudflare()',
       deps: ["@astrojs/cloudflare"],
       configFiles: ASTRO_CONFIGS,
       configPattern: "@astrojs/cloudflare",
@@ -1199,7 +1199,7 @@ var ISSUE_HELP = {
       fix: ["Move videos and large media files out of the project.", "Save pictures as WebP or AVIF at most 2560 px wide. They stay sharp and weigh far less.", "List folders that are generated or unused in .deployaiignore."]
     }
   },
-  adapter_missing_astro: adapterMissing("Astro", '\u05D4\u05D5\u05E1\u05E3 \u05D0\u05EA \u05D4\u05DE\u05EA\u05D0\u05DD \u05D4\u05E8\u05E9\u05DE\u05D9: \u05D4\u05EA\u05E7\u05DF \u05D0\u05EA @astrojs/cloudflare, \u05D5\u05D1\u05E7\u05D5\u05D1\u05E5 astro.config.mjs \u05D9\u05D9\u05D1\u05D0 cloudflare \u05DE "@astrojs/cloudflare" \u05D5\u05D4\u05D2\u05D3\u05E8 adapter: cloudflare(). \u05D0\u05DC \u05EA\u05E1\u05D9\u05E8 \u05E0\u05EA\u05D9\u05D1\u05D9 \u05E9\u05E8\u05EA \u05D5\u05D0\u05DC \u05EA\u05DE\u05D9\u05E8 \u05D0\u05EA \u05D4\u05D0\u05EA\u05E8.'),
+  adapter_missing_astro: adapterMissing("Astro", '\u05D4\u05D5\u05E1\u05E3 \u05D0\u05EA \u05D4\u05DE\u05EA\u05D0\u05DD \u05D4\u05E8\u05E9\u05DE\u05D9: \u05D4\u05EA\u05E7\u05DF \u05D0\u05EA @astrojs/cloudflare (\u05D1 Astro 7: npm install --save-exact @astrojs/cloudflare@14, \u05DC\u05D0 15 \u05D5\u05DC\u05D0 latest, \u05E9\u05DC\u05D0 \u05E7\u05D5\u05E8\u05D0\u05D5\u05EA \u05D0\u05EA wrangler.jsonc), \u05D5\u05D1\u05E7\u05D5\u05D1\u05E5 astro.config.mjs \u05D9\u05D9\u05D1\u05D0 cloudflare \u05DE "@astrojs/cloudflare" \u05D5\u05D4\u05D2\u05D3\u05E8 adapter: cloudflare(). \u05D0\u05DC \u05EA\u05E1\u05D9\u05E8 \u05E0\u05EA\u05D9\u05D1\u05D9 \u05E9\u05E8\u05EA \u05D5\u05D0\u05DC \u05EA\u05DE\u05D9\u05E8 \u05D0\u05EA \u05D4\u05D0\u05EA\u05E8.'),
   adapter_missing_sveltekit: adapterMissing("SvelteKit", '\u05D4\u05EA\u05E7\u05DF \u05D0\u05EA @sveltejs/adapter-cloudflare \u05DB\u05EA\u05DC\u05D5\u05EA \u05E4\u05D9\u05EA\u05D5\u05D7, \u05D5\u05D1\u05DE\u05E7\u05D5\u05DD \u05E9\u05D1\u05D5 \u05DE\u05D5\u05D2\u05D3\u05E8 \u05D4\u05DE\u05EA\u05D0\u05DD (vite.config.ts \u05D1\u05BESvelteKit 3, svelte.config.js \u05DC\u05E4\u05E0\u05D9 \u05DB\u05DF) \u05D9\u05D9\u05D1\u05D0 adapter \u05DE "@sveltejs/adapter-cloudflare" \u05D5\u05D4\u05D2\u05D3\u05E8 adapter: adapter(). \u05D4\u05E1\u05E8 \u05D0\u05EA @sveltejs/adapter-auto \u05D0\u05D5 \u05DE\u05EA\u05D0\u05DE\u05D9\u05DD \u05D0\u05D7\u05E8\u05D9\u05DD. \u05D0\u05DC \u05EA\u05DE\u05D9\u05E8 \u05D0\u05EA \u05D4\u05D0\u05EA\u05E8.'),
   adapter_missing_react_router: adapterMissing("React Router", '\u05D4\u05EA\u05E7\u05DF \u05D0\u05EA @cloudflare/vite-plugin \u05D5\u05D0\u05EA wrangler \u05DB\u05EA\u05DC\u05D5\u05D9\u05D5\u05EA \u05E4\u05D9\u05EA\u05D5\u05D7, \u05D4\u05D5\u05E1\u05E3 cloudflare({ viteEnvironment: { name: "ssr" } }) \u05DC\u05E4\u05E0\u05D9 reactRouter() \u05D1\u05BEplugins \u05E9\u05DC vite.config, \u05D4\u05D5\u05E1\u05E3 workers/app.ts \u05E9\u05DE\u05E2\u05D1\u05D9\u05E8 \u05DB\u05DC \u05D1\u05E7\u05E9\u05D4 \u05DC\u05BEcreateRequestHandler \u05DE\u05BEreact-router, \u05D5\u05D4\u05D5\u05E1\u05E3 wrangler.jsonc \u05E2\u05DD "main": "./workers/app.ts" \u05D5 "compatibility_flags": ["nodejs_compat"]. \u05E2\u05D1\u05D5\u05D3 \u05DC\u05E4\u05D9 \u05D4\u05EA\u05D1\u05E0\u05D9\u05EA \u05D4\u05E8\u05E9\u05DE\u05D9\u05EA \u05E9\u05DC Cloudflare \u05DC\u05BEReact Router. \u05D0\u05DC \u05EA\u05DE\u05D9\u05E8 \u05D0\u05EA \u05D4\u05D0\u05EA\u05E8.'),
   adapter_missing_hono: {
@@ -28090,7 +28090,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.92";
+var CLI_VERSION = "0.1.0-beta.93";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -30006,7 +30006,7 @@ async function askWhere(cwd, key2, count) {
     rl.close();
   }
 }
-var FRAME_VERSIONS = { astro: "7.4.12", adapter: "14.4.8" };
+var FRAME_VERSIONS = { astro: "7.5.3", adapter: "14.4.11" };
 var astroPackageJson = (slug) => {
   const name = slug.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "") || "site";
   return `${JSON.stringify({ name, private: true, type: "module", scripts: { dev: "astro dev", build: "astro build", preview: "astro preview" }, dependencies: { astro: FRAME_VERSIONS.astro, "@astrojs/cloudflare": FRAME_VERSIONS.adapter } }, null, 2)}
@@ -37582,9 +37582,9 @@ function kitAstro(base) {
     return null;
   }
   const major = (v) => Number(/\d+/.exec(String(v ?? ""))?.[0] ?? NaN);
-  const old = (name, tested) => !deps[name] || major(deps[name]) < major(tested);
-  if (!old("astro", FRAME_VERSIONS.astro) && !old("@astrojs/cloudflare", FRAME_VERSIONS.adapter)) return null;
-  return `This site has ${deps.astro ? `astro ${String(deps.astro)}` : "no astro"}${deps["@astrojs/cloudflare"] ? ` and @astrojs/cloudflare ${String(deps["@astrojs/cloudflare"])}` : ""}. The kit is tested on newer versions, so before you build, run: npm install --save-exact astro@${FRAME_VERSIONS.astro} @astrojs/cloudflare@${FRAME_VERSIONS.adapter}`;
+  const other = (name, tested) => major(deps[name]) !== major(tested);
+  if (!other("astro", FRAME_VERSIONS.astro) && !other("@astrojs/cloudflare", FRAME_VERSIONS.adapter)) return null;
+  return `This site has ${deps.astro ? `astro ${String(deps.astro)}` : "no astro"}${deps["@astrojs/cloudflare"] ? ` and @astrojs/cloudflare ${String(deps["@astrojs/cloudflare"])}` : ""}. The kit is tested on other versions, so before you build, run: npm install --save-exact astro@${FRAME_VERSIONS.astro} @astrojs/cloudflare@${FRAME_VERSIONS.adapter}`;
 }
 async function blocksCommand(root, ctx, name, opts = {}) {
   if (!name) {
