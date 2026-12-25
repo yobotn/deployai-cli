@@ -22088,6 +22088,8 @@ var pointCost = (points, pack) => Math.round(points[pack] / (1 + VAT_RATE));
 var DEFAULT_DOMAIN_REGISTRARS = {
   cloudflare: { enabled: true, feeRate: 0.03, maxUsdCentsPerDay: 1e4 },
   livedns: { enabled: true, feeRate: 0.01, pack: 5, costAgorot: pointCost(DEFAULT_LIVEDNS_POINTS, 5) },
+  // 74 shekels a year with VAT, by our partner (2026-12-22).
+  mynames: { enabled: false, feeRate: 0.01, costAgorot: Math.round(7400 / (1 + VAT_RATE)) },
   manual: { enabled: true, feeRate: 0.01, costAgorot: 7500 }
 };
 var LIVEDNS_TLDS = [...IL_TLDS, "com", "net", "org"];
@@ -28088,7 +28090,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.91";
+var CLI_VERSION = "0.1.0-beta.92";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -30005,12 +30007,16 @@ async function askWhere(cwd, key2, count) {
   }
 }
 var FRAME_VERSIONS = { astro: "7.4.12", adapter: "14.4.8" };
+var astroPackageJson = (slug) => {
+  const name = slug.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "") || "site";
+  return `${JSON.stringify({ name, private: true, type: "module", scripts: { dev: "astro dev", build: "astro build", preview: "astro preview" }, dependencies: { astro: FRAME_VERSIONS.astro, "@astrojs/cloudflare": FRAME_VERSIONS.adapter } }, null, 2)}
+`;
+};
 function writeMoveFrame(root, slug) {
   mkdirSync5(join11(root, "src", "pages"), { recursive: true });
   const name = slug.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "") || "site";
   const files = {
-    "package.json": `${JSON.stringify({ name, private: true, type: "module", scripts: { dev: "astro dev", build: "astro build", preview: "astro preview" }, dependencies: { astro: FRAME_VERSIONS.astro, "@astrojs/cloudflare": FRAME_VERSIONS.adapter } }, null, 2)}
-`,
+    "package.json": astroPackageJson(slug),
     "astro.config.mjs": 'import { defineConfig } from "astro/config";\nimport cloudflare from "@astrojs/cloudflare";\n\nexport default defineConfig({ adapter: cloudflare() });\n',
     "wrangler.jsonc": `{
   "name": "${name}"
@@ -37544,7 +37550,7 @@ async function imagesCommand(root, folder, sharp = loadSharp) {
 // src/commands/blocks.ts
 import { createHash as createHash9 } from "crypto";
 import { existsSync as existsSync30, mkdirSync as mkdirSync20, readFileSync as readFileSync28, writeFileSync as writeFileSync29 } from "fs";
-import { dirname as dirname8, resolve as resolve11, sep as sep5 } from "path";
+import { basename as basename4, dirname as dirname8, resolve as resolve11, sep as sep5 } from "path";
 import { gunzipSync as gunzipSync3 } from "zlib";
 var BLOCKS = [
   { key: "dashboard", title: "The site's own dashboard: messages, pages, blog, shop, images, accessibility, documents. Add --update to get a newer version" },
@@ -37561,6 +37567,24 @@ function readLock(base, key2) {
   } catch {
     return {};
   }
+}
+function kitAstro(base) {
+  const file2 = resolve11(base, "package.json");
+  if (!existsSync30(file2)) {
+    writeFileSync29(file2, astroPackageJson(basename4(base)));
+    return `Made package.json with astro ${FRAME_VERSIONS.astro} and @astrojs/cloudflare ${FRAME_VERSIONS.adapter}, the versions the kit is tested on. Keep them, and run: npm install`;
+  }
+  let deps;
+  try {
+    const pkg = readJson(file2);
+    deps = { ...pkg.devDependencies, ...pkg.dependencies };
+  } catch {
+    return null;
+  }
+  const major = (v) => Number(/\d+/.exec(String(v ?? ""))?.[0] ?? NaN);
+  const old = (name, tested) => !deps[name] || major(deps[name]) < major(tested);
+  if (!old("astro", FRAME_VERSIONS.astro) && !old("@astrojs/cloudflare", FRAME_VERSIONS.adapter)) return null;
+  return `This site has ${deps.astro ? `astro ${String(deps.astro)}` : "no astro"}${deps["@astrojs/cloudflare"] ? ` and @astrojs/cloudflare ${String(deps["@astrojs/cloudflare"])}` : ""}. The kit is tested on newer versions, so before you build, run: npm install --save-exact astro@${FRAME_VERSIONS.astro} @astrojs/cloudflare@${FRAME_VERSIONS.adapter}`;
 }
 async function blocksCommand(root, ctx, name, opts = {}) {
   if (!name) {
@@ -37634,6 +37658,8 @@ async function blocksCommand(root, ctx, name, opts = {}) {
     kept.forEach((f) => out(`  = ${f}`));
     out(`The block's own version of each is in .deployai/blocks/${block.key}-upstream/ at the same path: compare the two (git diff --no-index <yours> <its>), merge, then delete that folder.`);
   }
+  const astro = block.key === "dashboard" ? kitAstro(base) : null;
+  if (astro) out(astro);
   out(`Read .deployai/blocks/${block.key}.md and follow it: it says what to wire and what to set.`);
 }
 
@@ -37686,7 +37712,7 @@ import { spawn as spawn5 } from "child_process";
 import { copyFileSync as copyFileSync2, existsSync as existsSync31, mkdirSync as mkdirSync21, mkdtempSync as mkdtempSync3, readdirSync as readdirSync11, readFileSync as readFileSync29, rmSync as rmSync9, statSync as statSync7, writeFileSync as writeFileSync30 } from "fs";
 import { createServer } from "http";
 import { tmpdir as tmpdir7 } from "os";
-import { basename as basename4, dirname as dirname9, extname as extname2, join as join36, relative as relative7, sep as sep6 } from "path";
+import { basename as basename5, dirname as dirname9, extname as extname2, join as join36, relative as relative7, sep as sep6 } from "path";
 import { createHash as createHash10, randomBytes } from "crypto";
 
 // src/commands/brand-page.ts
@@ -37895,7 +37921,7 @@ function siteFacts(root, given = {}) {
     pkg = readJson(join36(root, "package.json")).name;
   } catch {
   }
-  const name = given.name?.trim() || readProject(root)?.name || id2.name || (pkg && !pkg.startsWith("@") ? pkg : "") || basename4(root);
+  const name = given.name?.trim() || readProject(root)?.name || id2.name || (pkg && !pkg.startsWith("@") ? pkg : "") || basename5(root);
   if (given.color) return { name, line: given.line ?? id2.line ?? "", color: given.color, colorFrom: "given" };
   const old = scanDirs(root).flatMap((d) => walkAll(join36(d, "styles")).map((f) => ({ text: readText3(f) })));
   const fromOld = scanDirs(root).length ? pickBrandColor([{ text: home, themeColor: id2.themeColor }, ...old]) : null;
@@ -38192,7 +38218,7 @@ function imageFiles(root) {
   const dirs = [webRoot(root) === root ? null : webRoot(root), join36(root, "src"), join36(root, MIGRATION_DIR)].filter((d) => !!d);
   const files = dirs.flatMap((d) => walkAll(d));
   if (webRoot(root) === root) files.push(...walk(root));
-  return [...new Set(files)].filter((p) => IMAGE_EXT.test(p) && !p.split(sep6).includes("icons") && !BRAND_FILES.includes(basename4(p)));
+  return [...new Set(files)].filter((p) => IMAGE_EXT.test(p) && !p.split(sep6).includes("icons") && !BRAND_FILES.includes(basename5(p)));
 }
 function walkAll(dir) {
   const found = [];
