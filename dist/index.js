@@ -21841,7 +21841,7 @@ var ARCH_NODES = [
   // Outside
   { id: "browser", kind: "actor", zone: "outside", label: "\u05D3\u05E4\u05D3\u05E4\u05DF", labelEn: "Browser", summary: "\u05DC\u05E7\u05D5\u05D7\u05D5\u05EA \u05D5\u05D0\u05D3\u05DE\u05D9\u05E0\u05D9\u05DD \u05E4\u05D5\u05EA\u05D7\u05D9\u05DD \u05D0\u05EA \u05D4\u05D0\u05EA\u05E8, \u05DC\u05D5\u05D7 \u05D4\u05D1\u05E7\u05E8\u05D4 \u05D5\u05D4\u05D0\u05D3\u05DE\u05D9\u05DF.", summaryEn: "Customers and admins open the site, the dashboard and the admin." },
   { id: "cli", kind: "actor", zone: "outside", label: "deployai CLI", summary: "\u05D4\u05E1\u05D5\u05DB\u05DF \u05D0\u05D5 \u05D4\u05DC\u05E7\u05D5\u05D7 \u05DE\u05E8\u05D9\u05E6\u05D9\u05DD check \u05D5\u05BEdeploy, \u05D5\u05BEdoctor \u05E9\u05DE\u05E8\u05D0\u05D4 \u05D0\u05EA \u05D1\u05E8\u05D9\u05D0\u05D5\u05EA \u05D4\u05D0\u05EA\u05E8 (HTTPS, \u05D4\u05E4\u05E0\u05D9\u05D5\u05EA, \u05D3\u05D5\u05D0\u05E8, \u05E8\u05E9\u05D5\u05DE\u05D5\u05EA \u05D9\u05E9\u05E0\u05D5\u05EA), \u05D5\u05D4\u05EA\u05D7\u05D1\u05E8\u05D5\u05EA \u05D1\u05E7\u05D5\u05D3 \u05DE\u05DB\u05E9\u05D9\u05E8.", summaryEn: "The agent or the customer runs check and deploy, and doctor for the site health (HTTPS, redirects, mail, old records), and logs in with a device code.", code: ["packages/cli"], docs: ["docs/07-cli.md"] },
-  { id: "board-watcher", kind: "actor", zone: "outside", label: "Board watcher", summary: "\u05E8\u05E5 \u05D0\u05E6\u05DC \u05D4\u05D1\u05E2\u05DC\u05D9\u05DD (pnpm board:watch): \u05DC\u05D5\u05E7\u05D7 \u05DB\u05E8\u05D8\u05D9\u05E1 \u05DE\u05DC\u05D5\u05D7 \u05D4\u05E2\u05D1\u05D5\u05D3\u05D4 (\u05E8\u05E7 \u05DB\u05E9\u05D4\u05DE\u05EA\u05D2 \u05E9\u05DC\u05D5 \u05D1\u05D4\u05D2\u05D3\u05E8\u05D5\u05EA \u05E4\u05D5\u05E2\u05DC, \u05D5\u05E8\u05E7 \u05D0\u05D7\u05E8\u05D9 \u05E9\u05DB\u05E8\u05D8\u05D9\u05E1 \u05D0\u05D5\u05E9\u05E8 \u05D5\u05E0\u05E9\u05DC\u05D7 \u05D0\u05DC\u05D9\u05D5), \u05DE\u05E8\u05D9\u05E5 Claude Code \u05DC\u05E7\u05E8\u05D9\u05D0\u05D4 \u05D1\u05DC\u05D1\u05D3 \u05D5\u05DE\u05D7\u05D6\u05D9\u05E8 \u05EA\u05D5\u05DB\u05E0\u05D9\u05EA. \u05DB\u05E8\u05D8\u05D9\u05E1 \u05E2\u05DD \u05D1\u05E0\u05D9\u05D9\u05D4 \u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9\u05EA \u05E9\u05D0\u05D5\u05E9\u05E8 \u05E0\u05D1\u05E0\u05D4 \u05D1\u05EA\u05D9\u05E7\u05D9\u05D9\u05EA \u05D4\u05E4\u05E8\u05D5\u05D9\u05E7\u05D8, \u05D0\u05D7\u05D3 \u05D1\u05DB\u05DC \u05E4\u05E2\u05DD. \u05D4\u05D5\u05D0 \u05D2\u05DD \u05DB\u05D5\u05EA\u05D1 \u05D4\u05E6\u05E2\u05EA \u05E0\u05D9\u05E1\u05D5\u05D7 \u05DC\u05E4\u05E8\u05D5\u05DE\u05E4\u05D8 \u05DC\u05E4\u05D9 \u05D4\u05E2\u05E8\u05D5\u05EA \u05D4\u05D1\u05E2\u05DC\u05D9\u05DD, \u05D5\u05D4\u05D4\u05E6\u05E2\u05D4 \u05DE\u05DE\u05EA\u05D9\u05E0\u05D4 \u05E2\u05D3 \u05E9\u05DE\u05E7\u05D1\u05DC\u05D9\u05DD \u05D0\u05D5 \u05D3\u05D5\u05D7\u05D9\u05DD \u05D0\u05D5\u05EA\u05D4.", summaryEn: "Runs on the owner computer (pnpm board:watch): claims a work board ticket (only while its settings switch is on), runs Claude Code read only and posts a plan back. An approved auto build ticket is built in the project folder, one at a time. It also writes a suggested rewrite of a prompt from the owner notes, which waits until it is accepted or rejected.", code: ["scripts/board-watch.ts"], decisions: ["D-110", "D-127", "D-182", "D-189", "D-250", "D-696"] },
+  { id: "prompts-watcher", kind: "actor", zone: "outside", label: "Prompts watcher", summary: "\u05E8\u05E5 \u05D0\u05E6\u05DC \u05D4\u05D1\u05E2\u05DC\u05D9\u05DD (pnpm prompts:watch): \u05DB\u05D5\u05EA\u05D1 \u05D4\u05E6\u05E2\u05EA \u05E0\u05D9\u05E1\u05D5\u05D7 \u05DC\u05E4\u05E8\u05D5\u05DE\u05E4\u05D8 \u05DC\u05E4\u05D9 \u05D4\u05E2\u05E8\u05D5\u05EA \u05D4\u05D1\u05E2\u05DC\u05D9\u05DD, \u05D5\u05D4\u05D4\u05E6\u05E2\u05D4 \u05DE\u05DE\u05EA\u05D9\u05E0\u05D4 \u05E2\u05D3 \u05E9\u05DE\u05E7\u05D1\u05DC\u05D9\u05DD \u05D0\u05D5 \u05D3\u05D5\u05D7\u05D9\u05DD \u05D0\u05D5\u05EA\u05D4.", summaryEn: "Runs on the owner computer (pnpm prompts:watch): writes a suggested rewrite of a prompt from the owner notes, which waits until it is accepted or rejected.", code: ["scripts/prompts-watch.ts"], decisions: ["D-182", "D-189", "D-696", "D-1527"] },
   { id: "local-scripts", kind: "actor", zone: "outside", label: "Local scripts", summary: "\u05E4\u05E7\u05D5\u05D3\u05D5\u05EA \u05E9\u05D4\u05E6\u05D5\u05D5\u05EA \u05DE\u05E8\u05D9\u05E5 \u05DE\u05D4\u05DE\u05D7\u05E9\u05D1: prompts:pull \u05D5\u05BEprompts:push (\u05E7\u05D5\u05D1\u05E5 \u05E4\u05E8\u05D5\u05DE\u05E4\u05D8 \u05DE\u05D5\u05DC \u05D4\u05D8\u05E7\u05E1\u05D8 \u05D4\u05D7\u05D9), costs:push (\u05DE\u05D7\u05D9\u05E8\u05D9 Cloudflare), content:push \u05D5\u05BEcontent:pull (\u05D4\u05EA\u05D5\u05DB\u05DF \u05D1\u05D9\u05DF \u05DE\u05E1\u05D3 \u05D4\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05E9\u05DC \u05D4\u05DE\u05D7\u05E9\u05D1 \u05DC\u05D6\u05D4 \u05E9\u05DC \u05D4\u05E9\u05E8\u05EA, \u05D3\u05E8\u05DA SSH). LOCAL_SCRIPTS_TOKEN \u05E4\u05D5\u05EA\u05D7 \u05D0\u05EA \u05D4\u05BEAPI \u05E9\u05DC \u05D4\u05E4\u05E7\u05D5\u05D3\u05D5\u05EA \u05D4\u05D0\u05DC\u05D4 \u05D5\u05E9\u05DC \u05D4\u05BEBoard watcher, \u05D5\u05D9\u05DB\u05D5\u05DC \u05DC\u05E9\u05E0\u05D5\u05EA \u05E4\u05E8\u05D5\u05DE\u05E4\u05D8\u05D9\u05DD \u05D5\u05DE\u05D7\u05D9\u05E8\u05D9\u05DD \u05D7\u05D9\u05D9\u05DD.", summaryEn: "Commands the team runs from the computer: prompts:pull and prompts:push (a prompt file against the live text), costs:push (Cloudflare prices), content:push and content:pull (content between the computer's database and the server's, over SSH). LOCAL_SCRIPTS_TOKEN opens the API of these commands and of the Board watcher, and can change live prompts and prices.", code: ["scripts/prompts-sync.ts", "scripts/costs-push.ts", "scripts/content-sync.ts"], env: ["LOCAL_SCRIPTS_TOKEN", "BOARD_URL"], docs: ["docs/13-run-locally.md"], decisions: ["D-204", "D-471", "D-677", "D-696"] },
   { id: "visitor", kind: "actor", zone: "outside", label: "\u05DE\u05D1\u05E7\u05E8 \u05D1\u05D0\u05EA\u05E8", labelEn: "Site visitor", summary: "\u05DE\u05D1\u05E7\u05E8 \u05D1\u05D0\u05EA\u05E8 \u05E9\u05DC \u05DC\u05E7\u05D5\u05D7 \u05D1\u05DB\u05EA\u05D5\u05D1\u05EA <slug>.<\u05D3\u05D5\u05DE\u05D9\u05D9\u05DF \u05D0\u05EA\u05E8\u05D9\u05DD> (\u05DB\u05DE\u05D5 deploy-net.com \u05D0\u05D5 freesite.click) \u05D0\u05D5 \u05D1\u05D3\u05D5\u05DE\u05D9\u05D9\u05DF \u05DE\u05E9\u05DC\u05D5.", summaryEn: "A visitor on a customer site at <slug>.<a sites domain> (like deploy-net.com or freesite.click) or on their own domain." },
   // Platform
@@ -21893,7 +21893,7 @@ var ARCH_EDGES = [
   { id: "tunnel-web", from: "tunnel", to: "web", kind: "http", label: "dev2.deployai.co.il" },
   { id: "npm-cli", from: "npm", to: "cli", kind: "deploy", label: "npx deployai" },
   { id: "cli-web", from: "cli", to: "web", kind: "api", label: "/api/cli/*" },
-  { id: "board-watcher-web", from: "board-watcher", to: "web", kind: "api", label: "/api/board/*, /api/library-prompts/*" },
+  { id: "prompts-watcher-web", from: "prompts-watcher", to: "web", kind: "api", label: "/api/library-prompts/*" },
   { id: "local-scripts-web", from: "local-scripts", to: "web", kind: "api", label: "/api/library-prompts/*, /api/costs/push" },
   { id: "local-scripts-postgres", from: "local-scripts", to: "postgres", kind: "deploy", label: "content:push over SSH" },
   { id: "web-postgres", from: "web", to: "postgres", kind: "sql", label: "Drizzle" },
@@ -23928,6 +23928,7 @@ var MIGRATE_STEPS = [
   AFTER_LIVE
 ];
 var MOVE_ADDONS = { cmd: "npx deployai@latest addons", say: 'The move is done, so offer the second part: the free add-ons. This lists the ones this site has; never offer the ones to buy here. If none is waiting, finish. The dashboard came with the move: do not offer it again. Else tell the owner in one short line what the waiting ones add, in plain words, and ask once: "Your site moved. Go on to the free add-ons?" with two answers. Run them now (recommended): run npx deployai@latest addons run, and do what it prints; they run one after another with no question between them, side by side when it prints how, and one publish comes at the end. Not now: finish here, and tell them the add-ons stay with this site, on its page in the dashboard, with no time limit. Never start an add-on without their answer.' };
+var CODE_ADDONS = { cmd: "npx deployai@latest addons", say: 'The site is live, so offer the second part: the free add-ons. This lists the ones this site has; never offer the ones to buy here. If none is waiting, finish. Else tell the owner in one short line what the waiting ones add, in plain words, and ask once: "Your site is live. Go on to the free add-ons?" with two answers. Run them now (recommended): run npx deployai@latest addons run, and do what it prints; they run one after another with no question between them, side by side when it prints how, and one publish comes at the end. Not now: finish here, and tell them the add-ons stay with this site, on its page in the dashboard, with no time limit. Never start an add-on without their answer.' };
 var managedStatus = (stage, note, say2) => ({ cmd: `npx deployai@latest migrate status ${stage} "${note}"`, say: say2 });
 var stepWith = (part) => MIGRATE_STEPS.find((step) => step.cmd?.includes(part));
 var MANAGED_STEPS = [
@@ -24036,7 +24037,7 @@ function stepsOf(kind, opts) {
         FIRST_LOOK,
         FIRST_DONE,
         PROMOTE,
-        OFFER_DASHBOARD
+        CODE_ADDONS
       ];
     case "migrate":
       if (opts.app) return (opts.managed ? APP_MANAGED_STEPS : APP_STEPS).map((step) => ({ ...step }));
@@ -25185,8 +25186,8 @@ var ENV_KEYS = {
   UPTIME_ALERT_TO: { scope: "own", section: "tools", about: "Who gets the down and back up emails of the uptime Worker, comma separated. Without it no email is sent." },
   UPTIME_ALERT_TOKEN: { scope: "own", section: "tools", about: "A Cloudflare token with Email Sending edit only, stored as the uptime Worker's secret. Default CF_API_TOKEN." },
   A11Y_RENDER: { scope: "same", section: "tools", about: "0 turns off Cloudflare Browser Rendering for the online accessibility check (D-191)." },
-  LOCAL_SCRIPTS_TOKEN: { scope: "own", section: "board", about: "Token our local scripts send to the app: board:watch, prompts:pull, prompts:push and costs:push. It can change live prompts and prices. 24 characters or more. Each machine its own." },
-  BOARD_URL: { scope: "own", section: "board", about: "The app pnpm board:watch, prompts:push and costs:push talk to. Default http://localhost:3000; the live address to push there." },
+  LOCAL_SCRIPTS_TOKEN: { scope: "own", section: "board", about: "Token our local scripts send to the app: prompts:watch, prompts:pull, prompts:push and costs:push. It can change live prompts and prices. 24 characters or more. Each machine its own." },
+  BOARD_URL: { scope: "own", section: "board", about: "The app pnpm prompts:watch, prompts:push and costs:push talk to. Default http://localhost:3000; the live address to push there." },
   LIFECYCLE_NOW: { scope: "local", section: "testing", about: "An ISO date the lifecycle job uses as today, to trigger each email (D-180). Ignored in production." },
   CHROME_PATH: { scope: "local", section: "testing", about: "The browser pnpm samples:shots uses. Default Chrome or Edge in their usual places." },
   SHOTS_BASE: { scope: "local", section: "testing", about: "The app address pnpm samples:shots takes the screenshots from." }
@@ -27312,9 +27313,9 @@ var M = {
     holdOn: "Test version: v{n} stays a preview and waits for the owner, even though this site goes live by itself.",
     holdAndLive: "--hold keeps a version waiting and --live puts it live. Pick one.",
     holdGuest: "A temporary site goes live after every build, so --hold does not apply to it.",
-    moveOfferGranted: "Moved from /move: the site got {n} add-ons free. They wait until the move is done, and the last step offers them.",
+    moveOfferGranted: "The site got {n} add-ons free. They wait until it is live, and the last step offers them.",
     moveOfferOver: "The free add-ons offer for moved sites is over.",
-    moveOfferNotMove: "No free add-ons: this folder did not start from /move, so the site does not count as a move.",
+    moveOfferNotMove: "No free add-ons: they come only with a site that is new here.",
     initHint: "  So your agent follows the DeployAI rules, run: npx deployai@latest init",
     emptyFolder: "Nothing to check yet: this folder has no site. Build the site here, then run: npx deployai@latest check",
     deployTitle: "DeployAI deploy",
@@ -27705,9 +27706,9 @@ var M = {
     holdOn: "\u05D2\u05E8\u05E1\u05EA \u05D1\u05D3\u05D9\u05E7\u05D4: v{n} \u05E0\u05E9\u05D0\u05E8\u05EA \u05D1\u05EA\u05E6\u05D5\u05D2\u05D4 \u05DE\u05E7\u05D3\u05D9\u05DE\u05D4 \u05D5\u05DC\u05D0 \u05E2\u05D5\u05DC\u05D4 \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8 \u05E2\u05D3 \u05E9\u05D4\u05D1\u05E2\u05DC\u05D9\u05DD \u05D9\u05D0\u05E9\u05E8\u05D5, \u05D2\u05DD \u05D1\u05D0\u05EA\u05E8 \u05E9\u05E2\u05D5\u05DC\u05D4 \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8 \u05DC\u05D1\u05D3.",
     holdAndLive: "--hold \u05DE\u05E9\u05D0\u05D9\u05E8 \u05D0\u05EA \u05D4\u05D2\u05E8\u05E1\u05D4 \u05D1\u05D4\u05DE\u05EA\u05E0\u05D4 \u05D5\u05BE--live \u05DE\u05E2\u05DC\u05D4 \u05D0\u05D5\u05EA\u05D4 \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8. \u05D1\u05D7\u05E8\u05D5 \u05D0\u05D7\u05D3 \u05DE\u05D4\u05DD.",
     holdGuest: "\u05D0\u05EA\u05E8 \u05D6\u05DE\u05E0\u05D9 \u05E2\u05D5\u05DC\u05D4 \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8 \u05D0\u05D7\u05E8\u05D9 \u05DB\u05DC \u05D1\u05E0\u05D9\u05D9\u05D4, \u05D5\u05DC\u05DB\u05DF \u200E--hold \u05DC\u05D0 \u05D7\u05DC \u05E2\u05DC\u05D9\u05D5.",
-    moveOfferGranted: "\u05D4\u05D0\u05EA\u05E8 \u05D4\u05D2\u05D9\u05E2 \u05D3\u05E8\u05DA \u200E/move \u05D5\u05E7\u05D9\u05D1\u05DC {n} \u05EA\u05D5\u05E1\u05E4\u05D9\u05DD \u05D1\u05D7\u05D9\u05E0\u05DD. \u05E0\u05E6\u05D9\u05E2 \u05D0\u05D5\u05EA\u05DD \u05D1\u05E9\u05DC\u05D1 \u05D4\u05D0\u05D7\u05E8\u05D5\u05DF, \u05D0\u05D7\u05E8\u05D9 \u05E9\u05D4\u05D4\u05E2\u05D1\u05E8\u05D4 \u05DE\u05E1\u05EA\u05D9\u05D9\u05DE\u05EA.",
+    moveOfferGranted: "\u05D4\u05D0\u05EA\u05E8 \u05E7\u05D9\u05D1\u05DC {n} \u05EA\u05D5\u05E1\u05E4\u05D9\u05DD \u05D1\u05D7\u05D9\u05E0\u05DD. \u05E0\u05E6\u05D9\u05E2 \u05D0\u05D5\u05EA\u05DD \u05D1\u05E9\u05DC\u05D1 \u05D4\u05D0\u05D7\u05E8\u05D5\u05DF, \u05D0\u05D7\u05E8\u05D9 \u05E9\u05D4\u05D5\u05D0 \u05E2\u05D5\u05DC\u05D4 \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8.",
     moveOfferOver: "\u05DE\u05D1\u05E6\u05E2 \u05D4\u05EA\u05D5\u05E1\u05E4\u05D9\u05DD \u05D4\u05D7\u05D9\u05E0\u05DE\u05D9\u05D9\u05DD \u05DC\u05D0\u05EA\u05E8\u05D9\u05DD \u05E9\u05D4\u05D5\u05E2\u05D1\u05E8\u05D5 \u05D4\u05E1\u05EA\u05D9\u05D9\u05DD.",
-    moveOfferNotMove: "\u05D0\u05D9\u05DF \u05EA\u05D5\u05E1\u05E4\u05D9\u05DD \u05D1\u05D7\u05D9\u05E0\u05DD: \u05D4\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05DC\u05D0 \u05D4\u05EA\u05D7\u05D9\u05DC\u05D4 \u05DE\u05BE\u200E/move, \u05D5\u05DC\u05DB\u05DF \u05D4\u05D0\u05EA\u05E8 \u05DC\u05D0 \u05E0\u05D7\u05E9\u05D1 \u05DB\u05D4\u05E2\u05D1\u05E8\u05D4.",
+    moveOfferNotMove: "\u05D0\u05D9\u05DF \u05EA\u05D5\u05E1\u05E4\u05D9\u05DD \u05D1\u05D7\u05D9\u05E0\u05DD: \u05D4\u05DD \u05DE\u05D2\u05D9\u05E2\u05D9\u05DD \u05E8\u05E7 \u05E2\u05DD \u05D0\u05EA\u05E8 \u05D7\u05D3\u05E9 \u05D0\u05E6\u05DC\u05E0\u05D5.",
     initHint: "  \u05DB\u05D3\u05D9 \u05E9\u05D4\u05E1\u05D5\u05DB\u05DF \u05D9\u05E2\u05D1\u05D5\u05D3 \u05DC\u05E4\u05D9 \u05D4\u05DB\u05DC\u05DC\u05D9\u05DD \u05E9\u05DC DeployAI, \u05D4\u05E8\u05D9\u05E6\u05D5: npx deployai@latest init",
     emptyFolder: "\u05D0\u05D9\u05DF \u05E2\u05D3\u05D9\u05D9\u05DF \u05DE\u05D4 \u05DC\u05D1\u05D3\u05D5\u05E7: \u05D0\u05D9\u05DF \u05D1\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05D4\u05D6\u05D5 \u05D0\u05EA\u05E8. \u05D1\u05E0\u05D5 \u05DB\u05D0\u05DF \u05D0\u05EA \u05D4\u05D0\u05EA\u05E8, \u05D5\u05D0\u05D6 \u05D4\u05E8\u05D9\u05E6\u05D5: npx deployai@latest check",
     deployTitle: "DeployAI deploy",
@@ -28090,7 +28091,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.93";
+var CLI_VERSION = "0.1.0-beta.94";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -36756,7 +36757,7 @@ async function startCommand(cwd, ctx, id2, opts = {}) {
   const pullNow = update && empty && signedIn;
   const scanSteps = [];
   let app = false;
-  if (kind === "move" && choices.ownMove?.requestId) updateProject(root, { moveStartId: key2 });
+  if (kind === "move") updateProject(root, { moveStartId: key2 });
   if (kind === "migrate" && choices.migration) {
     updateProject(root, { lang: langOf(choices.ownerLanguage), ...root !== here ? { startedFrom: here } : {} });
     const tm = messages(root);
