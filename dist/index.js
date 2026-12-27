@@ -21847,7 +21847,7 @@ var ARCH_NODES = [
   { id: "local-scripts", kind: "actor", zone: "outside", label: "Local scripts", summary: "\u05E4\u05E7\u05D5\u05D3\u05D5\u05EA \u05E9\u05D4\u05E6\u05D5\u05D5\u05EA \u05DE\u05E8\u05D9\u05E5 \u05DE\u05D4\u05DE\u05D7\u05E9\u05D1: prompts:pull \u05D5\u05BEprompts:push (\u05E7\u05D5\u05D1\u05E5 \u05E4\u05E8\u05D5\u05DE\u05E4\u05D8 \u05DE\u05D5\u05DC \u05D4\u05D8\u05E7\u05E1\u05D8 \u05D4\u05D7\u05D9), costs:push (\u05DE\u05D7\u05D9\u05E8\u05D9 Cloudflare), content:push \u05D5\u05BEcontent:pull (\u05D4\u05EA\u05D5\u05DB\u05DF \u05D1\u05D9\u05DF \u05DE\u05E1\u05D3 \u05D4\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05E9\u05DC \u05D4\u05DE\u05D7\u05E9\u05D1 \u05DC\u05D6\u05D4 \u05E9\u05DC \u05D4\u05E9\u05E8\u05EA, \u05D3\u05E8\u05DA SSH). LOCAL_SCRIPTS_TOKEN \u05E4\u05D5\u05EA\u05D7 \u05D0\u05EA \u05D4\u05BEAPI \u05E9\u05DC \u05D4\u05E4\u05E7\u05D5\u05D3\u05D5\u05EA \u05D4\u05D0\u05DC\u05D4 \u05D5\u05E9\u05DC \u05D4\u05BEBoard watcher, \u05D5\u05D9\u05DB\u05D5\u05DC \u05DC\u05E9\u05E0\u05D5\u05EA \u05E4\u05E8\u05D5\u05DE\u05E4\u05D8\u05D9\u05DD \u05D5\u05DE\u05D7\u05D9\u05E8\u05D9\u05DD \u05D7\u05D9\u05D9\u05DD.", summaryEn: "Commands the team runs from the computer: prompts:pull and prompts:push (a prompt file against the live text), costs:push (Cloudflare prices), content:push and content:pull (content between the computer's database and the server's, over SSH). LOCAL_SCRIPTS_TOKEN opens the API of these commands and of the Board watcher, and can change live prompts and prices.", code: ["scripts/prompts-sync.ts", "scripts/costs-push.ts", "scripts/content-sync.ts"], env: ["LOCAL_SCRIPTS_TOKEN", "BOARD_URL"], docs: ["docs/13-run-locally.md"], decisions: ["D-204", "D-471", "D-677", "D-696"] },
   { id: "visitor", kind: "actor", zone: "outside", label: "\u05DE\u05D1\u05E7\u05E8 \u05D1\u05D0\u05EA\u05E8", labelEn: "Site visitor", summary: "\u05DE\u05D1\u05E7\u05E8 \u05D1\u05D0\u05EA\u05E8 \u05E9\u05DC \u05DC\u05E7\u05D5\u05D7 \u05D1\u05DB\u05EA\u05D5\u05D1\u05EA <slug>.<\u05D3\u05D5\u05DE\u05D9\u05D9\u05DF \u05D0\u05EA\u05E8\u05D9\u05DD> (\u05DB\u05DE\u05D5 deploy-net.com \u05D0\u05D5 freesite.click) \u05D0\u05D5 \u05D1\u05D3\u05D5\u05DE\u05D9\u05D9\u05DF \u05DE\u05E9\u05DC\u05D5.", summaryEn: "A visitor on a customer site at <slug>.<a sites domain> (like deploy-net.com or freesite.click) or on their own domain." },
   // Platform
-  { id: "web", kind: "app", zone: "platform", label: "Web app (Next.js)", summary: "\u05D0\u05EA\u05E8 \u05D4\u05E9\u05D9\u05D5\u05D5\u05E7, \u05DC\u05D5\u05D7 \u05D4\u05D1\u05E7\u05E8\u05D4, \u05D4\u05D0\u05D3\u05DE\u05D9\u05DF \u05D5\u05D4\u05BEAPI \u05E9\u05DC \u05D4\u05BECLI. \u05DE\u05DB\u05E0\u05D9\u05E1 \u05E2\u05D1\u05D5\u05D3\u05D5\u05EA \u05DC\u05EA\u05D5\u05E8.", summaryEn: "The marketing site, the dashboard, the admin and the CLI API. Puts jobs in the queue.", code: ["apps/web/src/app", "apps/web/src/server"], env: ["DEPLOYAI_SPACE", "BETTER_AUTH_SECRET", "DEV_SUPERADMIN_PASSWORD", "OPENAI_APPS_CHALLENGE", "POSTHOG_PROJECT_KEY", "POSTHOG_PROJECT_ID", "FLEET_GITHUB_TOKEN"], portability: "Our app (site, dashboard, API, builds)", docs: ["docs/04-architecture.md"], decisions: ["D-020", "D-057", "D-104", "D-149", "D-238", "D-293"] },
+  { id: "web", kind: "app", zone: "platform", label: "Web app (Next.js)", summary: "\u05D0\u05EA\u05E8 \u05D4\u05E9\u05D9\u05D5\u05D5\u05E7, \u05DC\u05D5\u05D7 \u05D4\u05D1\u05E7\u05E8\u05D4, \u05D4\u05D0\u05D3\u05DE\u05D9\u05DF \u05D5\u05D4\u05BEAPI \u05E9\u05DC \u05D4\u05BECLI. \u05DE\u05DB\u05E0\u05D9\u05E1 \u05E2\u05D1\u05D5\u05D3\u05D5\u05EA \u05DC\u05EA\u05D5\u05E8.", summaryEn: "The marketing site, the dashboard, the admin and the CLI API. Puts jobs in the queue.", code: ["apps/web/src/app", "apps/web/src/server"], env: ["DEPLOYAI_SPACE", "BETTER_AUTH_SECRET", "DEV_SUPERADMIN_PASSWORD", "OPENAI_APPS_CHALLENGE", "POSTHOG_PROJECT_KEY", "POSTHOG_PROJECT_ID", "MOVER_GITHUB_TOKEN"], portability: "Our app (site, dashboard, API, builds)", docs: ["docs/04-architecture.md"], decisions: ["D-020", "D-057", "D-104", "D-149", "D-238", "D-293"] },
   { id: "queue", kind: "db", zone: "platform", label: "pg-boss queue", summary: "\u05DB\u05DC \u05DE\u05D4 \u05E9\u05D0\u05D9\u05D8\u05D9 \u05D0\u05D5 \u05E0\u05D5\u05D2\u05E2 \u05D1\u05BECloudflare \u05E8\u05E5 \u05DB\u05E2\u05D1\u05D5\u05D3\u05D4 \u05D1\u05EA\u05D5\u05E8.", summaryEn: "Everything slow or that touches Cloudflare runs as a job in the queue.", code: ["apps/web/src/server/queue.ts"], portability: "Job queue", decisions: ["D-058"] },
   { id: "worker", kind: "app", zone: "platform", label: "Job worker", summary: "\u05EA\u05D4\u05DC\u05D9\u05DA \u05E0\u05E4\u05E8\u05D3 \u05E9\u05DE\u05E8\u05D9\u05E5 \u05D0\u05EA \u05D4\u05E2\u05D1\u05D5\u05D3\u05D5\u05EA \u05DE\u05D4\u05EA\u05D5\u05E8: \u05D1\u05E0\u05D9\u05D9\u05D4, \u05D4\u05E2\u05DC\u05D0\u05D4, \u05E0\u05D9\u05EA\u05D5\u05D1, \u05D1\u05D9\u05E7\u05D5\u05E8\u05D9\u05DD, \u05E2\u05DC\u05D5\u05D9\u05D5\u05EA \u05D5\u05DE\u05D9\u05D9\u05DC\u05D9\u05DD \u05DC\u05DE\u05E9\u05E4\u05DA (pnpm worker, \u05D0\u05D5 pnpm worker:public \u05DE\u05D0\u05D7\u05D5\u05E8\u05D9 \u05D4\u05BEtunnel).", summaryEn: "A separate process that runs the queued jobs: build, upload, routing, visits, costs and lifecycle emails (pnpm worker, or pnpm worker:public behind the tunnel).", code: ["apps/web/src/server/worker.ts", "apps/web/src/server/jobs.ts", "apps/web/src/server/site-data.ts", "apps/web/src/server/lifecycle", "apps/web/src/server/host-report.ts"], env: ["BUILD_SLOTS", "LIFECYCLE_NOW", "A11Y_RENDER", "DOCKER_HOST", "HOST_REPORT_PATH", "APP_SHOTS_SITES"], decisions: ["D-058", "D-148", "D-180", "D-340"] },
   { id: "build", kind: "app", zone: "platform", label: "Build service (Cloudflare sandbox)", summary: "\u05DE\u05DB\u05D5\u05E0\u05D4 \u05DE\u05D1\u05D5\u05D3\u05D3\u05EA \u05E9\u05DC Cloudflare \u05DC\u05DB\u05DC \u05D1\u05E0\u05D9\u05D9\u05D4, \u05D1\u05DC\u05D9 \u05E1\u05D5\u05D3\u05D5\u05EA \u05D5\u05D1\u05DC\u05D9 \u05D2\u05D9\u05E9\u05D4 \u05DC\u05E9\u05E8\u05EA \u05E9\u05DC\u05E0\u05D5. Docker \u05E0\u05E9\u05D0\u05E8 \u05DB\u05D3\u05E8\u05DA \u05D7\u05D6\u05E8\u05D4. \u05D1\u05D5\u05E0\u05D4 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D3 \u05E9\u05DC \u05D4\u05DC\u05E7\u05D5\u05D7 \u05DC\u05E7\u05D5\u05D1\u05E5 Worker.", summaryEn: "A Cloudflare sandbox for every build, with no secrets and no way into our server. Docker stays as the way back. Builds the customer's code into a Worker file.", code: ["apps/web/src/server/build.ts", "apps/web/src/server/build-cloudflare.ts"], env: ["BUILD_MODE", "BUILD_RUNNER_KEY"], docs: ["docs/38-builds-on-cloudflare.md"], decisions: ["D-1482", "D-1483", "D-1486"] },
@@ -21863,7 +21863,7 @@ var ARCH_NODES = [
   { id: "payments", kind: "external", zone: "services", label: "Payment provider (Cardcom)", summary: "\u05E7\u05D0\u05E8\u05D3\u05E7\u05D5\u05DD \u05DB\u05D1\u05E8\u05D9\u05E8\u05EA \u05DE\u05D7\u05D3\u05DC, \u05D5\u05E0\u05D1\u05D7\u05E8 \u05D1\u05D4\u05D2\u05D3\u05E8\u05D5\u05EA \u05D4\u05D0\u05D3\u05DE\u05D9\u05DF (\u05D0\u05D5 \u05DE\u05D3\u05D5\u05DE\u05D4 \u05DC\u05D1\u05D3\u05D9\u05E7\u05D5\u05EA). \u05D4\u05DB\u05E8\u05D8\u05D9\u05E1 \u05DE\u05D5\u05E7\u05DC\u05D3 \u05D1\u05D3\u05E3 \u05D4\u05DE\u05D0\u05D5\u05D1\u05D8\u05D7 \u05E9\u05DC \u05E7\u05D0\u05E8\u05D3\u05E7\u05D5\u05DD \u05D5\u05E0\u05E9\u05DE\u05E8 \u05DB\u05D8\u05D5\u05E7\u05DF \u05DE\u05D5\u05E6\u05E4\u05DF, \u05DB\u05DC \u05D7\u05D9\u05D5\u05D1 \u05E2\u05DD \u05DE\u05E4\u05EA\u05D7 \u05D0\u05D9\u05D3\u05DE\u05E4\u05D5\u05D8\u05E0\u05D8\u05D9\u05D5\u05EA, \u05D5\u05E7\u05D0\u05E8\u05D3\u05E7\u05D5\u05DD \u05DE\u05E4\u05D9\u05E7\u05D4 \u05D7\u05E9\u05D1\u05D5\u05E0\u05D9\u05EA \u05DE\u05E1 \u05DC\u05DB\u05DC \u05D7\u05D9\u05D5\u05D1 \u05D5\u05D7\u05E9\u05D1\u05D5\u05E0\u05D9\u05EA \u05D6\u05D9\u05DB\u05D5\u05D9 \u05DC\u05DB\u05DC \u05D4\u05D7\u05D6\u05E8.", summaryEn: "Cardcom by default, chosen in admin settings (or simulated for tests). The card is typed on the secure Cardcom page and saved as a sealed token, every charge carries an idempotency key, and Cardcom issues a tax invoice per charge and a credit invoice per refund.", code: ["apps/web/src/server/billing/provider.ts", "apps/web/src/server/billing/cardcom.ts", "apps/web/src/server/billing/card-pages.ts", "apps/web/src/app/api/billing/card"], env: ["BILLING_PROVIDER", "BILLING_MOCK_FAIL", "CARDCOM_TERMINAL", "CARDCOM_API_NAME", "CARDCOM_API_PASSWORD", "CARDCOM_INVOICES", "CARDCOM_CSS_URL", "CARDCOM_TOKEN_KEY", "CARDCOM_DEPARTMENT_ID"], portability: "Payments", decisions: ["D-175", "D-292"] },
   { id: "registrar", kind: "external", zone: "services", label: "Domain registrars (Cloudflare, LiveDNS)", summary: "\u05E7\u05E0\u05D9\u05D9\u05EA \u05D3\u05D5\u05DE\u05D9\u05D9\u05E0\u05D9\u05DD \u05DC\u05D0\u05EA\u05E8: \u05DB\u05DC \u05E9\u05DD \u05D4\u05D5\u05DC\u05DA \u05DC\u05E8\u05E9\u05DD \u05D4\u05D6\u05D5\u05DC \u05D1\u05D9\u05D5\u05EA\u05E8 \u05E9\u05E4\u05D5\u05E2\u05DC, \u05DB\u05DC \u05E8\u05E9\u05DD \u05D1\u05E2\u05DC\u05D5\u05EA \u05D5\u05D1\u05E2\u05DE\u05DC\u05D4 \u05DE\u05E9\u05DC\u05D5 (Cloudflare \u05D1\u05D3\u05D5\u05DC\u05E8\u05D9\u05DD \u05DC\u05DB\u05DC \u05E9\u05DD, LiveDNS \u05DE\u05E0\u05E7\u05D5\u05D3\u05D5\u05EA \u05E7\u05E8\u05D3\u05D9\u05D8 \u05DC\u05E4\u05D9 \u05D4\u05DE\u05D7\u05D9\u05E8\u05D5\u05DF \u05E9\u05E0\u05E7\u05E8\u05D0 \u05DB\u05DC \u05D9\u05D5\u05DD, \u05D0\u05D5 \u05D9\u05D3\u05E0\u05D9 \u05DE\u05EA\u05D5\u05E8 \u05D4\u05E6\u05D5\u05D5\u05EA), \u05DE\u05D7\u05D9\u05E8 \u05DB\u05DC \u05E1\u05D9\u05D5\u05DE\u05EA \u05E0\u05D1\u05D3\u05E7 \u05DB\u05DC \u05D9\u05D5\u05DD (\u05D5\u05D0\u05E4\u05E9\u05E8 \u05DC\u05DB\u05D1\u05D5\u05EA \u05E1\u05D9\u05D5\u05DE\u05D5\u05EA), \u05E8\u05D9\u05E9\u05D5\u05DD \u05D0\u05D7\u05D3 \u05DC\u05DB\u05DC \u05D4\u05D6\u05DE\u05E0\u05D4, \u05D9\u05D5\u05DE\u05DF \u05E7\u05E8\u05D9\u05D0\u05D5\u05EA \u05DC\u05DB\u05DC \u05D4\u05D6\u05DE\u05E0\u05D4, \u05D5\u05D7\u05D9\u05D3\u05D5\u05E9 \u05E9\u05E0\u05EA\u05D9 \u05D0\u05E6\u05DC \u05D0\u05D5\u05EA\u05D5 \u05E8\u05E9\u05DD. \u05DC\u05D3\u05D5\u05DE\u05D9\u05D9\u05DF \u05E9\u05E0\u05E7\u05E0\u05D4: \u05D3\u05D5\u05D0\u05E8 \u05D3\u05E8\u05DA Cloudflare Email Routing.", summaryEn: "Buying domains for a site: each name goes to the cheapest registrar that is on, each with its own cost and fee (Cloudflare in dollars per name, LiveDNS from credit points priced by its list, read daily, or by hand from the team queue), the price of every extension checked daily (some can be turned off), one registration per order, a call log per order, yearly renewal at the same registrar. For a bought domain: email through Cloudflare Email Routing.", code: ["apps/web/src/server/registrar.ts", "apps/web/src/server/registrar-livedns.ts", "apps/web/src/server/registrar-log.ts", "apps/web/src/server/domain-sales.ts", "apps/web/src/server/domain-extensions.ts", "apps/web/src/server/domain-email.ts", "apps/web/src/server/billing/services.ts"], env: ["CF_REGISTRAR_TOKEN", "LIVEDNS_USER", "LIVEDNS_PASSWORD"], decisions: ["D-299", "D-300", "D-301", "D-458", "D-486", "D-489", "D-491"] },
   { id: "mailbox-providers", kind: "external", zone: "services", label: "Mailbox providers (Google Workspace, Zoho Mail)", summary: "\u05EA\u05D9\u05D1\u05D5\u05EA \u05D3\u05D5\u05D0\u05E8 \u05E9\u05E0\u05DE\u05DB\u05D5\u05E8 \u05E2\u05DC \u05D3\u05D5\u05DE\u05D9\u05D9\u05DF \u05E9\u05DC \u05D4\u05DC\u05E7\u05D5\u05D7: Google Workspace \u05D3\u05E8\u05DA \u05EA\u05D5\u05DB\u05E0\u05D9\u05EA \u05D4\u05DE\u05E9\u05D5\u05D5\u05E7\u05D9\u05DD \u05D5\u05BEZoho Mail \u05D3\u05E8\u05DA \u05EA\u05D5\u05DB\u05E0\u05D9\u05EA \u05D4\u05E9\u05D5\u05EA\u05E4\u05D9\u05DD, \u05D1\u05D7\u05D9\u05D5\u05D1 \u05D7\u05D5\u05D3\u05E9\u05D9 \u05DC\u05DB\u05DC \u05EA\u05D9\u05D1\u05D4. Google \u05DE\u05D7\u05D5\u05D1\u05E8 \u05D3\u05E8\u05DA Cloud Channel: \u05D4\u05E6\u05D5\u05D5\u05EA \u05DE\u05D6\u05DE\u05D9\u05DF \u05DC\u05DC\u05E7\u05D5\u05D7 \u05D1\u05D3\u05D5\u05DE\u05D9\u05D9\u05E0\u05D9\u05DD, \u05EA\u05D9\u05D1\u05D5\u05EA \u05D3\u05D5\u05D0\u05E8, \u05D5\u05D1\u05DE\u05D7\u05E9\u05D1 \u05D4\u05E4\u05D9\u05EA\u05D5\u05D7 \u05E2\u05D5\u05E0\u05D4 Google \u05DE\u05D3\u05D5\u05DE\u05D4. Zoho \u05E2\u05D5\u05D3 \u05DC\u05D0 \u05E0\u05D1\u05E0\u05D4.", summaryEn: "Mailboxes we sell on the customer domain: Google Workspace through the reseller program and Zoho Mail through the partner program, billed per mailbox per month. Google is connected through Cloud Channel: the team orders for a customer on Domains, Mailboxes, and the laptop gets a simulated Google. Zoho is not built.", code: ["apps/web/src/server/mailbox.ts", "apps/web/src/server/google-channel.ts", "apps/web/src/server/mailbox-orders.ts"], env: ["GOOGLE_RESELLER_KEY", "GOOGLE_RESELLER_ADMIN", "GOOGLE_RESELLER_ACCOUNT", "ZOHO_PARTNER_CLIENT_ID", "ZOHO_PARTNER_CLIENT_SECRET", "ZOHO_PARTNER_REFRESH_TOKEN"], decisions: ["D-547", "D-897"] },
-  { id: "mcp", kind: "external", zone: "services", label: "MCP for AI tools (/api/mcp)", summary: "ChatGPT \u05D5\u05BEClaude \u05DE\u05EA\u05D7\u05D1\u05E8\u05D9\u05DD \u05D1\u05DC\u05D9 \u05D8\u05E8\u05DE\u05D9\u05E0\u05DC: OAuth \u05E2\u05DD \u05D0\u05D9\u05E9\u05D5\u05E8 \u05D1\u05D3\u05E4\u05D3\u05E4\u05DF, \u05D5\u05D0\u05D6 \u05DB\u05DC\u05D9\u05DD \u05DC\u05E8\u05E9\u05D9\u05DE\u05EA \u05D4\u05D0\u05EA\u05E8\u05D9\u05DD, \u05D1\u05D3\u05D9\u05E7\u05D4, \u05D0\u05D1\u05D7\u05D5\u05DF \u05D1\u05E8\u05D9\u05D0\u05D5\u05EA \u05D4\u05D0\u05EA\u05E8 (diagnose_site, \u05E7\u05E8\u05D9\u05D0\u05D4 \u05D1\u05DC\u05D1\u05D3), \u05D4\u05E2\u05DC\u05D0\u05EA \u05D2\u05E8\u05E1\u05D4 \u05DC\u05EA\u05E6\u05D5\u05D2\u05D4 \u05DE\u05E7\u05D3\u05D9\u05DE\u05D4, \u05D4\u05E8\u05E6\u05EA \u05EA\u05D5\u05E1\u05E4\u05D9\u05DD \u05E9\u05D4\u05D0\u05EA\u05E8 \u05E7\u05E0\u05D4 (\u05D4\u05E7\u05E0\u05D9\u05D9\u05D4 \u05E8\u05E7 \u05D1\u05D0\u05EA\u05E8), \u05D5\u05D4\u05E2\u05DC\u05D0\u05D4 \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8 \u05E8\u05E7 \u05E2\u05DD \u05D4\u05E8\u05E9\u05D0\u05D4 \u05D5\u05D0\u05D9\u05E9\u05D5\u05E8. \u05E2\u05DD \u05D4\u05E8\u05E9\u05D0\u05D5\u05EA \u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA, \u05DB\u05DC\u05D9 \u05DC\u05DB\u05DC \u05E4\u05E2\u05D5\u05DC\u05D4 \u05E9\u05DC \u05D4\u05BEAPI \u05DC\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA.", summaryEn: "ChatGPT and Claude connect without a terminal: OAuth with a browser consent, then tools to list sites, check, diagnose the site health (diagnose_site, read only), upload a version to a preview, run add-ons the site owns (buying stays on the site), and go live only with the permission and a yes. With the app permissions, a tool for each Apps API operation.", code: ["apps/web/src/app/api/mcp/route.ts", "apps/web/src/server/mcp-tools.ts", "apps/web/src/server/mcp-apps.ts", "apps/web/src/server/auth.ts"], decisions: ["D-302", "D-1160"] },
+  { id: "mcp", kind: "external", zone: "services", label: "MCP for AI tools (/mcp)", summary: "ChatGPT \u05D5\u05BEClaude \u05DE\u05EA\u05D7\u05D1\u05E8\u05D9\u05DD \u05D1\u05DC\u05D9 \u05D8\u05E8\u05DE\u05D9\u05E0\u05DC: OAuth \u05E2\u05DD \u05D0\u05D9\u05E9\u05D5\u05E8 \u05D1\u05D3\u05E4\u05D3\u05E4\u05DF, \u05D5\u05D0\u05D6 \u05DB\u05DC\u05D9\u05DD \u05DC\u05E8\u05E9\u05D9\u05DE\u05EA \u05D4\u05D0\u05EA\u05E8\u05D9\u05DD, \u05D1\u05D3\u05D9\u05E7\u05D4, \u05D0\u05D1\u05D7\u05D5\u05DF \u05D1\u05E8\u05D9\u05D0\u05D5\u05EA \u05D4\u05D0\u05EA\u05E8 (diagnose_site, \u05E7\u05E8\u05D9\u05D0\u05D4 \u05D1\u05DC\u05D1\u05D3), \u05D4\u05E2\u05DC\u05D0\u05EA \u05D2\u05E8\u05E1\u05D4 \u05DC\u05EA\u05E6\u05D5\u05D2\u05D4 \u05DE\u05E7\u05D3\u05D9\u05DE\u05D4, \u05D4\u05E8\u05E6\u05EA \u05EA\u05D5\u05E1\u05E4\u05D9\u05DD \u05E9\u05D4\u05D0\u05EA\u05E8 \u05E7\u05E0\u05D4 (\u05D4\u05E7\u05E0\u05D9\u05D9\u05D4 \u05E8\u05E7 \u05D1\u05D0\u05EA\u05E8), \u05D5\u05D4\u05E2\u05DC\u05D0\u05D4 \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8 \u05E8\u05E7 \u05E2\u05DD \u05D4\u05E8\u05E9\u05D0\u05D4 \u05D5\u05D0\u05D9\u05E9\u05D5\u05E8. \u05E2\u05DD \u05D4\u05E8\u05E9\u05D0\u05D5\u05EA \u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA, \u05DB\u05DC\u05D9 \u05DC\u05DB\u05DC \u05E4\u05E2\u05D5\u05DC\u05D4 \u05E9\u05DC \u05D4\u05BEAPI \u05DC\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA.", summaryEn: "ChatGPT and Claude connect without a terminal: OAuth with a browser consent, then tools to list sites, check, diagnose the site health (diagnose_site, read only), upload a version to a preview, run add-ons the site owns (buying stays on the site), and go live only with the permission and a yes. With the app permissions, a tool for each Apps API operation.", code: ["apps/web/src/app/api/mcp/route.ts", "apps/web/src/server/mcp-tools.ts", "apps/web/src/server/mcp-apps.ts", "apps/web/src/server/auth.ts"], decisions: ["D-302", "D-1160"] },
   { id: "apps-api", kind: "external", zone: "services", label: "Apps API (/api/v1/apps)", summary: "\u05E1\u05E7\u05E8\u05D9\u05E4\u05D8\u05D9\u05DD \u05D5\u05E1\u05D5\u05DB\u05E0\u05D9 AI \u05DE\u05E0\u05D4\u05DC\u05D9\u05DD \u05D0\u05EA \u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA \u05E9\u05DC \u05D1\u05E2\u05DC \u05D4\u05D0\u05EA\u05E8 \u05E2\u05DD \u05DE\u05E4\u05EA\u05D7 API \u05E9\u05DC \u05D4\u05D7\u05E9\u05D1\u05D5\u05DF (dak_): \u05E8\u05E7 \u05D4\u05E4\u05E2\u05D5\u05DC\u05D5\u05EA \u05E9\u05DB\u05DC \u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D4 \u05DE\u05EA\u05D9\u05E8\u05D4, \u05DC\u05E4\u05D9 \u05D4\u05D4\u05E8\u05E9\u05D0\u05D4 \u05D5\u05DC\u05E4\u05D9 \u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA \u05E9\u05E0\u05D1\u05D7\u05E8\u05D5, 60 \u05D1\u05E7\u05E9\u05D5\u05EA \u05D1\u05D3\u05E7\u05D4 \u05DC\u05DE\u05E4\u05EA\u05D7. \u05D4\u05DE\u05E4\u05EA\u05D7 \u05DE\u05D5\u05E6\u05D2 \u05E4\u05E2\u05DD \u05D0\u05D7\u05EA \u05D5\u05E0\u05E9\u05DE\u05E8 \u05E8\u05E7 \u05DB\u05D8\u05D1\u05D9\u05E2\u05D4.", summaryEn: "Scripts and AI agents manage the apps of an owner with an account API key (dak_): only the operations each app lists, by the scope and apps of the key, 60 requests a minute per key. The key shows once and only its hash is kept.", code: ["apps/web/src/server/app-api.ts", "apps/web/src/server/api-keys.ts", "packages/shared/src/app-api.ts"], decisions: ["D-1118", "D-1160"] },
   { id: "npm", kind: "external", zone: "services", label: "npm registry", summary: "\u05DE\u05E4\u05D9\u05E5 \u05D0\u05EA \u05D4\u05BECLI, \u05D5\u05DE\u05DE\u05E0\u05D5 \u05D4\u05D1\u05E0\u05D9\u05D9\u05D4 \u05DE\u05EA\u05E7\u05D9\u05E0\u05D4 \u05EA\u05DC\u05D5\u05D9\u05D5\u05EA.", summaryEn: "Distributes the CLI, and the build installs dependencies from it." },
   { id: "google-sheets", kind: "external", zone: "services", label: "Google Sheets (leads)", summary: "\u05D4\u05D2\u05D9\u05DC\u05D9\u05D5\u05DF \u05E9\u05D8\u05E4\u05E1\u05D9 \u05D4\u05DE\u05D5\u05D3\u05E2\u05D5\u05EA \u05D1\u05E4\u05D9\u05D9\u05E1\u05D1\u05D5\u05E7 \u05DE\u05DE\u05DC\u05D0\u05D9\u05DD: \u05E1\u05E7\u05E8\u05D9\u05E4\u05D8 Apps Script \u05D1\u05EA\u05D5\u05DB\u05D5 \u05E9\u05D5\u05DC\u05D7 \u05DC\u05E0\u05D5 \u05D0\u05EA \u05D4\u05E9\u05D5\u05E8\u05D5\u05EA \u05DB\u05DC 5 \u05D3\u05E7\u05D5\u05EA, \u05D5\u05DB\u05DC \u05E9\u05D5\u05E8\u05D4 \u05D7\u05D3\u05E9\u05D4 \u05D4\u05D5\u05E4\u05DB\u05EA \u05DC\u05DC\u05D9\u05D3. \u05E9\u05D5\u05DD \u05D3\u05D1\u05E8 \u05DC\u05D0 \u05DE\u05E9\u05D5\u05EA\u05E3 \u05D0\u05D9\u05EA\u05E0\u05D5.", summaryEn: "The sheet the Facebook ad forms fill: an Apps Script inside it sends us its rows every 5 minutes, and each new row becomes a lead. Nothing is shared with us.", decisions: ["D-1262", "D-1290", "D-1297"] },
@@ -22097,7 +22097,7 @@ var DEFAULT_DOMAIN_REGISTRARS = {
 var LIVEDNS_TLDS = [...IL_TLDS, "com", "net", "org"];
 
 // ../shared/src/cost-model.ts
-var DEFAULT_FLEET = {
+var DEFAULT_ACCOUNTS = {
   mix: { basic: 0.65, business: 0.3, agency: 0.05 },
   sitesPerAccount: { free: 1, basic: 1, business: 2, agency: 6 },
   freeProfile: "quiet",
@@ -22107,7 +22107,7 @@ var DEFAULT_FLEET = {
   ownEmailsPerAccount: 6,
   otherFixedUsd: 31
 };
-var DEFAULT_PROFIT = { paying: 1e4, priceAgorot: 4e3, freeAccounts: 0, sitesPerPaying: 1, profile: "typical", ownDomainShare: DEFAULT_FLEET.ownDomainShare, zoneOwned: true, demoHostnames: DEFAULT_FLEET.demoHostnames, ownEmailsPerAccount: DEFAULT_FLEET.ownEmailsPerAccount, otherFixedUsd: DEFAULT_FLEET.otherFixedUsd, teamIls: 0, incomeTax: 0.23 };
+var DEFAULT_PROFIT = { paying: 1e4, priceAgorot: 4e3, freeAccounts: 0, sitesPerPaying: 1, profile: "typical", ownDomainShare: DEFAULT_ACCOUNTS.ownDomainShare, zoneOwned: true, demoHostnames: DEFAULT_ACCOUNTS.demoHostnames, ownEmailsPerAccount: DEFAULT_ACCOUNTS.ownEmailsPerAccount, otherFixedUsd: DEFAULT_ACCOUNTS.otherFixedUsd, teamIls: 0, incomeTax: 0.23 };
 
 // ../shared/src/html.ts
 function stripHtmlComments(html) {
@@ -22830,15 +22830,15 @@ var events = {
   own_code_send: { from: MOVE_OPEN, to: "contacted" },
   own_code_site: { from: MOVE_OPEN, to: "building" },
   own_code_to_copy: { from: MOVE_OPEN, to: "new" },
-  // Stop (D-1368): the team ends what the fleet does on the move, and the move waits on the team.
+  // Stop (D-1368): the team ends what the Auto mover does on the move, and the move waits on the team.
   team_stop: { from: MOVE_OPEN, to: "blocked" }
 };
 var MOVE_MACHINE = defineMachine({ name: "move", states: STAGES, events });
 
-// ../shared/src/state/fleet-job.ts
+// ../shared/src/state/mover-job.ts
 var STATES = ["queued", "running", "done", "failed", "blocked", "canceled"];
-var FLEET_JOB_MACHINE = defineMachine({
-  name: "fleet_job",
+var MOVER_JOB_MACHINE = defineMachine({
+  name: "mover_job",
   states: STATES,
   events: {
     claim: { from: ["queued"], to: "running" },
@@ -23351,10 +23351,18 @@ function mapPsi(json2, strategy) {
 }
 
 // ../shared/src/redesign.ts
+var OWN_LOOK_WORDS = [
+  "It must look made for this business, never like a template or an AI.",
+  "No headline in two colors or with a gradient. No small line above the headings, unless the old site has that text, and never one that repeats the logo line.",
+  "No row of matching icon cards where a plain list, a table or a paragraph says it better. No glows, blurred glass panels or cards that lift on hover.",
+  "Never write a slogan, number, review or claim of your own: use the owner's words and their real photos, never stock people.",
+  "Take at least one choice from this business itself, like its photos, a shape or line from its logo, or how it works, and name it in your last message."
+].join(" ");
 var REDESIGN_WORDS = [
   "Keep every text, link, picture and form, the logo and the color palette (palette.json): the main button, links and headings in their old colors, and the header, footer and section backgrounds white, gray, a color of the old site or a shade of one.",
   "Make the layout new and consistent: one or two fonts, one button style with one quieter second style, a few text sizes, the same space between sections. Leave out the sample's own pages, texts, pictures and colors.",
-  "Pick the first screen and the order of the sections for this business, never the sample's own order by default: strong photos of its own open wide behind or beside the headline; a professional office opens with words, one action and its services as a list; work to show opens with a gallery; one offer or a booking opens with the offer and the action beside it. Say in your last message which one you picked and why."
+  "Pick the first screen and the order of the sections for this business, never the sample's own order by default: strong photos of its own open wide behind or beside the headline; a professional office opens with words, one action and its services as a list; work to show opens with a gallery; one offer or a booking opens with the offer and the action beside it. Say in your last message which one you picked and why.",
+  OWN_LOOK_WORDS
 ].join(" ");
 var DESIGN_LIMITS = { sizes: 11, fams: 2, colors: 10, btns: 7, gaps: 5 };
 
@@ -24095,7 +24103,7 @@ var CLI_MAP_NODES = [
   n("cmd-check", "cli", "check", "\u05D4\u05D0\u05DD \u05D4\u05E4\u05E8\u05D5\u05D9\u05E7\u05D8 \u05D9\u05DB\u05D5\u05DC \u05DC\u05E8\u05D5\u05E5 \u05D0\u05E6\u05DC\u05E0\u05D5: \u05D7\u05D5\u05E1\u05DE\u05D9\u05DD \u05D5\u05D0\u05D6\u05D4\u05E8\u05D5\u05EA, \u05E2\u05DD \u05E4\u05E8\u05D5\u05DE\u05E4\u05D8 \u05EA\u05D9\u05E7\u05D5\u05DF.", "Can the project run on our hosting: blockers and warnings, with a fix prompt."),
   n("cmd-init", "cli", "init", "\u05D9\u05D5\u05E6\u05E8 DEPLOYAI.md \u05E2\u05DD \u05D4\u05DB\u05DC\u05DC\u05D9\u05DD \u05DC\u05E1\u05D5\u05DB\u05DF, \u05E9\u05D5\u05E8\u05D4 \u05D0\u05DC\u05D9\u05D5 \u05D1 AGENTS.md \u05D5 CLAUDE.md, \u05D5 .deployai/project.json. \u05E8\u05D0\u05E9\u05D5\u05DF \u05D1\u05E4\u05E8\u05D5\u05D9\u05E7\u05D8 \u05D7\u05D3\u05E9.", "Creates DEPLOYAI.md with the agent rules, a line to it in AGENTS.md and CLAUDE.md, and .deployai/project.json. First in a new project."),
   n("cmd-inspect", "cli", "inspect", "\u05DE\u05D4 \u05D6\u05D5\u05D4\u05D4 \u05D1\u05E4\u05E8\u05D5\u05D9\u05E7\u05D8: \u05DE\u05E1\u05D2\u05E8\u05EA, \u05E9\u05E4\u05D4, \u05DE\u05E1\u05D3 \u05E0\u05EA\u05D5\u05E0\u05D9\u05DD.", "What the project is: framework, language, database."),
-  n("cmd-login", "cli", "login", "\u05DB\u05E0\u05D9\u05E1\u05D4 \u05D1\u05D3\u05E4\u05D3\u05E4\u05DF, \u05D1\u05E2\u05DC \u05D4\u05D0\u05EA\u05E8 \u05DE\u05D0\u05E9\u05E8. \u05E2\u05DD --force \u05E0\u05DB\u05E0\u05E1\u05D9\u05DD \u05E2\u05DD \u05D7\u05E9\u05D1\u05D5\u05DF \u05E0\u05D5\u05E1\u05E3, \u05D5\u05D4\u05D7\u05E9\u05D1\u05D5\u05E0\u05D5\u05EA \u05E9\u05DB\u05D1\u05E8 \u05DB\u05D0\u05DF \u05E0\u05E9\u05D0\u05E8\u05D9\u05DD (D-905). \u05DB\u05E9\u05DE\u05D5\u05D2\u05D3\u05E8 DEPLOYAI_TOKEN (\u05DE\u05E9\u05D9\u05DE\u05D4 \u05E9\u05DC \u05D4\u05E6\u05D9, CI), \u05DB\u05DC \u05E4\u05E7\u05D5\u05D3\u05D4 \u05E2\u05D5\u05D1\u05D3\u05EA \u05D0\u05D9\u05EA\u05D5, \u05D1\u05DC\u05D9 \u05D3\u05E4\u05D3\u05E4\u05DF \u05D5\u05D1\u05DC\u05D9 \u05D4\u05DE\u05EA\u05E0\u05D4.", "Login in the browser, the owner approves. With --force, another account joins and the ones here stay (D-905). With DEPLOYAI_TOKEN set (a fleet job, CI) every command uses it, with no browser and no wait."),
+  n("cmd-login", "cli", "login", "\u05DB\u05E0\u05D9\u05E1\u05D4 \u05D1\u05D3\u05E4\u05D3\u05E4\u05DF, \u05D1\u05E2\u05DC \u05D4\u05D0\u05EA\u05E8 \u05DE\u05D0\u05E9\u05E8. \u05E2\u05DD --force \u05E0\u05DB\u05E0\u05E1\u05D9\u05DD \u05E2\u05DD \u05D7\u05E9\u05D1\u05D5\u05DF \u05E0\u05D5\u05E1\u05E3, \u05D5\u05D4\u05D7\u05E9\u05D1\u05D5\u05E0\u05D5\u05EA \u05E9\u05DB\u05D1\u05E8 \u05DB\u05D0\u05DF \u05E0\u05E9\u05D0\u05E8\u05D9\u05DD (D-905). \u05DB\u05E9\u05DE\u05D5\u05D2\u05D3\u05E8 DEPLOYAI_TOKEN (\u05DE\u05E9\u05D9\u05DE\u05D4 \u05E9\u05DC \u05D4\u05D4\u05E2\u05D1\u05E8\u05D4 \u05D4\u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9\u05EA, CI), \u05DB\u05DC \u05E4\u05E7\u05D5\u05D3\u05D4 \u05E2\u05D5\u05D1\u05D3\u05EA \u05D0\u05D9\u05EA\u05D5, \u05D1\u05DC\u05D9 \u05D3\u05E4\u05D3\u05E4\u05DF \u05D5\u05D1\u05DC\u05D9 \u05D4\u05DE\u05EA\u05E0\u05D4.", "Login in the browser, the owner approves. With --force, another account joins and the ones here stay (D-905). With DEPLOYAI_TOKEN set (a mover job, CI) every command uses it, with no browser and no wait."),
   n("cmd-logout", "cli", "logout [email]", "\u05DE\u05D1\u05D8\u05DC \u05D0\u05EA \u05D4\u05D8\u05D5\u05E7\u05DF \u05E9\u05DC \u05D7\u05E9\u05D1\u05D5\u05DF \u05D0\u05D7\u05D3 \u05D5\u05D9\u05D5\u05E6\u05D0 \u05DE\u05DE\u05E0\u05D5 \u05D1\u05DE\u05D7\u05E9\u05D1 \u05D4\u05D6\u05D4, \u05D0\u05D5 \u05DE\u05DB\u05D5\u05DC\u05DD \u05E2\u05DD --all.", "Cancels the token of one account and logs it out on this computer, or every account with --all."),
   n("cmd-whoami", "cli", "whoami", "\u05E2\u05DD \u05D0\u05D9\u05D6\u05D4 \u05D7\u05E9\u05D1\u05D5\u05DF \u05DE\u05D7\u05D5\u05D1\u05E8\u05D9\u05DD, \u05D5\u05D0\u05D9\u05DC\u05D5 \u05D7\u05E9\u05D1\u05D5\u05E0\u05D5\u05EA \u05E0\u05D5\u05E1\u05E4\u05D9\u05DD \u05D1\u05DE\u05D7\u05E9\u05D1.", "Which account is logged in, and the other accounts on this computer."),
   n("cmd-link", "cli", "link [site]", "\u05DE\u05D7\u05D1\u05E8 \u05D0\u05EA \u05D4\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05DC\u05D0\u05EA\u05E8, \u05D0\u05D5 \u05D9\u05D5\u05E6\u05E8 \u05D0\u05EA\u05E8 \u05E2\u05DD --create.", "Links the folder to a site, or makes one with --create."),
@@ -24119,7 +24127,7 @@ var CLI_MAP_NODES = [
   n("api-health", "server", "/api/cli/health", "\u05D4\u05E9\u05D5\u05E8\u05D5\u05EA \u05E9\u05DC \u05DC\u05E9\u05D5\u05E0\u05D9\u05EA \u05D1\u05E8\u05D9\u05D0\u05D5\u05EA \u05D4\u05D0\u05EA\u05E8, \u05D1\u05E9\u05E4\u05D4 \u05E9\u05DC \u05D4\u05D1\u05E2\u05DC\u05D9\u05DD \u05D5\u05E2\u05DD \u05E7\u05D9\u05E9\u05D5\u05E8 \u05DC\u05DB\u05DC \u05EA\u05D9\u05E7\u05D5\u05DF. \u05E7\u05E8\u05D9\u05D0\u05D4 \u05D1\u05DC\u05D1\u05D3.", "The Health tab rows, in the owner's language with a link to each fix. Read only."),
   n("api-requests", "server", "/api/cli/requests", "\u05D4\u05E8\u05E9\u05D9\u05DE\u05D4 \u05D1\u05DC\u05D9 IP \u05D5\u05D1\u05DC\u05D9 \u05EA\u05D5\u05DB\u05DF, \u05D5\u05E4\u05EA\u05D9\u05D7\u05D4 \u05D0\u05D5 \u05E1\u05D2\u05D9\u05E8\u05D4 \u05E9\u05DC \u05DB\u05EA\u05D5\u05D1\u05EA.", "The list with no IP and no content, and opening or closing an address."),
   n("cmd-rollback", "cli", "rollback v<N>", "\u05D7\u05D5\u05D6\u05E8 \u05DC\u05D2\u05E8\u05E1\u05D4 \u05E7\u05D5\u05D3\u05DE\u05EA.", "Goes back to an earlier version."),
-  n("cmd-addons", "cli", "addons / addon next / addon buy", "\u05D4\u05EA\u05D5\u05E1\u05E4\u05D9\u05DD \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8, \u05D4\u05E8\u05E6\u05D4 \u05E9\u05DC \u05DB\u05D5\u05DC\u05DD \u05D1\u05DC\u05D9 \u05E2\u05E6\u05D9\u05E8\u05D5\u05EA (\u05D2\u05DD \u05D1\u05DE\u05E7\u05D1\u05D9\u05DC, \u05D1\u05D2\u05DC\u05D9\u05DD), \u05D4\u05E9\u05DC\u05D1 \u05D4\u05D1\u05D0 \u05E9\u05DC \u05EA\u05D5\u05E1\u05E3 \u05E9\u05E0\u05E7\u05E0\u05D4, \u05D5\u05E7\u05D9\u05E9\u05D5\u05E8 \u05E7\u05E0\u05D9\u05D9\u05D4 \u05DC\u05D1\u05E2\u05DC \u05D4\u05D0\u05EA\u05E8. \u05E2\u05DD --end \u05D4\u05EA\u05E9\u05D5\u05D1\u05D4 \u05DC\u05E9\u05D0\u05DC\u05D4 \u05E9\u05D1\u05E1\u05D5\u05E3 \u05E0\u05D9\u05EA\u05E0\u05EA \u05DE\u05E8\u05D0\u05E9 (\u05D1\u05D4\u05E2\u05D1\u05E8\u05D4 \u05E9\u05DC \u05D4\u05E6\u05D9: \u05EA\u05E6\u05D5\u05D2\u05D4 \u05DE\u05E7\u05D3\u05D9\u05DE\u05D4).", "The site's add-ons, a run of all of them with no stops (also side by side, in waves), the next step of one it bought, and a buy link for the owner. With --end the question at the end is answered ahead (a fleet move: preview)."),
+  n("cmd-addons", "cli", "addons / addon next / addon buy", "\u05D4\u05EA\u05D5\u05E1\u05E4\u05D9\u05DD \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8, \u05D4\u05E8\u05E6\u05D4 \u05E9\u05DC \u05DB\u05D5\u05DC\u05DD \u05D1\u05DC\u05D9 \u05E2\u05E6\u05D9\u05E8\u05D5\u05EA (\u05D2\u05DD \u05D1\u05DE\u05E7\u05D1\u05D9\u05DC, \u05D1\u05D2\u05DC\u05D9\u05DD), \u05D4\u05E9\u05DC\u05D1 \u05D4\u05D1\u05D0 \u05E9\u05DC \u05EA\u05D5\u05E1\u05E3 \u05E9\u05E0\u05E7\u05E0\u05D4, \u05D5\u05E7\u05D9\u05E9\u05D5\u05E8 \u05E7\u05E0\u05D9\u05D9\u05D4 \u05DC\u05D1\u05E2\u05DC \u05D4\u05D0\u05EA\u05E8. \u05E2\u05DD --end \u05D4\u05EA\u05E9\u05D5\u05D1\u05D4 \u05DC\u05E9\u05D0\u05DC\u05D4 \u05E9\u05D1\u05E1\u05D5\u05E3 \u05E0\u05D9\u05EA\u05E0\u05EA \u05DE\u05E8\u05D0\u05E9 (\u05D1\u05D4\u05E2\u05D1\u05E8\u05D4 \u05E9\u05DC \u05D4\u05D4\u05E2\u05D1\u05E8\u05D4 \u05D4\u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9\u05EA: \u05EA\u05E6\u05D5\u05D2\u05D4 \u05DE\u05E7\u05D3\u05D9\u05DE\u05D4).", "The site's add-ons, a run of all of them with no stops (also side by side, in waves), the next step of one it bought, and a buy link for the owner. With --end the question at the end is answered ahead (a mover move: preview)."),
   n("cmd-addon-run", "cli", "addon run / done", "\u05EA\u05D5\u05E1\u05E3 \u05D0\u05D7\u05D3 \u05DC\u05E4\u05D9 \u05E9\u05DD, \u05D5\u05D3\u05D9\u05D5\u05D5\u05D7 \u05E9\u05D4\u05E9\u05DC\u05D1 \u05D4\u05E1\u05EA\u05D9\u05D9\u05DD.", "One add-on by name, and the report that a step is done."),
   n("cmd-env", "cli", "env list / set / remove", "\u05DE\u05E9\u05EA\u05E0\u05D9 \u05D4\u05E1\u05D1\u05D9\u05D1\u05D4 \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8. \u05E1\u05D5\u05D3 \u05DB\u05D1\u05E8\u05D9\u05E8\u05EA \u05DE\u05D7\u05D3\u05DC, \u05D5\u05DC\u05D0 \u05DE\u05D5\u05E6\u05D2 \u05E9\u05D5\u05D1.", "The site's environment variables. A secret by default, never shown again."),
   n("cmd-speed", "cli", "speed <url>", "\u05D1\u05D3\u05D9\u05E7\u05EA \u05DE\u05D4\u05D9\u05E8\u05D5\u05EA \u05E9\u05DC \u05DB\u05EA\u05D5\u05D1\u05EA \u05D7\u05D9\u05D4.", "A speed test of a live address."),
@@ -24869,7 +24877,7 @@ var moveReportSchema = external_exports.object({
   thanksPages: external_exports.array(page).max(20).optional(),
   dns: external_exports.object({ records: external_exports.array(record2).max(600), unread: external_exports.array(text(255)).max(300), services: external_exports.array(text(60)).max(40) }).nullable(),
   features: external_exports.array(external_exports.object({ name: text(200), status: text(60), note: text(300).optional() })).max(100),
-  /** The site kinds the scan saw (Move Fleet piece 11): more than one may apply. Older reports have none. */
+  /** The site kinds the scan saw (Auto mover piece 11): more than one may apply. Older reports have none. */
   siteKinds: external_exports.array(external_exports.enum(SITE_KINDS)).max(4).optional(),
   /** What the old site does, read by the scan, with where it saw each and the outside services behind it. */
   siteFeatures: external_exports.array(external_exports.object({ key: external_exports.enum(SITE_FEATURE_KEYS), pages: external_exports.array(page).max(10), providers: external_exports.array(text(60)).max(10) })).max(10).optional(),
@@ -24909,7 +24917,7 @@ var moveReportSchema = external_exports.object({
     removed: external_exports.array(text(120)).max(100),
     /** Old platform files the preview still loads, like plugins/elementor-pro (D-773). Empty means none was found. */
     vendors: external_exports.array(text(80)).max(40).optional(),
-    /** Each feature the scan found, checked on the preview (Move Fleet piece 11). Older reports have none. */
+    /** Each feature the scan found, checked on the preview (Auto mover piece 11). Older reports have none. */
     featureChecks: external_exports.array(external_exports.object({ key: external_exports.enum(SITE_FEATURE_KEYS), page, ok: external_exports.boolean(), problem: external_exports.enum(FEATURE_PROBLEMS).optional() })).max(60).optional()
   }).nullable()
 });
@@ -25160,7 +25168,7 @@ var ENV_KEYS = {
   GITHUB_WEBHOOK_SECRET: { scope: "own", section: "github", about: "The App webhook secret: GitHub signs every push and pull request with it, and /api/github/webhook refuses anything else. openssl rand -hex 32" },
   GITHUB_APP_CLIENT_ID: { scope: "own", section: "github", about: "The App Client ID: signing in to the App shows which GitHub accounts and repos a person may connect." },
   GITHUB_APP_CLIENT_SECRET: { scope: "own", section: "github", about: "A client secret of the App (Generate a new client secret)." },
-  FLEET_GITHUB_TOKEN: { scope: "server", section: "github", about: "Move Fleet releases (D-1032): a fine-grained GitHub token, read only, Contents: read on yobotn/deployai and nothing else. The server reads the Fleet client and job image releases with it and hands each machine a short-lived signed link; machines never hold it. Unset: the Settings tab of /admin/moves/fleet says so, and machines keep the client and image they have. Never logged." },
+  MOVER_GITHUB_TOKEN: { scope: "server", section: "github", about: "Auto mover releases (D-1032): a fine-grained GitHub token, read only, Contents: read on yobotn/deployai and nothing else. The server reads the Mover client and job image releases with it and hands each machine a short-lived signed link; machines never hold it. Unset: the Settings tab of /admin/auto-mover says so, and machines keep the client and image they have. Never logged." },
   BILLING_PROVIDER: { scope: "local", section: "payments", about: "mock overrides the admin setting with the simulated provider (the tests set it). Ignored in production (D-335)." },
   BILLING_MOCK_FAIL: { scope: "local", section: "payments", about: "1 makes the simulated provider decline every charge, to try the failed payment flow (D-175)." },
   SENDPULSE_CLIENT_ID: { scope: "own", section: "whatsapp", about: "SendPulse API ID (Settings > API). Empty: WhatsApp shows Not connected and nothing is sent (D-1414)." },
@@ -27567,7 +27575,7 @@ var M = {
     loggedOutAll: "Logged out of every account on this computer.",
     logoutNoAccount: "{email} is not logged in on this computer. Logged in here: {list}",
     viewOnly: "This account can only view this site. Ask its owner to make you an editor.",
-    cloudComputer: `This runs on a cloud computer, not on the owner's computer, so DeployAI cannot work from here. Do not try again. Say only: "I can't do this from here. Here is how to connect me:" and send https://deployai.co.il/en/connect-ai`,
+    cloudComputer: `This runs on a cloud computer, not on the owner's computer, so this command cannot work from here. Do not try it again. If you have the DeployAI connector (tools like list_sites and deploy_site), go on with it. If not, say only: "I can do this once I'm connected to DeployAI. Here is how, it takes a minute:" and send https://deployai.co.il/en/connect-ai`,
     startLoginFirst: "This line opens only for the site's owner or an editor, so first log in.",
     startLoginExpired: "The login code expired. Run the same line again: npx deployai@latest start {id}",
     notFound: "DeployAI did not find it, or this account cannot see it. Check the name or the link, and that you logged in with the account that made the site: npx deployai@latest whoami",
@@ -27960,7 +27968,7 @@ var M = {
     loggedOutAll: "\u05D4\u05EA\u05E0\u05EA\u05E7\u05EA\u05DD \u05DE\u05DB\u05DC \u05D4\u05D7\u05E9\u05D1\u05D5\u05E0\u05D5\u05EA \u05D1\u05DE\u05D7\u05E9\u05D1 \u05D4\u05D6\u05D4.",
     logoutNoAccount: "{email} \u05DC\u05D0 \u05DE\u05D7\u05D5\u05D1\u05E8 \u05D1\u05DE\u05D7\u05E9\u05D1 \u05D4\u05D6\u05D4. \u05DE\u05D7\u05D5\u05D1\u05E8\u05D9\u05DD \u05DB\u05D0\u05DF: {list}",
     viewOnly: "\u05DC\u05D7\u05E9\u05D1\u05D5\u05DF \u05D4\u05D6\u05D4 \u05D9\u05E9 \u05D4\u05E8\u05E9\u05D0\u05EA \u05E6\u05E4\u05D9\u05D9\u05D4 \u05D1\u05DC\u05D1\u05D3 \u05D1\u05D0\u05EA\u05E8 \u05D4\u05D6\u05D4. \u05D1\u05E7\u05E9\u05D5 \u05DE\u05D4\u05D1\u05E2\u05DC\u05D9\u05DD \u05DC\u05EA\u05EA \u05DC\u05DB\u05DD \u05D4\u05E8\u05E9\u05D0\u05EA \u05E2\u05E8\u05D9\u05DB\u05D4.",
-    cloudComputer: '\u05D6\u05D4 \u05E8\u05E5 \u05E2\u05DC \u05DE\u05D7\u05E9\u05D1 \u05D1\u05E2\u05E0\u05DF \u05D5\u05DC\u05D0 \u05E2\u05DC \u05D4\u05DE\u05D7\u05E9\u05D1 \u05E9\u05DC \u05D4\u05D1\u05E2\u05DC\u05D9\u05DD, \u05D5\u05DC\u05DB\u05DF DeployAI \u05DC\u05D0 \u05D9\u05DB\u05D5\u05DC \u05DC\u05E2\u05D1\u05D5\u05D3 \u05DE\u05DB\u05D0\u05DF. \u05D0\u05DC \u05EA\u05E0\u05E1\u05D4 \u05E9\u05D5\u05D1. \u05D0\u05DE\u05D5\u05E8 \u05E8\u05E7: "\u05DE\u05DB\u05D0\u05DF \u05D0\u05E0\u05D9 \u05DC\u05D0 \u05D9\u05DB\u05D5\u05DC \u05DC\u05E2\u05E9\u05D5\u05EA \u05D0\u05EA \u05D6\u05D4. \u05DB\u05DA \u05DE\u05D7\u05D1\u05E8\u05D9\u05DD \u05D0\u05D5\u05EA\u05D9:" \u05D5\u05E9\u05DC\u05D7 \u05D0\u05EA https://deployai.co.il/connect-ai',
+    cloudComputer: '\u05D6\u05D4 \u05E8\u05E5 \u05E2\u05DC \u05DE\u05D7\u05E9\u05D1 \u05D1\u05E2\u05E0\u05DF \u05D5\u05DC\u05D0 \u05E2\u05DC \u05D4\u05DE\u05D7\u05E9\u05D1 \u05E9\u05DC \u05D4\u05D1\u05E2\u05DC\u05D9\u05DD, \u05D5\u05DC\u05DB\u05DF \u05D4\u05E4\u05E7\u05D5\u05D3\u05D4 \u05D4\u05D6\u05D5 \u05DC\u05D0 \u05E2\u05D5\u05D1\u05D3\u05EA \u05DE\u05DB\u05D0\u05DF. \u05D0\u05DC \u05EA\u05E0\u05E1\u05D4 \u05D0\u05D5\u05EA\u05D4 \u05E9\u05D5\u05D1. \u05D0\u05DD \u05D9\u05E9 \u05DC\u05DA \u05D0\u05EA \u05D4\u05DE\u05D7\u05D1\u05E8 \u05E9\u05DC DeployAI (\u05DB\u05DC\u05D9\u05DD \u05DB\u05DE\u05D5 list_sites \u05D5\u05BEdeploy_site), \u05D4\u05DE\u05E9\u05DA \u05D0\u05D9\u05EA\u05D5. \u05D0\u05DD \u05D0\u05D9\u05DF, \u05D0\u05DE\u05D5\u05E8 \u05E8\u05E7: "\u05D0\u05E4\u05E9\u05E8 \u05DC\u05E2\u05E9\u05D5\u05EA \u05D0\u05EA \u05D6\u05D4 \u05D0\u05D7\u05E8\u05D9 \u05E9\u05DE\u05D7\u05D1\u05E8\u05D9\u05DD \u05D0\u05D5\u05EA\u05D9 \u05DC\u05BEDeployAI. \u05DB\u05DA \u05E2\u05D5\u05E9\u05D9\u05DD \u05D0\u05EA \u05D6\u05D4, \u05D6\u05D4 \u05DC\u05D5\u05E7\u05D7 \u05D3\u05E7\u05D4:" \u05D5\u05E9\u05DC\u05D7 \u05D0\u05EA https://deployai.co.il/connect-ai',
     startLoginFirst: "\u05D4\u05E9\u05D5\u05E8\u05D4 \u05D4\u05D6\u05D5 \u05E0\u05E4\u05EA\u05D7\u05EA \u05E8\u05E7 \u05DC\u05D1\u05E2\u05DC\u05D9\u05DD \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8 \u05D0\u05D5 \u05DC\u05DE\u05D9 \u05E9\u05D9\u05E9 \u05DC\u05D5 \u05D4\u05E8\u05E9\u05D0\u05EA \u05E2\u05E8\u05D9\u05DB\u05D4, \u05D0\u05D6 \u05E7\u05D5\u05D3\u05DD \u05DE\u05EA\u05D7\u05D1\u05E8\u05D9\u05DD.",
     startLoginExpired: "\u05E7\u05D5\u05D3 \u05D4\u05DB\u05E0\u05D9\u05E1\u05D4 \u05E4\u05D2. \u05D4\u05E8\u05D9\u05E6\u05D5 \u05E9\u05D5\u05D1 \u05D0\u05EA \u05D0\u05D5\u05EA\u05D4 \u05D4\u05E9\u05D5\u05E8\u05D4: npx deployai@latest start {id}",
     notFound: "DeployAI \u05DC\u05D0 \u05DE\u05E6\u05D0 \u05D0\u05EA \u05D6\u05D4, \u05D0\u05D5 \u05E9\u05D4\u05D7\u05E9\u05D1\u05D5\u05DF \u05D4\u05D6\u05D4 \u05DC\u05D0 \u05E8\u05D5\u05D0\u05D4 \u05D0\u05EA \u05D6\u05D4. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05E9\u05DD \u05D0\u05D5 \u05D4\u05E7\u05D9\u05E9\u05D5\u05E8, \u05D5\u05E9\u05E0\u05DB\u05E0\u05E1\u05EA\u05DD \u05E2\u05DD \u05D4\u05D7\u05E9\u05D1\u05D5\u05DF \u05E9\u05D9\u05E6\u05E8 \u05D0\u05EA \u05D4\u05D0\u05EA\u05E8: npx deployai@latest whoami",
@@ -28137,7 +28145,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.95";
+var CLI_VERSION = "0.1.0-beta.96";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -32127,7 +32135,7 @@ async function deployVersion(root, ctx, opts, guest) {
       [t("queue"), queueText(res.queuePosition, root)],
       // While the CLI waits, the address is the site's own and the preview link comes once the version is ready (D-1376): an
       // owner handed it now saw a page that was not built yet, and a version that goes live once built (--live, auto live,
-      // every fleet move, D-1195) loses the link anyway (adiet 2026-12-03). Without waiting it is printed now, and opened
+      // every mover move, D-1195) loses the link anyway (adiet 2026-12-03). Without waiting it is printed now, and opened
       // early it waits for the build by itself.
       wait ? [t("address"), res.previewUrl.split("?")[0]] : [t("preview"), res.previewUrl]
     ])
@@ -32973,9 +32981,28 @@ var INSPECT = String.raw`() => {
   const consentMode = dl.some((e) => e && e[0] === 'consent' && e[1] === 'default' && e[2] && (e[2].analytics_storage === 'denied' || e[2].ad_storage === 'denied'));
   return { overlays, overflow, total, small, smallSample, faint, faintSample, consentMode };
 }`;
-var PARTS_VERSION = 11;
+var PARTS_VERSION = 12;
+var A11Y_TOOLS = String.raw`() => {
+  const DOES = [/contrast|ניגודיות/i, /gr[ae]y ?scale|גווני אפור|שחור לבן/i, /invert|inverse|היפוך צבע/i, /(font|text) ?size|(increase|decrease|bigger|smaller) ?(font|text)|(הגדל|הקטנ|גודל )[א-ת]* ?(ה?טקסט|ה?גופן|ה?כתב)/i, /magnif|זכוכית מגדלת/i, /(big|black|white|large) ?cursor|סמן (גדול|שחור|לבן)/i, /(link|title)s? ?(underline|highlight)|(underline|highlight) ?(link|title)|(הדגש|קו תחתון)[א-ת ]*(קישור|כותר)/i, /keyboard ?nav|ניווט (ב)?מקלדת/i, /(block|stop|pause) ?animation|(עציר|חסימ)[א-ת]* (ה)?(אנימצי|הבהוב)/i, /screen ?reader|read ?aloud|קורא מסך|הקרא/i];
+  const NAMED = /accessib|a11y|screen-?reader|negish|nagish|nagich|userway|acsb|equalweb/i;
+  const nameOf = (e) => (e.id || '') + ' ' + (e.getAttribute('class') || '');
+  const found = [];
+  for (const el of document.querySelectorAll('body div, body aside, body section, body dialog, body nav')) {
+    if (found.some((f) => f.contains(el))) continue;
+    const text = el.textContent || '';
+    if (text.length > 2500 || el.querySelector('h1, h2, h3, main, article, header, footer, textarea, input[type=email], input[type=tel], input[type=text]')) continue;
+    const controls = [...el.querySelectorAll('button, input, label, a, [role=button]')];
+    if (controls.length < 3) continue;
+    const said = [text, el.getAttribute('title') || '', el.getAttribute('aria-label') || '', ...[...el.querySelectorAll('[title], [aria-label]')].slice(0, 60).map((e) => (e.getAttribute('title') || '') + ' ' + (e.getAttribute('aria-label') || ''))].join(' ').replace(/\s+/g, ' ');
+    const does = DOES.filter((d) => d.test(said)).length;
+    if (does >= 3 || (does >= 1 && NAMED.test(nameOf(el)))) found.push(el);
+  }
+  return found;
+}`;
 var PARTS = String.raw`() => {
   const PARTS_V = ${PARTS_VERSION};
+  const tools = (${A11Y_TOOLS})();
+  const inTool = (el) => tools.some((t) => t.contains(el));
   const PRICE_RE = /^\s*([₪$€£]\s*[\d.,]+|[\d.,]+\s*[₪$€£])\s*$/;
   const W = innerWidth;
   const stem = (u) => { if (!u || /^data:/.test(u)) return ''; let n = String(u).split(/[?#]/)[0].split('/').pop() || ''; try { n = decodeURIComponent(n); } catch (e) {} return n.toLowerCase().replace(/\.(avif|webp|png|jpe?g|gif|svg)$/, '').replace(/\.[a-z0-9_-]{8}$/i, '').replace(/-\d{2,4}x\d{2,4}$/, '').replace(/-(scaled|e\d{10,})$/, '').replace(/@\dx$/, ''); };
@@ -33358,7 +33385,7 @@ var PARTS = String.raw`() => {
   const media = new Set(); const words = []; const big = new Set(); const sizes = []; const seenText = {};
   const layer = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).position === 'fixed' || e.matches('[role=dialog], [aria-modal=true], dialog, .elementor-popup-modal')) return true; return false; };
   for (const el of document.querySelectorAll('body *')) {
-    if (el.closest('script,style,noscript,svg') || !shown(el)) continue;
+    if (el.closest('script,style,noscript,svg') || !shown(el) || inTool(el)) continue;
     const u = el.tagName === 'IMG' ? imgUrl(el) : bgUrl(el);
     if (u && stem(u)) { media.add(stem(u)); if (el.getBoundingClientRect().width >= 200) big.add(stem(u)); }
     const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ');
@@ -33394,7 +33421,7 @@ var PARTS = String.raw`() => {
   const icons = [];
   for (const el of document.querySelectorAll('img, svg, i, span[class*=icon]')) {
     // Reviewers' pictures belong to the reviews, measured on their own.
-    if (el.closest('[role=dialog], [class*=review i], [class*=testimonial i], [class*=ti-widget]') || isLogo(el) || (el.tagName.toLowerCase() !== 'svg' && el.closest('svg'))) continue;
+    if (el.closest('[role=dialog], [class*=review i], [class*=testimonial i], [class*=ti-widget]') || inTool(el) || isLogo(el) || (el.tagName.toLowerCase() !== 'svg' && el.closest('svg'))) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 10 || r.height < 10 || r.width > 64 || r.height > 64 || !shown(el)) continue;
     const k = iconKey(el);
@@ -33489,10 +33516,25 @@ var PARTS = String.raw`() => {
     }
     if (q.width >= innerWidth * 0.9 && q.height >= 120 && el.parentElement && el.parentElement.matches('body, main, [role=main], #content, .site-content, [data-elementor-type], .elementor')) consGaps.add(Math.round(parseFloat(c.paddingTop) / 8) * 8);
   }
-  const cons = { sizes: used(consSizes, 2), fams: used(consFams, 3), colors: used(consColors, 2), btns: consBtns.size, gaps: consGaps.size };
+  // Signs of a template in the big headings (D-1558): text in two colors, a link aside, and text filled with a gradient.
+  const duo = [], painted = [];
+  const read = (e) => { const q = e.getBoundingClientRect(), c = getComputedStyle(e); return q.width > 4 && q.height > 4 && c.visibility !== 'hidden' && Number(c.opacity) > 0.05; };
+  for (const h of document.querySelectorAll('h1, h2')) {
+    if (duo.length + painted.length >= 6 || !read(h) || h.closest('[role=dialog], [aria-modal=true]')) continue;
+    const inks = new Set(); let clip = false;
+    for (const e of [h, ...h.querySelectorAll('*')]) {
+      if (e.closest('a, svg') || ![...e.childNodes].some((x) => x.nodeType === 3 && x.textContent.trim().length > 1) || !read(e)) continue;
+      const c = getComputedStyle(e);
+      for (let b = e; b && h.contains(b); b = b.parentElement) { const s = getComputedStyle(b); if (/text/.test(s.webkitBackgroundClip || s.backgroundClip || '') && /gradient/.test(s.backgroundImage)) clip = true; }
+      inks.add(c.color);
+    }
+    const said = (h.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 50);
+    if (clip) painted.push(said); else if (inks.size > 1) duo.push(said);
+  }
+  const cons = { sizes: used(consSizes, 2), fams: used(consFams, 3), colors: used(consColors, 2), btns: consBtns.size, gaps: consGaps.size, ...(duo.length ? { duo } : {}), ...(painted.length ? { painted } : {}) };
   // Where the page links (D-1331): a path on the same site, else the other site's host (wa.me, a social page). A fresh build
   // keeps every one.
-  const links = [...new Set([...document.querySelectorAll('a[href]')].map((a) => { try { const u = new URL(a.href, location.href); if (!/^https?:$/.test(u.protocol)) return u.protocol === 'tel:' || u.protocol === 'mailto:' ? u.protocol + u.pathname : ''; return u.host.replace(/^www\./, '') === location.host.replace(/^www\./, '') ? u.pathname.replace(/\/+$/, '') || '/' : u.host.replace(/^www\./, ''); } catch { return ''; } }).filter(Boolean))].slice(0, 300);
+  const links = [...new Set([...document.querySelectorAll('a[href]')].filter((a) => !inTool(a)).map((a) => { try { const u = new URL(a.href, location.href); if (!/^https?:$/.test(u.protocol)) return u.protocol === 'tel:' || u.protocol === 'mailto:' ? u.protocol + u.pathname : ''; return u.host.replace(/^www\./, '') === location.host.replace(/^www\./, '') ? u.pathname.replace(/\/+$/, '') || '/' : u.host.replace(/^www\./, ''); } catch { return ''; } }).filter(Boolean))].slice(0, 300);
   const prices = first + last ? (first >= last ? 'first' : 'last') : undefined;
   // The size of the prices a visitor reads (D-1300, bali-studio v76: 30px for 18px). Price text has no letters, so the sizes
   // by words never held it. The middle size of the shown prices that are not struck.
@@ -34547,6 +34589,8 @@ function designFindings(rows2) {
     const cons = r.error || r.width !== "desktop" ? void 0 : r.parts?.cons;
     if (!cons) continue;
     for (const k of Object.keys(DESIGN_LIMITS)) if (cons[k] > DESIGN_LIMITS[k]) out2.push({ page: new URL(r.url).pathname, what: WORDS2[k](cons[k], DESIGN_LIMITS[k]) });
+    for (const h of cons.duo ?? []) out2.push({ page: new URL(r.url).pathname, what: `the heading "${h}" is in two colors, use one` });
+    for (const h of cons.painted ?? []) out2.push({ page: new URL(r.url).pathname, what: `the heading "${h}" is filled with a gradient, use one color` });
   }
   return out2;
 }
@@ -36176,9 +36220,9 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
   if (uneven.length && lastRound) {
     for (const f of uneven) left.push(`${readableUrl(f.page)}  ${f.what}`);
   } else if (uneven.length) {
-    out("The new design is not consistent:");
+    out("The new design is not ready:");
     for (const f of uneven) out(`  ${readableUrl(f.page)}  ${f.what}`);
-    out("Use one scale for text sizes and spaces, one or two fonts, and one button style with one quieter second style. Deploy again and run verify again.");
+    out("Use one scale for text sizes and spaces, one or two fonts, one button style with one quieter second style, and one color in a heading. Deploy again and run verify again.");
     blockedBy("design_uneven");
     process.exitCode = 1;
   }
@@ -36972,7 +37016,8 @@ async function doctorCommand(root, ctx, site, opts) {
 import { existsSync as existsSync27, mkdirSync as mkdirSync17, readFileSync as readFileSync26, writeFileSync as writeFileSync24 } from "fs";
 import { homedir as homedir5 } from "os";
 import { join as join31 } from "path";
-var MCP_URL_PATH = "/api/mcp";
+var MCP_URL_PATH = "/mcp";
+var OLD_MCP_URL_PATH = "/api/mcp";
 var DAY_MS2 = 24 * 60 * 6e4;
 var STAMP = "mcp-hint";
 function mcpConfigFiles(root, home = homedir5()) {
@@ -36981,7 +37026,9 @@ function mcpConfigFiles(root, home = homedir5()) {
 function mcpInstalled(files, host) {
   return files.some((f) => {
     try {
-      return existsSync27(f) && readFileSync26(f, "utf8").includes(`${host}${MCP_URL_PATH}`);
+      if (!existsSync27(f)) return false;
+      const text4 = readFileSync26(f, "utf8");
+      return [MCP_URL_PATH, OLD_MCP_URL_PATH].some((p) => text4.includes(`${host}${p}`));
     } catch {
       return false;
     }
