@@ -14,9 +14,9 @@ import { Command, CommanderError } from "commander";
 var VAT_RATE = 0.18;
 var ADDON_WAVES = [
   [["redesign", "code-quality"]],
-  [["dashboard", "legal", "sso"], ["ux", "responsive", "graphics"]],
+  [["dashboard", "legal"], ["ux", "responsive", "graphics"]],
   [["language"]],
-  [["security"], ["accessibility"], ["store", "bookings", "members", "exposure"], ["performance"]]
+  [["security"], ["accessibility"], ["exposure"], ["performance"]]
 ];
 var addonWave = (key2) => {
   const i = ADDON_WAVES.findIndex((w) => w.some((lane) => lane.includes(key2)));
@@ -740,8 +740,18 @@ function firstConfig(p, names2) {
   }
   return null;
 }
+function withoutBlockComments(src) {
+  let out2 = "";
+  for (let at = 0; ; ) {
+    const open2 = src.indexOf("/*", at);
+    const close = open2 < 0 ? -1 : src.indexOf("*/", open2 + 2);
+    if (close < 0) return out2 + src.slice(at);
+    out2 += `${src.slice(at, open2)} `;
+    at = close + 2;
+  }
+}
 function stripConfigComments(src) {
-  return src.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:'"\\])\/\/[^\n]*/g, "$1");
+  return withoutBlockComments(src).replace(/(^|[^:'"\\])\/\/[^\n]*/g, "$1");
 }
 function detectFramework(p) {
   const has2 = (d) => Object.prototype.hasOwnProperty.call(p.deps, d);
@@ -832,7 +842,10 @@ function frameworkDisplay(d) {
   return s;
 }
 function normalizeRel(p) {
-  return p.replace(/\\/g, "/").replace(/^(\.\/)+/, "").replace(/^\/+/, "").replace(/\/+$/, "");
+  const s = p.replace(/\\/g, "/").replace(/^(\.\/)+/, "").replace(/^\/+/, "");
+  let end = s.length;
+  while (end > 0 && s[end - 1] === "/") end--;
+  return s.slice(0, end);
 }
 function jsoncToJson(src) {
   let out2 = "";
@@ -869,7 +882,7 @@ function durableObjectsOf(v) {
 }
 function tomlDurableObjects(value2) {
   const q = (t, k) => new RegExp(`\\b${k}\\s*=\\s*(?:"([^"]+)"|'([^']+)')`).exec(t);
-  return [...value2.matchAll(/\{([^}]*)\}/g)].map((m) => {
+  return [...value2.matchAll(/\{([^{}]*)\}/g)].map((m) => {
     const t = m[1];
     const pick2 = (k) => {
       const r = q(t, k);
@@ -924,12 +937,16 @@ function tomlString(v) {
   const m = /^\s*(?:"((?:[^"\\]|\\.)*)"|'([^']*)')/.exec(v);
   return m ? m[1] ?? m[2] ?? "" : null;
 }
+function tomlCode(raw) {
+  const at = raw.search(/\s#/);
+  return (raw.startsWith("#") ? "" : at === -1 ? raw : raw.slice(0, at)).trim();
+}
 function parseWranglerToml(text4) {
   const decl = { d1: [], r2: [], vars: [], main: null, assetsDir: null, compatibilityDate: null, compatibilityFlags: [], durableObjects: [], crons: [], queues: { producers: [], consumers: [] } };
   let section = "";
   let cronLines = false;
   for (const rawLine of text4.split(/\r?\n/)) {
-    const line = rawLine.replace(/\s+#.*$/, "").replace(/^#.*$/, "").trim();
+    const line = tomlCode(rawLine);
     if (!line) continue;
     if (cronLines) {
       for (const m of line.matchAll(/"([^"]*)"|'([^']*)'/g)) decl.crons.push((m[1] ?? m[2]).trim());
@@ -963,7 +980,7 @@ function parseWranglerToml(text4) {
         const target = key2 === "d1_databases" ? decl.d1 : decl.r2;
         for (const m of value2.matchAll(/binding\s*=\s*(?:"([^"]+)"|'([^']+)')/g)) target.push({ binding: m[1] ?? m[2] });
       }
-      if (key2 === "vars") for (const m of value2.matchAll(/([\w-]+)\s*=/g)) decl.vars.push(m[1]);
+      if (key2 === "vars") for (const m of value2.matchAll(/(?<![\w-])([\w-]+)\s*=/g)) decl.vars.push(m[1]);
       if (key2 === "durable_objects") decl.durableObjects.push(...tomlDurableObjects(value2));
     } else if (section === "durable_objects" && key2 === "bindings") {
       decl.durableObjects.push(...tomlDurableObjects(value2));
@@ -21371,7 +21388,7 @@ var SECRET_PATTERNS = [
   { re: /\bsk-ant-[A-Za-z0-9_-]{20,}/, kind: "Anthropic key" },
   { re: /\bsk-(?:proj-)?[A-Za-z0-9]{32,}/, kind: "OpenAI key" },
   { re: /\bSG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}/, kind: "SendGrid key" },
-  { re: /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?):\/\/[^:\s'"`/]+:([^@\s'"`]+)@/g, kind: "database password" }
+  { re: /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?):\/\/[^:\s'"`/]{1,256}:([^@\s'"`]{1,512})@/g, kind: "database password" }
 ];
 var SECRET_PLACEHOLDER = /^(?:password|passwd|pass|pwd|secret|changeme|example|x+|\*+|<[^>]*>|\[[^\]]*\])$|\$\{|\$[A-Z_]/i;
 var SECRET_SCAN_MAX_BYTES = 1024 * 1024;
@@ -21431,7 +21448,7 @@ var SAFE_NAME = /^(?:package(?:-lock)?\.json|pnpm-lock\.yaml|tsconfig\.json|wran
 var FILE_NAME = /(?<![\w[])[\w@-][\w.@-]*\.(?:tsx?|jsx?|mjs|cjs|mts|cts|vue|svelte|astro|jsonc?|ya?ml|toml|html?|css|scss|md|txt|env|sql|db|sqlite|png|jpe?g|gif|webp|svg|pdf|csv|log|lock|zip|gz|tar)\b/gi;
 var SCRUB_RULES = [
   [/\b[a-z][a-z0-9+.-]*:\/\/[^\s'"`<>)]+/gi, "[address]"],
-  [/[\w.+-]+@(?:[\w-]+\.)+[a-z]{2,}\b/gi, "[email]"],
+  [/[\w.+-]{1,100}@(?:[\w-]+\.)+[a-z]{2,}\b/gi, "[email]"],
   [/\b([A-Z][A-Z0-9_]{2,})=(?:"[^"]*"|'[^']*'|\S+)/g, "$1=[value]"],
   [/\b[a-zA-Z]:[\\/][^\s'"`,;)]*/g, "[path]"],
   [/(?<=^|[\s'"`(=:])(?:~|\.{1,2})?[\\/][^\s'"`,;)]+/g, "[path]"],
@@ -21447,7 +21464,7 @@ function secretKindIn(text4) {
   return SECRET_PATTERNS.find((p) => findSecretLine(text4, p.re) !== null)?.kind ?? null;
 }
 function scrubText(text4, max) {
-  let out2 = text4;
+  let out2 = text4.slice(0, Math.max(4e3, max * 4));
   for (const { re } of SECRET_PATTERNS) out2 = out2.replace(new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`), "[secret]");
   for (const [re, to] of SCRUB_RULES) out2 = out2.replace(re, to);
   out2 = out2.replace(FILE_NAME, (name) => SAFE_NAME.test(name) ? name : "[file]");
@@ -21644,14 +21661,14 @@ var AddonItem = external_exports.object({
   name: external_exports.string(),
   owned: external_exports.boolean(),
   status: AddonRunStatus,
-  /** Its work no longer matches the live site (D-683); status is then todo. */
+  /** From servers before D-1617: its work no longer matches the live site. */
   outdated: external_exports.boolean().optional(),
   /** The live code already holds it (D-820). */
   inSite: external_exports.boolean().optional(),
-  /** What went live since it ran (D-820), the agent's clue to whether it touched the add-on's topic. */
+  /** What went live since it ran (D-820), the agent's clue to whether it touched the playbook's topic. */
   changes: external_exports.array(external_exports.object({ number: external_exports.number(), message: external_exports.string() })).optional(),
   lastRunAt: external_exports.string().nullable(),
-  /** Null when owned. */
+  /** Always null: nothing is sold (D-1616). */
   buyUrl: external_exports.string().nullable()
 });
 var AddonsResponse = external_exports.object({
@@ -21863,7 +21880,7 @@ var ARCH_NODES = [
   { id: "payments", kind: "external", zone: "services", label: "Payment provider (Cardcom)", summary: "\u05E7\u05D0\u05E8\u05D3\u05E7\u05D5\u05DD \u05DB\u05D1\u05E8\u05D9\u05E8\u05EA \u05DE\u05D7\u05D3\u05DC, \u05D5\u05E0\u05D1\u05D7\u05E8 \u05D1\u05D4\u05D2\u05D3\u05E8\u05D5\u05EA \u05D4\u05D0\u05D3\u05DE\u05D9\u05DF (\u05D0\u05D5 \u05DE\u05D3\u05D5\u05DE\u05D4 \u05DC\u05D1\u05D3\u05D9\u05E7\u05D5\u05EA). \u05D4\u05DB\u05E8\u05D8\u05D9\u05E1 \u05DE\u05D5\u05E7\u05DC\u05D3 \u05D1\u05D3\u05E3 \u05D4\u05DE\u05D0\u05D5\u05D1\u05D8\u05D7 \u05E9\u05DC \u05E7\u05D0\u05E8\u05D3\u05E7\u05D5\u05DD \u05D5\u05E0\u05E9\u05DE\u05E8 \u05DB\u05D8\u05D5\u05E7\u05DF \u05DE\u05D5\u05E6\u05E4\u05DF, \u05DB\u05DC \u05D7\u05D9\u05D5\u05D1 \u05E2\u05DD \u05DE\u05E4\u05EA\u05D7 \u05D0\u05D9\u05D3\u05DE\u05E4\u05D5\u05D8\u05E0\u05D8\u05D9\u05D5\u05EA, \u05D5\u05E7\u05D0\u05E8\u05D3\u05E7\u05D5\u05DD \u05DE\u05E4\u05D9\u05E7\u05D4 \u05D7\u05E9\u05D1\u05D5\u05E0\u05D9\u05EA \u05DE\u05E1 \u05DC\u05DB\u05DC \u05D7\u05D9\u05D5\u05D1 \u05D5\u05D7\u05E9\u05D1\u05D5\u05E0\u05D9\u05EA \u05D6\u05D9\u05DB\u05D5\u05D9 \u05DC\u05DB\u05DC \u05D4\u05D7\u05D6\u05E8.", summaryEn: "Cardcom by default, chosen in admin settings (or simulated for tests). The card is typed on the secure Cardcom page and saved as a sealed token, every charge carries an idempotency key, and Cardcom issues a tax invoice per charge and a credit invoice per refund.", code: ["apps/web/src/server/billing/provider.ts", "apps/web/src/server/billing/cardcom.ts", "apps/web/src/server/billing/card-pages.ts", "apps/web/src/app/api/billing/card"], env: ["BILLING_PROVIDER", "BILLING_MOCK_FAIL", "CARDCOM_TERMINAL", "CARDCOM_API_NAME", "CARDCOM_API_PASSWORD", "CARDCOM_INVOICES", "CARDCOM_CSS_URL", "CARDCOM_TOKEN_KEY", "CARDCOM_DEPARTMENT_ID"], portability: "Payments", decisions: ["D-175", "D-292"] },
   { id: "registrar", kind: "external", zone: "services", label: "Domain registrars (Cloudflare, LiveDNS)", summary: "\u05E7\u05E0\u05D9\u05D9\u05EA \u05D3\u05D5\u05DE\u05D9\u05D9\u05E0\u05D9\u05DD \u05DC\u05D0\u05EA\u05E8: \u05DB\u05DC \u05E9\u05DD \u05D4\u05D5\u05DC\u05DA \u05DC\u05E8\u05E9\u05DD \u05D4\u05D6\u05D5\u05DC \u05D1\u05D9\u05D5\u05EA\u05E8 \u05E9\u05E4\u05D5\u05E2\u05DC, \u05DB\u05DC \u05E8\u05E9\u05DD \u05D1\u05E2\u05DC\u05D5\u05EA \u05D5\u05D1\u05E2\u05DE\u05DC\u05D4 \u05DE\u05E9\u05DC\u05D5 (Cloudflare \u05D1\u05D3\u05D5\u05DC\u05E8\u05D9\u05DD \u05DC\u05DB\u05DC \u05E9\u05DD, LiveDNS \u05DE\u05E0\u05E7\u05D5\u05D3\u05D5\u05EA \u05E7\u05E8\u05D3\u05D9\u05D8 \u05DC\u05E4\u05D9 \u05D4\u05DE\u05D7\u05D9\u05E8\u05D5\u05DF \u05E9\u05E0\u05E7\u05E8\u05D0 \u05DB\u05DC \u05D9\u05D5\u05DD, \u05D0\u05D5 \u05D9\u05D3\u05E0\u05D9 \u05DE\u05EA\u05D5\u05E8 \u05D4\u05E6\u05D5\u05D5\u05EA), \u05DE\u05D7\u05D9\u05E8 \u05DB\u05DC \u05E1\u05D9\u05D5\u05DE\u05EA \u05E0\u05D1\u05D3\u05E7 \u05DB\u05DC \u05D9\u05D5\u05DD (\u05D5\u05D0\u05E4\u05E9\u05E8 \u05DC\u05DB\u05D1\u05D5\u05EA \u05E1\u05D9\u05D5\u05DE\u05D5\u05EA), \u05E8\u05D9\u05E9\u05D5\u05DD \u05D0\u05D7\u05D3 \u05DC\u05DB\u05DC \u05D4\u05D6\u05DE\u05E0\u05D4, \u05D9\u05D5\u05DE\u05DF \u05E7\u05E8\u05D9\u05D0\u05D5\u05EA \u05DC\u05DB\u05DC \u05D4\u05D6\u05DE\u05E0\u05D4, \u05D5\u05D7\u05D9\u05D3\u05D5\u05E9 \u05E9\u05E0\u05EA\u05D9 \u05D0\u05E6\u05DC \u05D0\u05D5\u05EA\u05D5 \u05E8\u05E9\u05DD. \u05DC\u05D3\u05D5\u05DE\u05D9\u05D9\u05DF \u05E9\u05E0\u05E7\u05E0\u05D4: \u05D3\u05D5\u05D0\u05E8 \u05D3\u05E8\u05DA Cloudflare Email Routing.", summaryEn: "Buying domains for a site: each name goes to the cheapest registrar that is on, each with its own cost and fee (Cloudflare in dollars per name, LiveDNS from credit points priced by its list, read daily, or by hand from the team queue), the price of every extension checked daily (some can be turned off), one registration per order, a call log per order, yearly renewal at the same registrar. For a bought domain: email through Cloudflare Email Routing.", code: ["apps/web/src/server/registrar.ts", "apps/web/src/server/registrar-livedns.ts", "apps/web/src/server/registrar-log.ts", "apps/web/src/server/domain-sales.ts", "apps/web/src/server/domain-extensions.ts", "apps/web/src/server/domain-email.ts", "apps/web/src/server/billing/services.ts"], env: ["CF_REGISTRAR_TOKEN", "LIVEDNS_USER", "LIVEDNS_PASSWORD"], decisions: ["D-299", "D-300", "D-301", "D-458", "D-486", "D-489", "D-491"] },
   { id: "mailbox-providers", kind: "external", zone: "services", label: "Mailbox providers (Google Workspace, Zoho Mail)", summary: "\u05EA\u05D9\u05D1\u05D5\u05EA \u05D3\u05D5\u05D0\u05E8 \u05E9\u05E0\u05DE\u05DB\u05D5\u05E8 \u05E2\u05DC \u05D3\u05D5\u05DE\u05D9\u05D9\u05DF \u05E9\u05DC \u05D4\u05DC\u05E7\u05D5\u05D7: Google Workspace \u05D3\u05E8\u05DA \u05EA\u05D5\u05DB\u05E0\u05D9\u05EA \u05D4\u05DE\u05E9\u05D5\u05D5\u05E7\u05D9\u05DD \u05D5\u05BEZoho Mail \u05D3\u05E8\u05DA \u05EA\u05D5\u05DB\u05E0\u05D9\u05EA \u05D4\u05E9\u05D5\u05EA\u05E4\u05D9\u05DD, \u05D1\u05D7\u05D9\u05D5\u05D1 \u05D7\u05D5\u05D3\u05E9\u05D9 \u05DC\u05DB\u05DC \u05EA\u05D9\u05D1\u05D4. Google \u05DE\u05D7\u05D5\u05D1\u05E8 \u05D3\u05E8\u05DA Cloud Channel: \u05D4\u05E6\u05D5\u05D5\u05EA \u05DE\u05D6\u05DE\u05D9\u05DF \u05DC\u05DC\u05E7\u05D5\u05D7 \u05D1\u05D3\u05D5\u05DE\u05D9\u05D9\u05E0\u05D9\u05DD, \u05EA\u05D9\u05D1\u05D5\u05EA \u05D3\u05D5\u05D0\u05E8, \u05D5\u05D1\u05DE\u05D7\u05E9\u05D1 \u05D4\u05E4\u05D9\u05EA\u05D5\u05D7 \u05E2\u05D5\u05E0\u05D4 Google \u05DE\u05D3\u05D5\u05DE\u05D4. Zoho \u05E2\u05D5\u05D3 \u05DC\u05D0 \u05E0\u05D1\u05E0\u05D4.", summaryEn: "Mailboxes we sell on the customer domain: Google Workspace through the reseller program and Zoho Mail through the partner program, billed per mailbox per month. Google is connected through Cloud Channel: the team orders for a customer on Domains, Mailboxes, and the laptop gets a simulated Google. Zoho is not built.", code: ["apps/web/src/server/mailbox.ts", "apps/web/src/server/google-channel.ts", "apps/web/src/server/mailbox-orders.ts"], env: ["GOOGLE_RESELLER_KEY", "GOOGLE_RESELLER_ADMIN", "GOOGLE_RESELLER_ACCOUNT", "ZOHO_PARTNER_CLIENT_ID", "ZOHO_PARTNER_CLIENT_SECRET", "ZOHO_PARTNER_REFRESH_TOKEN"], decisions: ["D-547", "D-897"] },
-  { id: "mcp", kind: "external", zone: "services", label: "MCP for AI tools (/mcp)", summary: "ChatGPT \u05D5\u05BEClaude \u05DE\u05EA\u05D7\u05D1\u05E8\u05D9\u05DD \u05D1\u05DC\u05D9 \u05D8\u05E8\u05DE\u05D9\u05E0\u05DC: OAuth \u05E2\u05DD \u05D0\u05D9\u05E9\u05D5\u05E8 \u05D1\u05D3\u05E4\u05D3\u05E4\u05DF, \u05D5\u05D0\u05D6 \u05DB\u05DC\u05D9\u05DD \u05DC\u05E8\u05E9\u05D9\u05DE\u05EA \u05D4\u05D0\u05EA\u05E8\u05D9\u05DD, \u05D1\u05D3\u05D9\u05E7\u05D4, \u05D0\u05D1\u05D7\u05D5\u05DF \u05D1\u05E8\u05D9\u05D0\u05D5\u05EA \u05D4\u05D0\u05EA\u05E8 (diagnose_site, \u05E7\u05E8\u05D9\u05D0\u05D4 \u05D1\u05DC\u05D1\u05D3), \u05D4\u05E2\u05DC\u05D0\u05EA \u05D2\u05E8\u05E1\u05D4 \u05DC\u05EA\u05E6\u05D5\u05D2\u05D4 \u05DE\u05E7\u05D3\u05D9\u05DE\u05D4, \u05D4\u05E8\u05E6\u05EA \u05EA\u05D5\u05E1\u05E4\u05D9\u05DD \u05E9\u05D4\u05D0\u05EA\u05E8 \u05E7\u05E0\u05D4 (\u05D4\u05E7\u05E0\u05D9\u05D9\u05D4 \u05E8\u05E7 \u05D1\u05D0\u05EA\u05E8), \u05D5\u05D4\u05E2\u05DC\u05D0\u05D4 \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8 \u05E8\u05E7 \u05E2\u05DD \u05D4\u05E8\u05E9\u05D0\u05D4 \u05D5\u05D0\u05D9\u05E9\u05D5\u05E8. \u05E2\u05DD \u05D4\u05E8\u05E9\u05D0\u05D5\u05EA \u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA, \u05DB\u05DC\u05D9 \u05DC\u05DB\u05DC \u05E4\u05E2\u05D5\u05DC\u05D4 \u05E9\u05DC \u05D4\u05BEAPI \u05DC\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA.", summaryEn: "ChatGPT and Claude connect without a terminal: OAuth with a browser consent, then tools to list sites, check, diagnose the site health (diagnose_site, read only), upload a version to a preview, run add-ons the site owns (buying stays on the site), and go live only with the permission and a yes. With the app permissions, a tool for each Apps API operation.", code: ["apps/web/src/app/api/mcp/route.ts", "apps/web/src/server/mcp-tools.ts", "apps/web/src/server/mcp-apps.ts", "apps/web/src/server/auth.ts"], decisions: ["D-302", "D-1160"] },
+  { id: "mcp", kind: "external", zone: "services", label: "MCP for AI tools (/mcp)", summary: "ChatGPT \u05D5\u05BEClaude \u05DE\u05EA\u05D7\u05D1\u05E8\u05D9\u05DD \u05D1\u05DC\u05D9 \u05D8\u05E8\u05DE\u05D9\u05E0\u05DC: OAuth \u05E2\u05DD \u05D0\u05D9\u05E9\u05D5\u05E8 \u05D1\u05D3\u05E4\u05D3\u05E4\u05DF, \u05D5\u05D0\u05D6 \u05DB\u05DC\u05D9\u05DD \u05DC\u05E8\u05E9\u05D9\u05DE\u05EA \u05D4\u05D0\u05EA\u05E8\u05D9\u05DD, \u05D1\u05D3\u05D9\u05E7\u05D4, \u05D0\u05D1\u05D7\u05D5\u05DF \u05D1\u05E8\u05D9\u05D0\u05D5\u05EA \u05D4\u05D0\u05EA\u05E8 (diagnose_site, \u05E7\u05E8\u05D9\u05D0\u05D4 \u05D1\u05DC\u05D1\u05D3), \u05D4\u05E2\u05DC\u05D0\u05EA \u05D2\u05E8\u05E1\u05D4 \u05DC\u05EA\u05E6\u05D5\u05D2\u05D4 \u05DE\u05E7\u05D3\u05D9\u05DE\u05D4, \u05D4\u05D4\u05E0\u05D7\u05D9\u05D5\u05EA \u05D4\u05D7\u05D9\u05E0\u05DE\u05D9\u05D5\u05EA \u05DC\u05EA\u05D9\u05E7\u05D5\u05DF \u05DE\u05D4 \u05E9\u05D4\u05D1\u05D3\u05D9\u05E7\u05D4 \u05DE\u05E6\u05D0\u05D4, \u05D5\u05D4\u05E2\u05DC\u05D0\u05D4 \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8 \u05E8\u05E7 \u05E2\u05DD \u05D4\u05E8\u05E9\u05D0\u05D4 \u05D5\u05D0\u05D9\u05E9\u05D5\u05E8. \u05E2\u05DD \u05D4\u05E8\u05E9\u05D0\u05D5\u05EA \u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA, \u05DB\u05DC\u05D9 \u05DC\u05DB\u05DC \u05E4\u05E2\u05D5\u05DC\u05D4 \u05E9\u05DC \u05D4\u05BEAPI \u05DC\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA.", summaryEn: "ChatGPT and Claude connect without a terminal: OAuth with a browser consent, then tools to list sites, check, diagnose the site health (diagnose_site, read only), upload a version to a preview, the free instructions for what our check found, and go live only with the permission and a yes. With the app permissions, a tool for each Apps API operation.", code: ["apps/web/src/app/api/mcp/route.ts", "apps/web/src/server/mcp-tools.ts", "apps/web/src/server/mcp-apps.ts", "apps/web/src/server/auth.ts"], decisions: ["D-302", "D-1160"] },
   { id: "apps-api", kind: "external", zone: "services", label: "Apps API (/api/v1/apps)", summary: "\u05E1\u05E7\u05E8\u05D9\u05E4\u05D8\u05D9\u05DD \u05D5\u05E1\u05D5\u05DB\u05E0\u05D9 AI \u05DE\u05E0\u05D4\u05DC\u05D9\u05DD \u05D0\u05EA \u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA \u05E9\u05DC \u05D1\u05E2\u05DC \u05D4\u05D0\u05EA\u05E8 \u05E2\u05DD \u05DE\u05E4\u05EA\u05D7 API \u05E9\u05DC \u05D4\u05D7\u05E9\u05D1\u05D5\u05DF (dak_): \u05E8\u05E7 \u05D4\u05E4\u05E2\u05D5\u05DC\u05D5\u05EA \u05E9\u05DB\u05DC \u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D4 \u05DE\u05EA\u05D9\u05E8\u05D4, \u05DC\u05E4\u05D9 \u05D4\u05D4\u05E8\u05E9\u05D0\u05D4 \u05D5\u05DC\u05E4\u05D9 \u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA \u05E9\u05E0\u05D1\u05D7\u05E8\u05D5, 60 \u05D1\u05E7\u05E9\u05D5\u05EA \u05D1\u05D3\u05E7\u05D4 \u05DC\u05DE\u05E4\u05EA\u05D7. \u05D4\u05DE\u05E4\u05EA\u05D7 \u05DE\u05D5\u05E6\u05D2 \u05E4\u05E2\u05DD \u05D0\u05D7\u05EA \u05D5\u05E0\u05E9\u05DE\u05E8 \u05E8\u05E7 \u05DB\u05D8\u05D1\u05D9\u05E2\u05D4.", summaryEn: "Scripts and AI agents manage the apps of an owner with an account API key (dak_): only the operations each app lists, by the scope and apps of the key, 60 requests a minute per key. The key shows once and only its hash is kept.", code: ["apps/web/src/server/app-api.ts", "apps/web/src/server/api-keys.ts", "packages/shared/src/app-api.ts"], decisions: ["D-1118", "D-1160"] },
   { id: "npm", kind: "external", zone: "services", label: "npm registry", summary: "\u05DE\u05E4\u05D9\u05E5 \u05D0\u05EA \u05D4\u05BECLI, \u05D5\u05DE\u05DE\u05E0\u05D5 \u05D4\u05D1\u05E0\u05D9\u05D9\u05D4 \u05DE\u05EA\u05E7\u05D9\u05E0\u05D4 \u05EA\u05DC\u05D5\u05D9\u05D5\u05EA.", summaryEn: "Distributes the CLI, and the build installs dependencies from it." },
   { id: "google-sheets", kind: "external", zone: "services", label: "Google Sheets (leads)", summary: "\u05D4\u05D2\u05D9\u05DC\u05D9\u05D5\u05DF \u05E9\u05D8\u05E4\u05E1\u05D9 \u05D4\u05DE\u05D5\u05D3\u05E2\u05D5\u05EA \u05D1\u05E4\u05D9\u05D9\u05E1\u05D1\u05D5\u05E7 \u05DE\u05DE\u05DC\u05D0\u05D9\u05DD: \u05E1\u05E7\u05E8\u05D9\u05E4\u05D8 Apps Script \u05D1\u05EA\u05D5\u05DB\u05D5 \u05E9\u05D5\u05DC\u05D7 \u05DC\u05E0\u05D5 \u05D0\u05EA \u05D4\u05E9\u05D5\u05E8\u05D5\u05EA \u05DB\u05DC 5 \u05D3\u05E7\u05D5\u05EA, \u05D5\u05DB\u05DC \u05E9\u05D5\u05E8\u05D4 \u05D7\u05D3\u05E9\u05D4 \u05D4\u05D5\u05E4\u05DB\u05EA \u05DC\u05DC\u05D9\u05D3. \u05E9\u05D5\u05DD \u05D3\u05D1\u05E8 \u05DC\u05D0 \u05DE\u05E9\u05D5\u05EA\u05E3 \u05D0\u05D9\u05EA\u05E0\u05D5.", summaryEn: "The sheet the Facebook ad forms fill: an Apps Script inside it sends us its rows every 5 minutes, and each new row becomes a lead. Nothing is shared with us.", decisions: ["D-1262", "D-1290", "D-1297"] },
@@ -22035,8 +22052,8 @@ var ARCH_FLOWS = [
   },
   {
     id: "content-sync",
-    label: "\u05E2\u05D3\u05DB\u05D5\u05DF \u05EA\u05D5\u05DB\u05DF: \u05E4\u05E8\u05D5\u05DE\u05E4\u05D8\u05D9\u05DD, \u05DE\u05D9\u05D9\u05DC\u05D9\u05DD, \u05EA\u05D5\u05E1\u05E4\u05D9\u05DD \u05D5\u05DE\u05E1\u05DC\u05D5\u05DC\u05D9\u05DD",
-    labelEn: "Content sync: prompts, emails, add-ons and plans",
+    label: "\u05E2\u05D3\u05DB\u05D5\u05DF \u05EA\u05D5\u05DB\u05DF: \u05E4\u05E8\u05D5\u05DE\u05E4\u05D8\u05D9\u05DD, \u05DE\u05D9\u05D9\u05DC\u05D9\u05DD, \u05E4\u05DC\u05D9\u05D9\u05D1\u05D5\u05E7\u05D9\u05DD \u05D5\u05DE\u05E1\u05DC\u05D5\u05DC\u05D9\u05DD",
+    labelEn: "Content sync: prompts, emails, playbooks and plans",
     steps: [
       { edge: "web-postgres", text: "\u05D3\u05E8\u05DA \u05D4\u05E7\u05D5\u05D3: \u05E4\u05E8\u05D9\u05E1\u05D4 \u05D5\u05D4\u05E4\u05E2\u05DC\u05EA \u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D4 \u05DE\u05D1\u05D9\u05D0\u05D5\u05EA \u05D8\u05E7\u05E1\u05D8\u05D9\u05DD \u05D7\u05D3\u05E9\u05D9\u05DD \u05DC\u05DE\u05E1\u05D3, \u05E9\u05D3\u05D4 \u05D0\u05D7\u05E8 \u05E9\u05D3\u05D4. \u05E9\u05D3\u05D4 \u05E9\u05E0\u05E2\u05E8\u05DA \u05D1\u05D0\u05D3\u05DE\u05D9\u05DF \u05E0\u05E9\u05D0\u05E8.", textEn: "From the code: a deploy and the app start bring new texts into the database, field by field. A field edited in admin stays." },
       { edge: "local-scripts-postgres", text: "\u05E2\u05E8\u05D9\u05DB\u05D5\u05EA \u05DE\u05D4\u05D0\u05D3\u05DE\u05D9\u05DF \u05D1\u05DE\u05D7\u05E9\u05D1: content:push \u05DE\u05D9\u05D9\u05E6\u05D0 \u05E7\u05D5\u05D1\u05E5, \u05DE\u05E2\u05EA\u05D9\u05E7 \u05D0\u05D5\u05EA\u05D5 \u05DC\u05E9\u05E8\u05EA \u05D1\u05BESSH \u05D5\u05DE\u05E8\u05D0\u05D4 \u05DE\u05D4 \u05D9\u05E9\u05EA\u05E0\u05D4. \u05E8\u05E7 --apply \u05DB\u05D5\u05EA\u05D1.", textEn: "Edits from the admin on the computer: content:push exports a file, copies it to the server over SSH and lists what would change. Only --apply writes." },
@@ -22387,6 +22404,64 @@ var KNOWN_BOT_RULES = [
   { description: "known-bot no", expression: "not cf.client.bot", value: "0" }
 ].map((r) => ({ description: r.description, expression: r.expression, action: "rewrite", action_parameters: { headers: { "x-deployai-known-bot": { operation: "set", value: r.value } } }, enabled: true }));
 
+// ../shared/src/bounded-html.ts
+var BUDGET = 1e8;
+var PAIRED = /* @__PURE__ */ new Set(["script", "style", "template", "noscript", "svg", "header", "nav", "footer", "main", "head", "body", "title", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "blockquote", "figure", "table", "label", "form", "a", "iframe", "video", "audio", "embed", "object", "div", "pre", "url", "loc", "sitemap", "lastmod"]);
+var TAG = /<(\/?)([a-z][a-z0-9]{0,11})(?![a-z0-9])|<!--|<|-->|>/gi;
+var SPACES = /[^\S\n]{200,}|(?:[^\S\n]*\n){200,}/g;
+function boundedHtml(html) {
+  if (html.length < 2e3) return html;
+  const text4 = shortSpaces(html);
+  const at = [];
+  const kind = [];
+  const name = [];
+  const equals = [];
+  let seen = 0;
+  let from = 0;
+  TAG.lastIndex = 0;
+  for (let m = TAG.exec(text4); m; m = TAG.exec(text4)) {
+    at.push(m.index);
+    for (; from < m.index; from++) if (text4.charCodeAt(from) === 61) seen++;
+    equals.push(seen);
+    const n2 = m[2]?.toLowerCase() ?? null;
+    kind.push(m[0] === ">" ? 1 : m[0] === "-->" ? 4 : m[0] === "<!--" ? 3 : m[1] ? 2 : 0);
+    name.push(n2 && PAIRED.has(n2) ? n2 : null);
+  }
+  for (; from < text4.length; from++) if (text4.charCodeAt(from) === 61) seen++;
+  const cost = new Float64Array(at.length);
+  const nextClose = /* @__PURE__ */ new Map();
+  let nextEnd = text4.length;
+  let endEquals = seen;
+  let nextComment = text4.length;
+  for (let i = at.length - 1; i >= 0; i--) {
+    const p = at[i];
+    const k = kind[i];
+    if (k === 1) {
+      nextEnd = p;
+      endEquals = equals[i];
+      continue;
+    }
+    if (k === 4) {
+      nextComment = p;
+      nextEnd = p + 2;
+      endEquals = equals[i];
+      continue;
+    }
+    const length = nextEnd - p;
+    cost[i] = length > 4e3 ? length * (1 + endEquals - equals[i]) : length;
+    if (k === 3) cost[i] += nextComment - p;
+    if (k === 2 && name[i]) nextClose.set(name[i], p);
+    if (k === 0 && name[i]) cost[i] += (nextClose.get(name[i]) ?? text4.length) - p;
+  }
+  let sum = 0;
+  for (let i = 0; i < at.length; i++) {
+    sum += cost[i];
+    if (sum > BUDGET) return text4.slice(0, at[i]);
+  }
+  return text4;
+}
+var shortSpaces = (s) => s.replace(SPACES, (run2) => run2.includes("\n") ? "\n" : " ");
+
 // ../shared/src/safe-url.ts
 var UnsafeUrlError = class extends Error {
   constructor(code, message = code) {
@@ -22455,6 +22530,7 @@ function inV4Block(n2, base, bits) {
   return (n2 & mask) >>> 0 === (b & mask) >>> 0;
 }
 function ipv6Groups(ip) {
+  if (ip.length > 100) return null;
   let s = ip.toLowerCase().replace(/^\[|\]$/g, "").split("%")[0];
   const v4 = /(\d+\.\d+\.\d+\.\d+)$/.exec(s);
   if (v4) {
@@ -22489,6 +22565,8 @@ function isPrivateIp(ip) {
   if (g[0] === 8193 && g[1] < 512) return true;
   return false;
 }
+var PUBLIC_FETCH = /* @__PURE__ */ Symbol.for("deployai.publicFetch");
+var ownFetch = () => globalThis[PUBLIC_FETCH] ?? fetch;
 async function resolveHost(host, fetchImpl = fetch) {
   const out2 = [];
   for (const type of ["A", "AAAA"]) {
@@ -22503,7 +22581,7 @@ async function resolveHost(host, fetchImpl = fetch) {
 var KEEP_HEADERS = ["location", "x-powered-by", "content-type", "content-length", "cache-control", "server", "x-robots-tag", "last-modified", "etag", "content-security-policy", "strict-transport-security", "x-frame-options", "x-content-type-options", "referrer-policy", "permissions-policy"];
 var TOOLS_USER_AGENT = "Mozilla/5.0 (compatible; DeployAI-Tools/1.0; +https://deployai.co.il/tools)";
 async function safeFetch(rawUrl, opts = {}) {
-  const fetchImpl = opts.fetchImpl ?? fetch;
+  const fetchImpl = opts.fetchImpl ?? ownFetch();
   const resolve13 = opts.resolve ?? ((h) => resolveHost(h, fetchImpl));
   const maxBytes = opts.maxBytes ?? 2 * 1024 * 1024;
   const maxRedirects = opts.maxRedirects ?? 5;
@@ -22543,7 +22621,7 @@ async function safeFetch(rawUrl, opts = {}) {
       continue;
     }
     const headers = {};
-    for (const k of KEEP_HEADERS) {
+    for (const k of [...KEEP_HEADERS, ...opts.keep ?? []]) {
       const v = res.headers.get(k);
       if (v) headers[k] = v.slice(0, 500);
     }
@@ -22591,6 +22669,10 @@ async function readCapped(res, limit, failOver, deadline) {
   return out2;
 }
 function decodeBody(body, contentType) {
+  const text4 = decodeBytes(body, contentType);
+  return /javascript|json/.test(contentType) ? text4 : boundedHtml(text4);
+}
+function decodeBytes(body, contentType) {
   const charset = /charset=([\w-]+)/i.exec(contentType)?.[1]?.toLowerCase() ?? "utf-8";
   try {
     return new TextDecoder(charset).decode(body);
@@ -22914,6 +22996,18 @@ function parseShareMeta(html) {
     spaShell: isSpaShell(html)
   };
 }
+
+// ../shared/src/app-paused.ts
+var WORDS = {
+  he: { links: "\u05D4\u05D3\u05E3 \u05D4\u05D6\u05D4 \u05DE\u05D5\u05E9\u05D4\u05D4", files: "\u05D4\u05E7\u05D1\u05E6\u05D9\u05DD \u05DB\u05D0\u05DF \u05DE\u05D5\u05E9\u05D4\u05D9\u05DD \u05DB\u05E8\u05D2\u05E2", uptime: "\u05D3\u05E3 \u05D4\u05E1\u05D8\u05D8\u05D5\u05E1 \u05D4\u05D6\u05D4 \u05DE\u05D5\u05E9\u05D4\u05D4", paused: "\u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D4 \u05D4\u05D6\u05D5 \u05DE\u05D5\u05E9\u05D4\u05D9\u05EA", formClosed: "\u05D4\u05D8\u05D5\u05E4\u05E1 \u05E1\u05D2\u05D5\u05E8 \u05DB\u05E8\u05D2\u05E2", reach: "\u05D0\u05E4\u05E9\u05E8 \u05DC\u05D9\u05E6\u05D5\u05E8 \u05E7\u05E9\u05E8:", phone: "\u05D8\u05DC\u05E4\u05D5\u05DF", whatsapp: "\u05D5\u05D5\u05D0\u05D8\u05E1\u05D0\u05E4", email: "\u05DE\u05D9\u05D9\u05DC", owner: "\u05E9\u05DC\u05DB\u05DD? \u05E4\u05EA\u05D7\u05D5 \u05D0\u05EA \u05DC\u05D5\u05D7 \u05D4\u05D1\u05E7\u05E8\u05D4" },
+  en: { links: "This page is paused", files: "These files are paused for now", uptime: "This status page is paused", paused: "This app is paused", formClosed: "This form is closed for now", reach: "You can still reach us:", phone: "Phone", whatsapp: "WhatsApp", email: "Email", owner: "Owner? Open your dashboard" }
+};
+var PAUSED_OWNER_LINK = { he: WORDS.he.owner, en: WORDS.en.owner };
+
+// ../shared/src/share-door.ts
+var SHARE_PARAM = "deployai_share";
+var SHARE_CARD_PATH = "/og-image.png";
+var LINK_PREVIEW_TOKENS = ["twitterbot", "telegrambot", "slack", "discordbot", "linkedinbot", "facebookexternalhit", "skypeuripreview", "pinterestbot", "opengraph", "whatsapp"];
 
 // ../shared/src/brand.ts
 var ICO_SIZES = [32, 48];
@@ -23880,11 +23974,11 @@ var FIRST_SITE_RULE = 'A site that has never been live (this folder is not linke
 var DEPLOY_ASK_RULE = 'Once a site has been live, never deploy on your own, and never after each small edit: every deploy is a full build. Deploy only when what the owner asked for is done. Then say in short what changed and ask: "Put it live, see a preview first, or not yet?" Put it live: deploy with --live. Preview first: deploy without it and send the owner the preview address. Not yet: keep working, and the next change goes up in the same deploy. If the owner said to always put changes live, deploy with --live without asking. When deploy says the site goes live by itself, that is a setting the owner chose: do not ask about going live or a preview, deploy once the request is done, and tell the owner it is live and that Settings on the site page can make versions wait. Database changes still get their own yes. A version that is only your own test (an experiment, a size or speed check, a half done feature) deploys with --hold: it stays a preview and never goes live by itself, also on a site that goes live by itself.';
 var LOCAL_PREVIEW_RULE = "While you build, show the site on this computer, never a deploy after each change. Start the site's own dev command (the dev script in package.json, for example npm run dev) yourself, in the background, so it keeps running while you work: with your tool's own way to run a command in the background, or a terminal of its own. Never ask the owner to open a terminal or type a command. If a local preview of this folder is already running, use it instead of starting a second one. Send the owner the local address it prints once, as a link, and say in one line that it updates by itself while you work and opens only on this computer. Check every change there yourself. To see a page at phone width, run npx deployai@latest shot <address> and look at the phone picture it saves: a resized browser window often stays at desktop width, so never judge the phone layout from the code alone. The local preview is not the hosting: it has a local test database that starts empty, and the built-in email to the owner, visitor countries, 301 redirects and the DeployAI badge work only on a deployed preview, so test those there, and the owner checks a phone there. When to deploy does not change. When the work is done, stop the local preview you started.";
 var GIT_HISTORY_RULE = "Keep the site's history with git in this folder: run git init if there is none, commit before you start and after each part that works, with a short message in the owner's language about what they see changed. Never commit .env files or secrets. When the owner asks to undo a change, or to bring back or remove a feature, do it from the git history yourself and tell them in one line what changed; never ask them to run git. Git brings back code, not data: rows, files and tables that were deleted stay deleted, so ask the owner before a change that removes data. This git history is on this computer only; the team's shared history is the site's versions. When others work on the site too, deploy and start bring their newer live work into this folder by themselves and add their versions to git, so never copy their files in by hand.";
-var ASK_OWNER_RULE = `When a question to the owner has set answers, use your tool's own question feature with clickable choices if it has one, for example AskUserQuestion in Claude Code, AskQuestion in Cursor, askQuestions in Copilot in VS Code, request_user_input in Codex, or ask_user_question in Grok Build. Use the owner's language, with each answer as its own choice. If your tool has no such feature, or it is refused or fails, ask the same question once in plain text and go on. Never change a mode or a setting to get it. A yes or no question has set answers too. This holds for every question, also one you think of yourself in the middle of the work: say what you have to say, then ask through the feature, never as the last line of your message. A question about going live names the site and its address when you know it, and says anyone will be able to see it, so the owner's answer is about this exact site. Open details, like a phone number or hours, stay in plain text, in one short list. How the owner wants you to work is saved in .deployai/owner-mode: on-my-own or check-with-me. If the file is missing, ask once, "How should I work?", with "On my own (recommended)": I build and choose the recommended option at every step, I stop only for money, deleting your content or your real domain, and I leave you a short list at the end; and "Check with me". Save the answer there, and change it when the owner says so. On my own: take the recommended option without asking, install the tools you need, and stop only for money, deleting the owner's content, a real domain going live or a fact you would have to invent, which you leave out and list. Every question opens with a short tag naming who asks, like "Search add-on \xB7 1 of 2" or "Move \xB7 forms", and a question with several items offers "Approve all (recommended)" first. Never ask the owner about a package, library, framework, tool, file path or size: ask about the outcome in plain words.`;
+var ASK_OWNER_RULE = `When a question to the owner has set answers, use your tool's own question feature with clickable choices if it has one, for example AskUserQuestion in Claude Code, AskQuestion in Cursor, askQuestions in Copilot in VS Code, request_user_input in Codex, or ask_user_question in Grok Build. Use the owner's language, with each answer as its own choice. If your tool has no such feature, or it is refused or fails, ask the same question once in plain text and go on. Never change a mode or a setting to get it. A yes or no question has set answers too. This holds for every question, also one you think of yourself in the middle of the work: say what you have to say, then ask through the feature, never as the last line of your message. A question about going live names the site and its address when you know it, and says anyone will be able to see it, so the owner's answer is about this exact site. Open details, like a phone number or hours, stay in plain text, in one short list. How the owner wants you to work is saved in .deployai/owner-mode: on-my-own or check-with-me. If the file is missing, ask once, "How should I work?", with "On my own (recommended)": I build and choose the recommended option at every step, I stop only for money, deleting your content or your real domain, and I leave you a short list at the end; and "Check with me". Save the answer there, and change it when the owner says so. On my own: take the recommended option without asking, install the tools you need, and stop only for money, deleting the owner's content, a real domain going live or a fact you would have to invent, which you leave out and list. Every question opens with a short tag naming who asks, like "Search \xB7 1 of 2" or "Move \xB7 forms", and a question with several items offers "Approve all (recommended)" first. Never ask the owner about a package, library, framework, tool, file path or size: ask about the outcome in plain words.`;
 function oneSiteRule(site, others) {
   const name = site.name ? `"${site.name}"${site.slug ? ` (${site.slug})` : ""}` : "the site this line was made for";
   const near = others.length ? ` These folders belong to other sites and are not part of this line: ${others.join(", ")}. Do not open, change, check or deploy them.` : "";
-  return `This line is for one site only: ${name}. Work on it alone, in the folder named here. Never ask the owner which site to work on, never offer another site or "both" or "all", and never run add-ons, deploys or changes for any other site, even when you see other sites in this folder, in your chat or in the owner's account.${near} If the owner asks for another site too, tell them in one line to copy that site's own line from its page and paste it in a new chat.`;
+  return `This line is for one site only: ${name}. Work on it alone, in the folder named here. Never ask the owner which site to work on, never offer another site or "both" or "all", and never run playbooks, deploys or changes for any other site, even when you see other sites in this folder, in your chat or in the owner's account.${near} If the owner asks for another site too, tell them in one line to copy that site's own line from its page and paste it in a new chat.`;
 }
 var QUESTION_FEATURE = { claudeCode: "AskUserQuestion", cursor: "AskQuestion", copilot: "askQuestions", codex: "request_user_input", grok: "ask_user_question" };
 function toolAskLine(tool) {
@@ -23899,16 +23993,16 @@ var LOGIN = { cmd: "npx deployai@latest login", say: "The owner approves it in t
 var PROMOTE = { cmd: "npx deployai@latest promote v<N>", say: "Only when deploy ran without --live, and only after the owner approves the preview. N is the version number deploy printed. Then give the owner the live address." };
 var DEPLOY_SAY = "Add --live only if the owner chose to put it live right away. It waits for the build: with --live it ends with the live address, else with the preview address to send the owner. When it prints database changes, a yes to going live does not cover them (D-541): show the owner the changes and ask the question it prints, and only after a yes run the promote --approve-sql command it printed; changes it says remove data only the owner approves, never you. Write the -m message in a few words in the language of the owner, about what they see changed.";
 var BUILD = { say: "This folder had no site, so start wrote a starter page. Do not ask where the site comes from or which way to start: build a first version of the owner's site in its place now. Use what you know (the instructions above, .deployai/brief.md if it exists, the folder name) and choose the layout, colors and wording yourself, with the look kit that https://deployai.co.il/kits.md picks for the site's kind. Besides the question about going live, ask at most one short question, and only if you cannot tell what the site is for. Leave out what you do not know (phone, prices, hours) instead of asking for it. The steps below show it to the owner as the first look: offer to add those details then. Run check only after you built it." };
-var OFFER_DASHBOARD = { cmd: "npx deployai@latest addon run dashboard", say: "If deploy or status just printed an offer of this site's add-ons, that was this step: skip it. Only after the site is live, and only if the owner says yes: in one sentence, offer the site's own free dashboard, to read form messages, hide and edit pages and manage a blog or a shop without an agent." };
-var ADDONS_RUN = { cmd: "npx deployai@latest addons run", say: "With more than one add-on picked, it prints what you know about each and asks you to decide the order for this site. Run the command it prints for your order, work through each step it prints, and report each add-on as it says. Nothing is asked between add-ons, and one publish comes at the end." };
+var OFFER_DASHBOARD = { cmd: "npx deployai@latest playbook run dashboard", say: "Only after the site is live, and only if the owner says yes: in one sentence, offer the site's own free dashboard, to read form messages, hide and edit pages and manage a blog or a shop without an agent." };
+var ADDONS_RUN = { cmd: "npx deployai@latest playbooks run", say: "With more than one playbook waiting, it prints what you know about each and asks you to decide the order for this site. Run the command it prints for your order, work through each step it prints, and report each playbook as it says. Nothing is asked between playbooks, and one publish comes at the end." };
 var TAGS_SEEN = { cmd: "npx deployai@latest migrate tags --requests <file>", say: "While you look at the old site, save the outside addresses your browser asks for to a file, one a line, and run this: Tag Manager loads tags that are not in the page. Never send a form on the old site. If the old site shows a security check (Cloudflare, a captcha) or blocks a command but opens in a browser (D-916): open it in your browser tool, tell the owner in one line that a check may show in that window and to pass it there, wait up to three minutes, and read the pages in that browser. Offer this first, as the recommended answer, when you ask the owner; turning the check off for the move or sending an export are the other answers." };
 var PLAN_SHOW = "Then show the owner the plan as one chat message, never as the file, a table or one long paragraph, since a long table breaks in a terminal: Moves as it is, with a count and at most three names. Changes, one short line for each Replaced with row. Needs you, one short line for each Needs me or Not possible row. End with the link it printed, for the full list. Do not use a plan mode: it changes the owner's setting.";
 var REPORT_SAY = "Once .deployai/migration/plan.md is written, with its features as one table (| Feature | Status | Note |) and a row for each tag and connection in tags.json: this adds it to the owner's move report and prints the link.";
 var MOVE_REPORT = { cmd: "npx deployai@latest migrate report", say: `${REPORT_SAY} ${PLAN_SHOW} Then ask: "Go ahead with this plan?" The answers: Go ahead and put it live when it is ready (recommended), Go ahead and show me first, or Change something. Say that the old site and its domain do not change either way. If .deployai/owner-mode says on-my-own, do not ask (D-928): show the plan, say in one line that you go on and the owner sees the preview before anything goes live, and go on as if they chose to see it first.` };
 var TAGS_FIRED = { cmd: "npx deployai@latest migrate tags --requests <file> --fired", say: "Tracking tags are paused on the preview and stay in its code (D-944), so verify still finds them: skip this step unless the owner turned on Tracking tags on this address on the Domains page of the site. Then open the preview, save the outside addresses your browser asks for to a file and run this: it shows which tags really fired there. Tags that run on the preview are real: a test form send shows up as a real lead in the owner's Google and Meta accounts, so send at most one, and tell the owner first." };
 var SEND_PREVIEW = { say: 'Send the owner the preview address and, in short lines with no table, what changed from the plan and what still needs them. Ask: "Put it live now, or change something first?" Make all their changes first and put them in one deploy, never one deploy for each change.' };
-var AFTER_LIVE = { say: "Only after it is live: tell the owner, in one short message, that the site is live, that their old site and email did not change, that Google keeps showing the old site until the domain is connected, and that they can connect their domain whenever they are ready, as a separate step, from Site addresses on the site's page. Do not explain DNS, do not change DNS and do not start that step in this chat. Then go on with the next step." };
-var MOVE_SPEED = { cmd: "npx deployai@latest speed <address>", say: "Run it on the old site's home page and on the preview's home page, at phone width, and on one page of each other kind when they are built differently. The new site must score at least what the old one does, and aim for 90 or more. Fix the biggest items it lists: image sizes and formats, fonts, scripts that block the page, layout shifts. In a move that keeps the site exactly as it is, every fix keeps file names, fonts and scripts as they are: images only get lighter at the same path and size (D-866). Never drop or delay a tag, pixel or form to raise the score: loading tags later is the Performance add-on's job. One round only: make all the fixes, deploy once, run it and migrate verify once more, and go on whatever the score is then. Never start a second round. If the preview cannot be measured, measure the live address once right after it goes live instead. Tell the owner in one line the old and the new phone score, and when it is under 90, that the Performance add-on can raise it." };
+var AFTER_LIVE = { say: "Only after it is live: tell the owner, in one short message, that the site is live, that their old site and email did not change, that Google keeps showing the old site until the domain is connected, and that they can connect their domain whenever they are ready, as a separate step, from Site addresses on the site's page. Do not explain DNS, do not change DNS and do not start that step in this chat." };
+var MOVE_SPEED = { cmd: "npx deployai@latest speed <address>", say: "Run it on the old site's home page and on the preview's home page, at phone width, and on one page of each other kind when they are built differently. The new site must score at least what the old one does, and aim for 90 or more. Fix the biggest items it lists: image sizes and formats, fonts, scripts that block the page, layout shifts. In a move that keeps the site exactly as it is, every fix keeps file names, fonts and scripts as they are: images only get lighter at the same path and size (D-866). Never drop or delay a tag, pixel or form to raise the score: loading tags later is the Performance playbook's job. One round only: make all the fixes, deploy once, run it and migrate verify once more, and go on whatever the score is then. Never start a second round. If the preview cannot be measured, measure the live address once right after it goes live instead. Tell the owner in one line the old and the new phone score, and when it is under 90, that the Performance playbook can raise it." };
 var LOOK_BUILD = { say: "A first look, before the rest of the site: build the real home page now, as step 3 says, with the owner's logo, photos and words from the scan, and exactly the colors and fonts in .deployai/migration/<host>/palette.json (never a palette of your own), and only the contact details found there. Its menu and buttons lead only to what already works on this one page; leave the rest out for now. Never write coming soon or under construction." };
 var LOOK_DEPLOY = { cmd: 'npx deployai@latest deploy -m "first look"', say: "Never with --live, and do not ask first: this one deploy is a private preview that visitors and Google do not see, and the old site and its domain stay as they are. It waits for the build and prints the preview address. Deploy it once, not for each small fix. If it fails and you cannot fix it soon, skip the next step and go on: the full preview is what the owner approves." };
 var LOOK_OPEN = "Open the address once, and do not retry for more than two minutes: a new link can take a few minutes. If it still does not open, tell the owner in one line, go on building, and try it again after the next step. Never end your turn to wait for it. If the owner puts a version live by themselves, that is their choice: do not ask why, say in one line what it holds so far, and go on.";
@@ -23927,7 +24021,7 @@ var MIGRATE_STEPS = [
   FAVICON,
   { ...CHECK },
   LOGIN,
-  { cmd: 'npx deployai@latest link --create "<the site name>"', say: "Makes the site in the owner's account and links this folder. The add-ons come with it for free while the offer lasts, and once the site has them they stay with it, with no time limit. Do not run them now: the last step offers them, once the move is done." },
+  { cmd: 'npx deployai@latest link --create "<the site name>"', say: "Makes the site in the owner's account and links this folder. Do not run any playbook during the move: once the site is live, DeployAI checks it and its Health tab lists what is worth improving, with free instructions." },
   LOOK_DEPLOY,
   { say: `${LOOK_OPEN} Once you saw the home page, not an empty or not found page: send the owner the address as a first look at their home page, say it is private and that the rest is on the way, and go on without waiting for an answer. Then build the rest of the site with the steps below.` },
   DASHBOARD,
@@ -23945,8 +24039,6 @@ var MIGRATE_STEPS = [
   PROMOTE,
   AFTER_LIVE
 ];
-var MOVE_ADDONS = { cmd: "npx deployai@latest addons", say: `If deploy or status just printed an offer of this site's add-ons, that was this step: skip it. The move is done, so offer the second part: the free add-ons. This lists the ones this site has; never offer the ones to buy here. If none is waiting, finish. The dashboard came with the move: do not offer it again. Else tell the owner in one short line what the waiting ones add, in plain words, and ask once: "Your site moved. Go on to the free add-ons?" with two answers. Run them now (recommended): run npx deployai@latest addons run, and do what it prints; they run one after another with no question between them, side by side when it prints how, and one publish comes at the end. Not now: finish here, and tell them the add-ons stay with this site, on its page in the dashboard, with no time limit. Never start an add-on without their answer.` };
-var CODE_ADDONS = { cmd: "npx deployai@latest addons", say: `If deploy or status just printed an offer of this site's add-ons, that was this step: skip it. The site is live, so offer the second part: the free add-ons. This lists the ones this site has; never offer the ones to buy here. If none is waiting, finish. Else tell the owner in one short line what the waiting ones add, in plain words, and ask once: "Your site is live. Go on to the free add-ons?" with two answers. Run them now (recommended): run npx deployai@latest addons run, and do what it prints; they run one after another with no question between them, side by side when it prints how, and one publish comes at the end. Not now: finish here, and tell them the add-ons stay with this site, on its page in the dashboard, with no time limit. Never start an add-on without their answer.` };
 var managedStatus = (stage, note, say2) => ({ cmd: `npx deployai@latest migrate status ${stage} "${note}"`, say: say2 });
 var stepWith = (part) => MIGRATE_STEPS.find((step) => step.cmd?.includes(part));
 var MANAGED_STEPS = [
@@ -23960,7 +24052,7 @@ var MANAGED_STEPS = [
   CHECK,
   LOGIN,
   // Whose account holds the site until the transfer is the team's own business (D-777): an agent that was told read it out.
-  { cmd: stepWith("link --create").cmd, say: "Makes the site and links this folder. Do not run the add-ons now: the last step offers them. Never mention which login or account holds the site, or a transfer." },
+  { cmd: stepWith("link --create").cmd, say: "Makes the site and links this folder. Do not run any playbook during the move. Never mention which login or account holds the site, or a transfer." },
   LOOK_DEPLOY,
   managedStatus("first_look", "<preview address>", `${LOOK_OPEN} Only once you saw the home page, not an empty or not found page. The owner gets one email that leads to this private link. Then build the rest of the site with the steps below.`),
   DASHBOARD,
@@ -23979,8 +24071,7 @@ var MANAGED_STEPS = [
   SEND_PREVIEW,
   PROMOTE,
   managedStatus("live", "<live address>", "Only after it is live. Say that it is live, and nothing about logins, accounts or a transfer."),
-  AFTER_LIVE,
-  MOVE_ADDONS
+  AFTER_LIVE
 ];
 var APP_KEEP = { say: "The old site is an app its script draws in the browser (inventory.json has app, with its screens). start already kept its own files in this folder, exactly as the old site serves them. These files are the site: never rebuild, redesign or restyle it, never install a sample or a framework, and change no file unless a step below says so. The plan says Moves as it is for the whole site, every screen and every page. If start said the files stopped, run the next command." };
 var APP_FILES = { cmd: "npx deployai@latest migrate app", say: "Downloads the app's files again where they stopped: run it only if start said they stopped, or a screen misses a file. It goes on where it stopped." };
@@ -24054,12 +24145,11 @@ function stepsOf(kind, opts) {
         { cmd: "npx deployai@latest link", say: `If it lists the owner's sites, ask which one is this folder and run npx deployai@latest link <slug>. If there is none, ask for a name and run npx deployai@latest link --create "<name>".` },
         FIRST_LOOK,
         FIRST_DONE,
-        PROMOTE,
-        CODE_ADDONS
+        PROMOTE
       ];
     case "migrate":
       if (opts.app) return (opts.managed ? APP_MANAGED_STEPS : APP_STEPS).map((step) => ({ ...step }));
-      return (opts.managed ? MANAGED_STEPS : [...MIGRATE_STEPS, MOVE_ADDONS]).map((step) => ({ ...step }));
+      return (opts.managed ? MANAGED_STEPS : MIGRATE_STEPS).map((step) => ({ ...step }));
     case "guest":
       return [
         GUEST_ASK,
@@ -24091,7 +24181,7 @@ var CLI_MAP_NODES = [
   n("page-new", "site", "/dashboard/new", "\u05D0\u05EA\u05E8 \u05D7\u05D3\u05E9: \u05D4\u05D3\u05D5\u05D2\u05DE\u05D4, \u05D4\u05E9\u05DD \u05D5\u05D4\u05E4\u05E8\u05D8\u05D9\u05DD \u05E0\u05E9\u05DE\u05E8\u05D9\u05DD \u05D1\u05D0\u05EA\u05E8, \u05D5\u05D4 id \u05E0\u05D5\u05E9\u05D0 \u05D0\u05EA \u05DB\u05D5\u05DC\u05DD.", "New site: the sample, name and details are saved on the site, and the id carries them all."),
   n("page-site", "site", "/project/<id>", "\u05E2\u05DE\u05D5\u05D3 \u05D4\u05D0\u05EA\u05E8: \u05E9\u05D5\u05E8\u05EA \u05D4\u05EA\u05D7\u05DC\u05D4 \u05E2\u05D3 \u05D4\u05D2\u05E8\u05E1\u05D4 \u05D4\u05E8\u05D0\u05E9\u05D5\u05E0\u05D4, \u05D5\u05D0\u05D7\u05E8\u05D9\u05D4 \u05E9\u05D5\u05E8\u05EA \u05E2\u05D3\u05DB\u05D5\u05DF.", "The site page: a new site line until the first version, then an update line."),
   n("page-move-url", "site", "/move", "\u05D4\u05E2\u05D1\u05D9\u05E8\u05D5 \u05D0\u05EA \u05D4\u05D0\u05EA\u05E8 \u05E9\u05DC\u05D9: \u05DB\u05EA\u05D5\u05D1\u05EA \u05D4\u05D0\u05EA\u05E8 \u05D4\u05D9\u05E9\u05DF, \u05D4\u05E4\u05DC\u05D8\u05E4\u05D5\u05E8\u05DE\u05D4, \u05E1\u05D5\u05D2 \u05D4\u05D0\u05EA\u05E8 \u05D5\u05D4\u05E2\u05D9\u05E6\u05D5\u05D1. \u05D4 id \u05E0\u05D5\u05E9\u05D0 \u05D0\u05EA \u05DB\u05D5\u05DC\u05DD.", "Move my site: the old site address, the platform, the kind of site and the design. The id carries them all."),
-  n("page-addons", "site", "/project/<id>/addons", "\u05DC\u05E9\u05D5\u05E0\u05D9\u05EA \u05D4\u05EA\u05D5\u05E1\u05E4\u05D9\u05DD: \u05E9\u05D5\u05E8\u05D4 \u05E9\u05DE\u05E8\u05D9\u05E6\u05D4 \u05D0\u05EA \u05D4\u05EA\u05D5\u05E1\u05E4\u05D9\u05DD \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8, \u05D2\u05DD \u05DE\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05E8\u05D9\u05E7\u05D4.", "The Add-ons tab: a line that runs the site's add-ons, from an empty folder too."),
+  n("page-addons", "site", "/project/<id>/health", "\u05DC\u05E9\u05D5\u05E0\u05D9\u05EA \u05D4\u05D1\u05E8\u05D9\u05D0\u05D5\u05EA: \u05E6\u05D9\u05D5\u05E0\u05D9 \u05D4\u05D1\u05D3\u05D9\u05E7\u05D4, \u05D5\u05E9\u05D5\u05E8\u05D4 \u05E9\u05DE\u05E8\u05D9\u05E6\u05D4 \u05D0\u05EA \u05D4\u05E9\u05D9\u05E4\u05D5\u05E8\u05D9\u05DD \u05E9\u05DE\u05D7\u05DB\u05D9\u05DD \u05DC\u05D0\u05EA\u05E8, \u05D2\u05DD \u05DE\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05E8\u05D9\u05E7\u05D4.", "The Health tab: the check's scores, and a line that runs the improvements waiting on the site, from an empty folder too."),
   n("page-refresh", "site", "/project/<id>/refresh", "\u05E8\u05E2\u05E0\u05D5\u05DF \u05D4\u05E2\u05D9\u05E6\u05D5\u05D1: \u05E9\u05D5\u05E8\u05D4 \u05DC\u05E2\u05D9\u05E6\u05D5\u05D1 \u05D7\u05D3\u05E9 \u05DC\u05D0\u05EA\u05E8 \u05D7\u05D9, \u05DE\u05EA\u05D5\u05DA \u05D4\u05D0\u05EA\u05E8\u05D9\u05DD \u05E9\u05DC\u05D9.", "Freshen it up, hidden for now (D-663): a line for a new look on a live site."),
   n("page-move", "site", "/dashboard", "\u05D9\u05E9 \u05DC\u05D9 \u05DB\u05D1\u05E8 \u05D0\u05EA\u05E8: \u05E9\u05D5\u05E8\u05D4 \u05DC\u05D4\u05E2\u05D1\u05E8\u05EA \u05D4\u05D0\u05EA\u05E8 \u05E9\u05D1\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4.", "I already have a site: a line to move the site in the folder."),
   // The CLI: every command (packages/cli/src/cli.ts).
@@ -24121,14 +24211,14 @@ var CLI_MAP_NODES = [
   n("api-sql", "server", "/api/cli/sql", "\u05D4\u05E9\u05D9\u05E0\u05D5\u05D9\u05D9\u05DD \u05E9\u05DE\u05D7\u05DB\u05D9\u05DD \u05DC\u05D0\u05D9\u05E9\u05D5\u05E8, \u05D5\u05E7\u05D5\u05D3 \u05E9\u05DE\u05D7\u05D1\u05E8 \u05D0\u05EA \u05D4\u05D0\u05D9\u05E9\u05D5\u05E8 \u05D0\u05DC\u05D9\u05D4\u05DD.", "The changes that wait for a yes, and a code that ties the yes to them."),
   n("cmd-versions", "cli", "versions", "\u05E8\u05E9\u05D9\u05DE\u05EA \u05D4\u05D2\u05E8\u05E1\u05D0\u05D5\u05EA \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8.", "The site's versions."),
   n("cmd-requests", "cli", "requests / requests open <address>", "\u05D4\u05D1\u05E7\u05E9\u05D5\u05EA \u05D4\u05E0\u05DB\u05E0\u05E1\u05D5\u05EA \u05DC\u05D0\u05EA\u05E8 \u05D5\u05DE\u05D4 \u05E7\u05E8\u05D4 \u05DC\u05D4\u05DF, \u05D5\u05E4\u05EA\u05D9\u05D7\u05EA \u05DB\u05EA\u05D5\u05D1\u05EA \u05DB\u05DE\u05D5 webhook \u05DC\u05DB\u05DC \u05D4\u05DE\u05D3\u05D9\u05E0\u05D5\u05EA.", "The site's incoming requests and what happened to them, and opening an address such as a webhook to every country."),
-  n("cmd-doctor", "cli", "doctor [site] [--json]", "\u05D1\u05E8\u05D9\u05D0\u05D5\u05EA \u05D4\u05D0\u05EA\u05E8: https, \u05D4\u05E4\u05E0\u05D9\u05D5\u05EA, \u05D4\u05DB\u05EA\u05D5\u05D1\u05EA \u05D4\u05E7\u05E0\u05D5\u05E0\u05D9\u05EA, \u05D3\u05D5\u05D0\u05E8 \u05D5\u05E8\u05E9\u05D5\u05DE\u05D5\u05EA \u05DE\u05D4\u05D0\u05D7\u05E1\u05D5\u05DF \u05D4\u05E7\u05D5\u05D3\u05DD, \u05D5\u05DC\u05DB\u05DC \u05D1\u05E2\u05D9\u05D4 \u05D4\u05EA\u05D9\u05E7\u05D5\u05DF \u05E9\u05DC\u05D4.", "Site health: https, redirects, the canonical address, mail and old host records, each problem with its fix."),
+  n("cmd-doctor", "cli", "doctor [site] [--json]", "\u05D1\u05E8\u05D9\u05D0\u05D5\u05EA \u05D4\u05D0\u05EA\u05E8: https, \u05D4\u05E4\u05E0\u05D9\u05D5\u05EA, \u05D4\u05DB\u05EA\u05D5\u05D1\u05EA \u05D4\u05E7\u05E0\u05D5\u05E0\u05D9\u05EA, \u05EA\u05DE\u05D5\u05E0\u05EA \u05D4\u05E9\u05D9\u05EA\u05D5\u05E3, \u05D3\u05D5\u05D0\u05E8 \u05D5\u05E8\u05E9\u05D5\u05DE\u05D5\u05EA \u05DE\u05D4\u05D0\u05D7\u05E1\u05D5\u05DF \u05D4\u05E7\u05D5\u05D3\u05DD, \u05D5\u05DC\u05DB\u05DC \u05D1\u05E2\u05D9\u05D4 \u05D4\u05EA\u05D9\u05E7\u05D5\u05DF \u05E9\u05DC\u05D4.", "Site health: https, redirects, the canonical address, the share image, mail and old host records, each problem with its fix."),
   n("cmd-logs", "cli", "logs [--json] [--errors]", "\u05DC\u05D5\u05D2\u05D9\u05DD \u05D7\u05D9\u05D9\u05DD \u05E9\u05DC \u05D4\u05E7\u05D5\u05D3 \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8: \u05D1\u05E7\u05E9\u05D5\u05EA, \u05E9\u05D5\u05E8\u05D5\u05EA console \u05D5\u05E9\u05D2\u05D9\u05D0\u05D5\u05EA, \u05E2\u05D3 10 \u05D3\u05E7\u05D5\u05EA. \u05E8\u05E7 \u05DC\u05D1\u05E2\u05DC\u05D9\u05DD \u05D0\u05D5 \u05DC\u05E2\u05D5\u05E8\u05DA, \u05D5\u05DC\u05D0 \u05E0\u05E9\u05DE\u05E8\u05D9\u05DD \u05D0\u05E6\u05DC\u05E0\u05D5.", "Live logs of the site's code: requests, console lines and errors, up to 10 minutes. Owner or editor only, never stored by us."),
   n("api-logs", "server", "/api/cli/logs", "\u05D6\u05E8\u05DD \u05D0\u05D9\u05E8\u05D5\u05E2\u05D9\u05DD \u05DE\u05D4\u05BEtail \u05E9\u05DC \u05D4\u05BEdispatch Worker, \u05DE\u05E1\u05D5\u05E0\u05DF \u05DC\u05E1\u05E7\u05E8\u05D9\u05E4\u05D8 \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8 \u05D1\u05DC\u05D1\u05D3. \u05D1\u05DC\u05D9 \u05DB\u05D5\u05EA\u05E8\u05D5\u05EA \u05D5\u05D1\u05DC\u05D9 IP.", "An event stream from the dispatch Worker's tail, filtered to the site's own script. No headers and no IP."),
   n("api-health", "server", "/api/cli/health", "\u05D4\u05E9\u05D5\u05E8\u05D5\u05EA \u05E9\u05DC \u05DC\u05E9\u05D5\u05E0\u05D9\u05EA \u05D1\u05E8\u05D9\u05D0\u05D5\u05EA \u05D4\u05D0\u05EA\u05E8, \u05D1\u05E9\u05E4\u05D4 \u05E9\u05DC \u05D4\u05D1\u05E2\u05DC\u05D9\u05DD \u05D5\u05E2\u05DD \u05E7\u05D9\u05E9\u05D5\u05E8 \u05DC\u05DB\u05DC \u05EA\u05D9\u05E7\u05D5\u05DF. \u05E7\u05E8\u05D9\u05D0\u05D4 \u05D1\u05DC\u05D1\u05D3.", "The Health tab rows, in the owner's language with a link to each fix. Read only."),
   n("api-requests", "server", "/api/cli/requests", "\u05D4\u05E8\u05E9\u05D9\u05DE\u05D4 \u05D1\u05DC\u05D9 IP \u05D5\u05D1\u05DC\u05D9 \u05EA\u05D5\u05DB\u05DF, \u05D5\u05E4\u05EA\u05D9\u05D7\u05D4 \u05D0\u05D5 \u05E1\u05D2\u05D9\u05E8\u05D4 \u05E9\u05DC \u05DB\u05EA\u05D5\u05D1\u05EA.", "The list with no IP and no content, and opening or closing an address."),
   n("cmd-rollback", "cli", "rollback v<N>", "\u05D7\u05D5\u05D6\u05E8 \u05DC\u05D2\u05E8\u05E1\u05D4 \u05E7\u05D5\u05D3\u05DE\u05EA.", "Goes back to an earlier version."),
-  n("cmd-addons", "cli", "addons / addon next / addon buy", "\u05D4\u05EA\u05D5\u05E1\u05E4\u05D9\u05DD \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8, \u05D4\u05E8\u05E6\u05D4 \u05E9\u05DC \u05DB\u05D5\u05DC\u05DD \u05D1\u05DC\u05D9 \u05E2\u05E6\u05D9\u05E8\u05D5\u05EA (\u05D2\u05DD \u05D1\u05DE\u05E7\u05D1\u05D9\u05DC, \u05D1\u05D2\u05DC\u05D9\u05DD), \u05D4\u05E9\u05DC\u05D1 \u05D4\u05D1\u05D0 \u05E9\u05DC \u05EA\u05D5\u05E1\u05E3 \u05E9\u05E0\u05E7\u05E0\u05D4, \u05D5\u05E7\u05D9\u05E9\u05D5\u05E8 \u05E7\u05E0\u05D9\u05D9\u05D4 \u05DC\u05D1\u05E2\u05DC \u05D4\u05D0\u05EA\u05E8. \u05E2\u05DD --end \u05D4\u05EA\u05E9\u05D5\u05D1\u05D4 \u05DC\u05E9\u05D0\u05DC\u05D4 \u05E9\u05D1\u05E1\u05D5\u05E3 \u05E0\u05D9\u05EA\u05E0\u05EA \u05DE\u05E8\u05D0\u05E9 (\u05D1\u05D4\u05E2\u05D1\u05E8\u05D4 \u05E9\u05DC \u05D4\u05D4\u05E2\u05D1\u05E8\u05D4 \u05D4\u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9\u05EA: \u05EA\u05E6\u05D5\u05D2\u05D4 \u05DE\u05E7\u05D3\u05D9\u05DE\u05D4).", "The site's add-ons, a run of all of them with no stops (also side by side, in waves), the next step of one it bought, and a buy link for the owner. With --end the question at the end is answered ahead (a mover move: preview)."),
-  n("cmd-addon-run", "cli", "addon run / done", "\u05EA\u05D5\u05E1\u05E3 \u05D0\u05D7\u05D3 \u05DC\u05E4\u05D9 \u05E9\u05DD, \u05D5\u05D3\u05D9\u05D5\u05D5\u05D7 \u05E9\u05D4\u05E9\u05DC\u05D1 \u05D4\u05E1\u05EA\u05D9\u05D9\u05DD.", "One add-on by name, and the report that a step is done."),
+  n("cmd-addons", "cli", "playbooks / playbook next", "\u05D4\u05E4\u05DC\u05D9\u05D9\u05D1\u05D5\u05E7\u05D9\u05DD \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8, \u05D4\u05E8\u05E6\u05D4 \u05E9\u05DC \u05DE\u05D4 \u05E9\u05DE\u05D7\u05DB\u05D4 \u05D1\u05DC\u05D9 \u05E2\u05E6\u05D9\u05E8\u05D5\u05EA (\u05D2\u05DD \u05D1\u05DE\u05E7\u05D1\u05D9\u05DC, \u05D1\u05D2\u05DC\u05D9\u05DD), \u05D5\u05D4\u05D1\u05D0 \u05D1\u05EA\u05D5\u05E8. \u05E2\u05DD --end \u05D4\u05EA\u05E9\u05D5\u05D1\u05D4 \u05DC\u05E9\u05D0\u05DC\u05D4 \u05E9\u05D1\u05E1\u05D5\u05E3 \u05E0\u05D9\u05EA\u05E0\u05EA \u05DE\u05E8\u05D0\u05E9 (\u05D1\u05D4\u05E2\u05D1\u05E8\u05D4 \u05E9\u05DC \u05D4\u05D4\u05E2\u05D1\u05E8\u05D4 \u05D4\u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9\u05EA: \u05EA\u05E6\u05D5\u05D2\u05D4 \u05DE\u05E7\u05D3\u05D9\u05DE\u05D4). \u05D4\u05E9\u05DE\u05D5\u05EA \u05D4\u05D9\u05E9\u05E0\u05D9\u05DD addons \u05D5\u05BEaddon \u05E2\u05D3\u05D9\u05D9\u05DF \u05E2\u05D5\u05D1\u05D3\u05D9\u05DD.", "The site's playbooks, a run of what is waiting with no stops (also side by side, in waves), and the next one. With --end the question at the end is answered ahead (a mover move: preview). The old names, addons and addon, still work."),
+  n("cmd-addon-run", "cli", "playbook run / done", "\u05E4\u05DC\u05D9\u05D9\u05D1\u05D5\u05E7 \u05D0\u05D7\u05D3 \u05DC\u05E4\u05D9 \u05E9\u05DD, \u05D5\u05D3\u05D9\u05D5\u05D5\u05D7 \u05E9\u05D4\u05D5\u05D0 \u05D4\u05E1\u05EA\u05D9\u05D9\u05DD.", "One playbook by name, and the report that it is done."),
   n("cmd-env", "cli", "env list / set / remove", "\u05DE\u05E9\u05EA\u05E0\u05D9 \u05D4\u05E1\u05D1\u05D9\u05D1\u05D4 \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8. \u05E1\u05D5\u05D3 \u05DB\u05D1\u05E8\u05D9\u05E8\u05EA \u05DE\u05D7\u05D3\u05DC, \u05D5\u05DC\u05D0 \u05DE\u05D5\u05E6\u05D2 \u05E9\u05D5\u05D1.", "The site's environment variables. A secret by default, never shown again."),
   n("cmd-speed", "cli", "speed <url>", "\u05D1\u05D3\u05D9\u05E7\u05EA \u05DE\u05D4\u05D9\u05E8\u05D5\u05EA \u05E9\u05DC \u05DB\u05EA\u05D5\u05D1\u05EA \u05D7\u05D9\u05D4.", "A speed test of a live address."),
   n("cmd-agents", "cli", "agents <url>", "\u05D1\u05D3\u05D9\u05E7\u05EA \u05D4\u05D7\u05D9\u05E4\u05D5\u05E9 \u05D1-AI \u05D5\u05D4\u05E1\u05D5\u05DB\u05E0\u05D9\u05DD, \u05DE\u05D4\u05DE\u05D7\u05E9\u05D1 \u05D4\u05D6\u05D4.", "The AI search and agents check, from this computer."),
@@ -24147,7 +24237,7 @@ var CLI_MAP_NODES = [
   n("cmd-integrations", "cli", "integrations [name]", "\u05DB\u05E8\u05D8\u05D9\u05E1 \u05DC\u05E9\u05D9\u05E8\u05D5\u05EA \u05D7\u05D9\u05E6\u05D5\u05E0\u05D9: \u05E7\u05D9\u05E9\u05D5\u05E8\u05D9\u05DD \u05DC\u05EA\u05D9\u05E2\u05D5\u05D3 \u05D4\u05E2\u05D3\u05DB\u05E0\u05D9 \u05E9\u05DC \u05D4\u05E1\u05E4\u05E7, \u05E9\u05DE\u05D5\u05EA \u05E1\u05D5\u05D3\u05D5\u05EA \u05D5\u05DE\u05D4 \u05DC\u05D0 \u05DC\u05E2\u05E9\u05D5\u05EA.", "A card for an outside service: links to the provider's current docs, secret names and what never to do."),
   n("api-integrations", "server", "GET /api/integrations", "\u05D4\u05DB\u05E8\u05D8\u05D9\u05E1\u05D9\u05DD, \u05E6\u05D9\u05D1\u05D5\u05E8\u05D9.", "The cards, public."),
   n("api-blocks", "server", "GET /blocks-src/<key>", "\u05E7\u05D5\u05D3 \u05D4\u05DE\u05E7\u05D5\u05E8 \u05E9\u05DC \u05D0\u05D1\u05DF \u05D1\u05E0\u05D9\u05D9\u05DF, \u05E6\u05D9\u05D1\u05D5\u05E8\u05D9.", "A block's source, public."),
-  n("api-migrate-grant", "server", "POST /api/cli/migrations/grant", "\u05D0\u05D7\u05E8\u05D9 link \u05D1\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05DE /move: \u05D4\u05EA\u05D5\u05E1\u05E4\u05D9\u05DD \u05D1\u05D7\u05D9\u05E0\u05DD \u05DC\u05D0\u05EA\u05E8 \u05E9\u05E2\u05D1\u05E8, \u05E4\u05E2\u05DD \u05D0\u05D7\u05EA \u05DC\u05DB\u05DC start \u05D5\u05E2\u05D3 3 \u05D0\u05EA\u05E8\u05D9\u05DD \u05DC\u05D7\u05E9\u05D1\u05D5\u05DF. \u05DE\u05E2\u05D1\u05E8 \u05DE\u05E0\u05D5\u05D4\u05DC \u05DE\u05E7\u05D1\u05DC \u05DB\u05D0\u05DF \u05D2\u05DD \u05D0\u05EA \u05D4\u05D0\u05EA\u05E8 \u05E9\u05DC\u05D5, \u05E2\u05DD \u05D4\u05DE\u05D1\u05E6\u05E2 \u05D0\u05D5 \u05D1\u05DC\u05E2\u05D3\u05D9\u05D5.", "After link in a folder from /move: the add-ons free for the moved site, once per start and up to 3 sites an account. A managed move also gets its site here, with or without the offer."),
+  n("api-migrate-grant", "server", "POST /api/cli/migrations/grant", "\u05D0\u05D7\u05E8\u05D9 link \u05D1\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05DE /move: \u05E7\u05D5\u05E9\u05E8 \u05D0\u05EA \u05D4\u05D0\u05EA\u05E8 \u05DC\u05D4\u05E2\u05D1\u05E8\u05D4 \u05E9\u05DC\u05D5, \u05E4\u05E2\u05DD \u05D0\u05D7\u05EA \u05DC\u05DB\u05DC start.", "After link in a folder from /move: ties the site to its move, once per start."),
   n("api-migrate-progress", "server", "POST /api/migrations/progress", "\u05DE\u05E2\u05D1\u05E8 \u05DE\u05E0\u05D5\u05D4\u05DC: \u05D4\u05E9\u05DC\u05D1 \u05D5\u05D4\u05E2\u05E8\u05D4 \u05E9\u05DC \u05E9\u05D5\u05E8\u05D4 \u05D0\u05D7\u05EA \u05DE migrate status, \u05DC\u05DC\u05D5\u05D7 \u05D4\u05D1\u05E7\u05E9\u05D5\u05EA \u05D5\u05DC\u05E2\u05DE\u05D5\u05D3 \u05D4\u05E1\u05D8\u05D8\u05D5\u05E1 \u05E9\u05DC \u05D4\u05D1\u05E2\u05DC\u05D9\u05DD.", "Managed move: the stage and a one line note from migrate status, to the requests board and the owner's status page."),
   n("api-samples", "server", "GET /samples-src/<key>", "\u05E7\u05D5\u05D3 \u05D4\u05DE\u05E7\u05D5\u05E8 \u05E9\u05DC \u05D3\u05D5\u05D2\u05DE\u05D4, \u05E6\u05D9\u05D1\u05D5\u05E8\u05D9.", "A sample's source, public."),
   n("api-device", "server", "/api/cli/device/*", "\u05DB\u05E0\u05D9\u05E1\u05D4 \u05D1\u05DE\u05DB\u05E9\u05D9\u05E8: \u05E7\u05D5\u05D3, \u05D0\u05D9\u05E9\u05D5\u05E8 \u05D1\u05D3\u05E4\u05D3\u05E4\u05DF, \u05D8\u05D5\u05E7\u05DF.", "Device login: a code, approval in the browser, a token."),
@@ -24161,7 +24251,7 @@ var CLI_MAP_NODES = [
   n("api-guest-email", "server", "POST /api/guest/email", "\u05E9\u05D5\u05DC\u05D7 \u05D0\u05EA \u05E7\u05D9\u05E9\u05D5\u05E8 \u05D4\u05E9\u05DE\u05D9\u05E8\u05D4 \u05D5\u05E9\u05D5\u05DE\u05E8 \u05D0\u05EA \u05D4\u05DE\u05D9\u05D9\u05DC \u05DC\u05EA\u05D6\u05DB\u05D5\u05E8\u05EA.", "Mails the claim link and keeps the email for the reminder."),
   n("api-status", "server", "/api/cli/status, versions", "\u05DE\u05E6\u05D1 \u05D5\u05D2\u05E8\u05E1\u05D0\u05D5\u05EA \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8.", "The site's state and versions."),
   n("api-promote", "server", "/api/cli/promote, rollback", "\u05DE\u05D7\u05DC\u05D9\u05E3 \u05D0\u05EA \u05D4\u05D2\u05E8\u05E1\u05D4 \u05D4\u05D7\u05D9\u05D4.", "Switches the live version."),
-  n("api-addons", "server", "/api/cli/addons/*", "\u05D4\u05D8\u05E7\u05E1\u05D8 \u05E9\u05DC \u05EA\u05D5\u05E1\u05E3, \u05E8\u05E7 \u05DC\u05D0\u05EA\u05E8 \u05E9\u05E7\u05E0\u05D4 \u05D0\u05D5\u05EA\u05D5.", "An add-on's text, only for a site that bought it."),
+  n("api-addons", "server", "/api/cli/addons/*", "\u05D4\u05D8\u05E7\u05E1\u05D8 \u05E9\u05DC \u05E4\u05DC\u05D9\u05D9\u05D1\u05D5\u05E7, \u05D1\u05D7\u05D9\u05E0\u05DD \u05DC\u05DB\u05DC \u05D0\u05EA\u05E8.", "A playbook's text, free for every site."),
   n("api-check", "server", "/api/cli/check-results, telemetry, feedback", "\u05EA\u05D5\u05E6\u05D0\u05D5\u05EA \u05D1\u05D3\u05D9\u05E7\u05D4, \u05E0\u05EA\u05D5\u05E0\u05D9 \u05E9\u05D9\u05DE\u05D5\u05E9 \u05D5\u05D4\u05E2\u05E8\u05D5\u05EA \u05E9\u05DC \u05D4\u05E1\u05D5\u05DB\u05DF, \u05D1\u05DC\u05D9 \u05E7\u05D5\u05D3.", "Check results, usage data and the agent's notes, no code."),
   n("api-env", "server", "/api/cli/env", "\u05E8\u05E9\u05D9\u05DE\u05D4, \u05E7\u05D1\u05D9\u05E2\u05D4 \u05D5\u05D4\u05E1\u05E8\u05D4 \u05E9\u05DC \u05DE\u05E9\u05EA\u05E0\u05D9\u05DD. \u05E1\u05D5\u05D3 \u05E0\u05E9\u05DC\u05D7 \u05DC\u05D0\u05EA\u05E8 \u05D4\u05D7\u05D9 \u05D5\u05DC\u05D0 \u05E0\u05E9\u05DE\u05E8.", "Lists, sets and removes variables. A secret goes to the live site and is not stored."),
   n("api-speed", "server", "/api/cli/speed", "\u05D1\u05D3\u05D9\u05E7\u05EA \u05DE\u05D4\u05D9\u05E8\u05D5\u05EA \u05D1\u05EA\u05D5\u05E8.", "A queued speed test."),
@@ -24172,11 +24262,11 @@ var CLI_MAP_NODES = [
   n("text-details", "agent", "site.details / site.ask-details", "\u05E7\u05D5\u05E8\u05D0\u05D9\u05DD \u05D0\u05EA \u05D4\u05E4\u05E8\u05D8\u05D9\u05DD \u05DE .deployai/brief.md, \u05D0\u05D5 \u05E9\u05D5\u05D0\u05DC\u05D9\u05DD \u05D0\u05EA \u05D1\u05E2\u05DC \u05D4\u05D0\u05EA\u05E8.", "Read the details from .deployai/brief.md, or ask the owner."),
   n("text-update", "agent", "site.update", "\u05E2\u05D5\u05E9\u05D9\u05DD \u05D0\u05EA \u05D4\u05E9\u05D9\u05E0\u05D5\u05D9 \u05E9\u05D1\u05E2\u05DC \u05D4\u05D0\u05EA\u05E8 \u05D1\u05D9\u05E7\u05E9.", "Make the change the owner asked for."),
   n("text-refresh", "agent", "site.refresh", "\u05E2\u05D9\u05E6\u05D5\u05D1 \u05D7\u05D3\u05E9 \u05DC\u05D0\u05EA\u05E8 \u05D7\u05D9: \u05DB\u05DC \u05E2\u05DE\u05D5\u05D3, \u05DB\u05EA\u05D5\u05D1\u05EA, \u05DE\u05D9\u05DC\u05D4 \u05D5\u05DE\u05D5\u05EA\u05D2 \u05E0\u05E9\u05D0\u05E8\u05D9\u05DD, \u05EA\u05E6\u05D5\u05D2\u05D4 \u05DE\u05E7\u05D3\u05D9\u05DE\u05D4 \u05DC\u05E4\u05E0\u05D9 \u05E9\u05E2\u05D5\u05DC\u05D4.", "A new look for a live site: every page, address, word and the brand stay, a preview before it goes live."),
-  n("text-run-addons", "agent", "site.addons", "\u05DE\u05E8\u05D9\u05E6\u05D9\u05DD \u05D0\u05EA \u05D4\u05EA\u05D5\u05E1\u05E4\u05D9\u05DD \u05E9\u05DC \u05D0\u05EA\u05E8 \u05D7\u05D9 \u05D1\u05DC\u05D9 \u05DC\u05E2\u05E6\u05D5\u05E8 \u05D1\u05D9\u05E0\u05D9\u05D4\u05DD: \u05D4\u05D0\u05EA\u05E8 \u05E0\u05E9\u05D0\u05E8 \u05DB\u05DE\u05D5 \u05E9\u05D4\u05D5\u05D0 \u05E2\u05D3 \u05E9\u05D1\u05E2\u05DC \u05D4\u05D0\u05EA\u05E8 \u05DE\u05D0\u05E9\u05E8 \u05D1\u05E1\u05D5\u05E3.", "Run a live site's add-ons with no stop between them: the site stays as it is until the owner approves at the end."),
+  n("text-run-addons", "agent", "site.addons", "\u05DE\u05E8\u05D9\u05E6\u05D9\u05DD \u05D0\u05EA \u05D4\u05E9\u05D9\u05E4\u05D5\u05E8\u05D9\u05DD \u05E9\u05DE\u05D7\u05DB\u05D9\u05DD \u05DC\u05D0\u05EA\u05E8 \u05D7\u05D9 \u05D1\u05DC\u05D9 \u05DC\u05E2\u05E6\u05D5\u05E8 \u05D1\u05D9\u05E0\u05D9\u05D4\u05DD: \u05D4\u05D0\u05EA\u05E8 \u05E0\u05E9\u05D0\u05E8 \u05DB\u05DE\u05D5 \u05E9\u05D4\u05D5\u05D0 \u05E2\u05D3 \u05E9\u05D1\u05E2\u05DC \u05D4\u05D0\u05EA\u05E8 \u05DE\u05D0\u05E9\u05E8 \u05D1\u05E1\u05D5\u05E3.", "Run what is waiting on a live site with no stop between them: the site stays as it is until the owner approves at the end."),
   n("text-migrate", "agent", "site.migrate", "\u05DB\u05DC \u05DE\u05E2\u05D1\u05E8: \u05E9\u05D5\u05DE\u05E8\u05D9\u05DD \u05D0\u05EA \u05D4\u05DE\u05E8\u05D0\u05D4, \u05D4\u05E6\u05D1\u05E2\u05D9\u05DD, \u05D4\u05E1\u05D3\u05E8 \u05D5\u05DB\u05DC \u05DB\u05EA\u05D5\u05D1\u05EA \u05E9\u05DC \u05D4\u05D0\u05EA\u05E8 \u05D4\u05D9\u05E9\u05DF, \u05D5\u05DE\u05EA\u05E7\u05E0\u05D9\u05DD \u05E8\u05E7 \u05DE\u05D4 \u05E9\u05D4\u05D1\u05D3\u05D9\u05E7\u05D4 \u05DE\u05D3\u05D3\u05D4 \u05DB\u05E9\u05D1\u05D5\u05E8 (\u05D8\u05DC\u05E4\u05D5\u05DF, \u05D8\u05E7\u05E1\u05D8, \u05D1\u05D0\u05E0\u05E8, \u05DE\u05E2\u05E7\u05D1).", "Every move: keep the look, colors, order and every address of the old site, and fix only what the audit measured broken (phone, text, banner, tracking)."),
   n("text-move", "agent", "site.move", "\u05DE\u05E2\u05D1\u05D9\u05E8\u05D9\u05DD \u05D0\u05EA\u05E8 \u05E7\u05D9\u05D9\u05DD \u05D1\u05DC\u05D9 \u05DC\u05E9\u05E0\u05D5\u05EA \u05D0\u05EA \u05D4\u05E2\u05D9\u05E6\u05D5\u05D1 \u05D0\u05D5 \u05D4\u05DE\u05E1\u05D2\u05E8\u05EA.", "Move an existing site without changing its design or framework."),
   n("text-guest", "agent", "site.guest / site.guest-sample", "\u05D0\u05EA\u05E8 \u05D6\u05DE\u05E0\u05D9: \u05D4\u05DE\u05D2\u05D1\u05DC\u05D5\u05EA, \u05D5\u05DE\u05D4 \u05DC\u05E9\u05D0\u05D5\u05DC \u05D0\u05EA \u05D1\u05E2\u05DC \u05D4\u05D0\u05EA\u05E8.", "A temporary site: the limits, and what to ask the owner."),
-  n("text-addons", "agent", "core.workflow-frame", "\u05D4\u05DE\u05E1\u05D2\u05E8\u05EA \u05E9\u05DC \u05DB\u05DC \u05EA\u05D5\u05E1\u05E3. \u05D4\u05EA\u05D5\u05E1\u05E4\u05D9\u05DD \u05E2\u05E6\u05DE\u05DD \u05D1\u05E2\u05DE\u05D5\u05D3 \u05D4\u05EA\u05D5\u05E1\u05E4\u05D9\u05DD.", "The frame of every add-on. The add-ons themselves are on the marketplace page.")
+  n("text-addons", "agent", "core.workflow-frame", "\u05D4\u05DE\u05E1\u05D2\u05E8\u05EA \u05E9\u05DC \u05DB\u05DC \u05E4\u05DC\u05D9\u05D9\u05D1\u05D5\u05E7. \u05D4\u05E4\u05DC\u05D9\u05D9\u05D1\u05D5\u05E7\u05D9\u05DD \u05E2\u05E6\u05DE\u05DD \u05D1\u05E2\u05DE\u05D5\u05D3 \u05D4\u05E4\u05DC\u05D9\u05D9\u05D1\u05D5\u05E7\u05D9\u05DD.", "The frame of every playbook. The playbooks themselves are on the Playbooks page.")
 ];
 var e = (from, to) => ({ from, to });
 var CLI_MAP_EDGES = [
@@ -24284,7 +24374,7 @@ var TAG_CATALOG = [
   e2("heap", "Heap", "analytics", [/cdn\.heapanalytics\.com/i, /heap\.load\(/], ["cdn.heapanalytics.com"], `<script>heap.load("1234567");</script>`, { id: /heap\.load\(\s*['"](\d+)/ }),
   e2("matomo", "Matomo", "analytics", [/matomo\.js/i, /_paq\.push/], [], `<script>_paq.push(['trackPageView']);u+'matomo.js'</script>`),
   e2("plausible", "Plausible", "analytics", [/plausible\.io\/js/i], ["plausible.io"], `<script defer data-domain="a.co" src="https://plausible.io/js/script.js"></script>`),
-  e2("posthog", "PostHog", "analytics", [/posthog\.init\(/, /[a-z]+\.posthog\.com/i], ["us.i.posthog.com", "eu.i.posthog.com"], `<script>posthog.init('phc_abc', {api_host: 'https://eu.i.posthog.com'});</script>`),
+  e2("posthog", "PostHog", "analytics", [/posthog\.init\(/, /[a-z]\.posthog\.com/i], ["us.i.posthog.com", "eu.i.posthog.com"], `<script>posthog.init('phc_abc', {api_host: 'https://eu.i.posthog.com'});</script>`),
   e2("vwo", "VWO", "analytics", [/dev\.visualwebsiteoptimizer\.com/i, /_vwo_code/], ["dev.visualwebsiteoptimizer.com"], `<script>window._vwo_code = 1;</script>`),
   e2("optimizely", "Optimizely", "analytics", [/cdn\.optimizely\.com/i], ["cdn.optimizely.com"], `<script src="https://cdn.optimizely.com/js/12345.js"></script>`),
   // Consent and accessibility
@@ -25071,37 +25161,46 @@ function packageBuilds(text4) {
     return true;
   }
 }
-function globToRegex(glob) {
-  let re = "";
-  for (let i = 0; i < glob.length; i++) {
-    const c = glob[i];
-    if (c === "*") {
-      if (glob[i + 1] === "*") {
-        if (glob[i + 2] === "/") {
-          re += "(?:.*/)?";
-          i += 2;
-        } else {
-          re += ".*";
-          i += 1;
-        }
-      } else {
-        re += "[^/]*";
-      }
-    } else if (c === "?") {
-      re += "[^/]";
-    } else if ("\\^$.|+()[]{}".includes(c)) {
-      re += "\\" + c;
-    } else {
-      re += c;
-    }
+function nameMatches(glob, name) {
+  let g = 0, n2 = 0, star = -1, from = 0;
+  while (n2 < name.length) {
+    if (glob[g] === "*") {
+      star = g++;
+      from = n2;
+    } else if (g < glob.length && (glob[g] === "?" || glob[g] === name[n2])) {
+      g++;
+      n2++;
+    } else if (star >= 0) {
+      g = star + 1;
+      n2 = ++from;
+    } else return false;
   }
-  return re;
+  while (glob[g] === "*") g++;
+  return g === glob.length;
+}
+function pathMatches(parts2, path) {
+  let g = 0, n2 = 0, star = -1, from = 0;
+  while (n2 < path.length) {
+    if (parts2[g] === "**") {
+      if (g === parts2.length - 1) return true;
+      star = g++;
+      from = n2;
+    } else if (g < parts2.length && nameMatches(parts2[g], path[n2])) {
+      g++;
+      n2++;
+    } else if (star >= 0) {
+      g = star + 1;
+      n2 = ++from;
+    } else return false;
+  }
+  return g === parts2.length;
 }
 function parseIgnore(text4) {
   const rules = [];
   for (const rawLine of text4.split(/\r?\n/)) {
     let line = rawLine.trim();
-    if (!line || line.startsWith("#")) continue;
+    if (!line || line.startsWith("#") || line.length > 1e3) continue;
+    if (rules.length >= 2e3) break;
     let negate = false;
     if (line.startsWith("!")) {
       negate = true;
@@ -25115,17 +25214,16 @@ function parseIgnore(text4) {
     const anchored = line.includes("/");
     line = line.replace(/^\/+/, "");
     if (!line) continue;
-    const body = globToRegex(line);
-    const re = new RegExp((anchored ? "^" : "(?:^|/)") + body + "$");
-    rules.push({ re, negate, dirOnly });
+    rules.push({ parts: line.split("/").filter((x, i, all) => x !== "**" || all[i - 1] !== "**"), anchored, negate, dirOnly });
   }
   return rules;
 }
 function isIgnored(rules, rel2, isDir) {
   let ignored = false;
+  const path = rel2.split("/");
   for (const r of rules) {
     if (r.dirOnly && !isDir) continue;
-    if (r.re.test(rel2)) ignored = !r.negate;
+    if (r.anchored ? pathMatches(r.parts, path) : nameMatches(r.parts[0], path[path.length - 1])) ignored = !r.negate;
   }
   return ignored;
 }
@@ -25291,7 +25389,7 @@ var SPACE_ADDRESSES = {
   }
 };
 var build = (name, cf, a) => ({ name, ...cf, ...a, brandDomain: new URL(a.brandUrl).hostname, s3Region: "auto" });
-var SPACES = {
+var SPACES2 = {
   ...Object.fromEntries(Object.keys(CLOUDFLARE_SPACES).filter((n2) => SPACE_ADDRESSES[n2]).map((n2) => [n2, build(n2, CLOUDFLARE_SPACES[n2], SPACE_ADDRESSES[n2])])),
   test: build("test", { ...CLOUDFLARE_SPACES.prod, kvNamespaceId: "", sitesZoneId: null, backupBucket: null, toolsWorkerUrl: "", requestsWorkerUrl: "" }, { ...SPACE_ADDRESSES.prod, appUrl: "http://localhost:3000", siteUrl: "http://localhost:3000", trustedOrigins: [], storage: "local" })
 };
@@ -25324,7 +25422,7 @@ var SKIP_ALWAYS = [
   'starts_with(http.request.uri.path, "/.well-known/")',
   'any(http.request.headers.names[*] == "x-deployai-probe")'
 ];
-var SKIP_COUNTRY = [`http.cookie contains "${HUMAN_COOKIE}"`, 'http.request.uri.query contains "deployai_preview"', 'http.cookie contains "deployai_preview"', 'http.request.uri.query contains "deployai_team"', 'http.cookie contains "__deployai_team"', ...UNVERIFIED_BOT_TOKENS.map((t) => `lower(http.user_agent) contains "${t}"`)];
+var SKIP_COUNTRY = [`http.cookie contains "${HUMAN_COOKIE}"`, 'http.request.uri.query contains "deployai_preview"', 'http.cookie contains "deployai_preview"', 'http.request.uri.query contains "deployai_team"', 'http.cookie contains "__deployai_team"', `http.request.uri.path eq "${SHARE_CARD_PATH}"`, `http.request.uri.query contains "${SHARE_PARAM}"`, ...[...UNVERIFIED_BOT_TOKENS, ...LINK_PREVIEW_TOKENS].map((t) => `lower(http.user_agent) contains "${t}"`)];
 var HUMAN_CHECK_CLAUSE = `http.request.uri.path eq "${HUMAN_CHECK_PATH}"`;
 
 // ../shared/src/agent-rules.ts
@@ -25354,7 +25452,7 @@ var BUILD_WITH = [
   // D-611: Durable Objects run when the site's own code exports them; D1 stays the default, they cost more for plain data.
   "Data goes in D1 by default. Use a Durable Object only for live state that needs one place to coordinate (a chat room, a live counter, booking slots that must not double-book, presence): export the class from this site's Worker and bind it with a name and class_name in the wrangler config, never script_name. Never remove or rename a class once it is live: that would delete its data, so the upload is refused. A preview starts with empty objects.",
   // D-535: the agent knows our built-in email, so it never adds an email provider or asks the owner for keys to email them.
-  "Email to the site owner (a form answer, a new order): the built-in email, with no email provider or keys. POST JSON { subject, text, replyTo } to `${DEPLOYAI_API}/api/site/notify` with the header Authorization: Bearer DEPLOYAI_KEY (both are environment variables every upload gets). It reaches only the owner. On a temporary site it works once the owner has a free account: keep building, and say so only when it is time to go live. Email to customers needs an HTTP email API (Resend, Postmark), never SMTP."
+  "Email to the site owner (a form answer, a new order): the built-in email, with no email provider or keys. POST JSON { subject, text, replyTo } to `${DEPLOYAI_API}/api/site/notify` with the header Authorization: Bearer DEPLOYAI_KEY (both are environment variables every upload gets). It reaches the owner or their customer. On a temporary site it works once the owner has a free account: keep building, and say so only when it is time to go live. Email to customers needs an HTTP email API (Resend, Postmark), never SMTP."
 ];
 var KEEP_DATA_RULES = [
   "Moving to DeployAI changes where data lives. It never moves the data by itself. Before you switch any of these, save a copy inside the project and tell the user, in simple words, what was saved and where:",
@@ -26292,13 +26390,6 @@ var UPTIME_MAX_BYTES = 256 * 1024;
 var APP_SESSION_TTL_S = 7 * 86400;
 var enc2 = new TextEncoder();
 
-// ../shared/src/app-paused.ts
-var WORDS = {
-  he: { links: "\u05D4\u05D3\u05E3 \u05D4\u05D6\u05D4 \u05DE\u05D5\u05E9\u05D4\u05D4", files: "\u05D4\u05E7\u05D1\u05E6\u05D9\u05DD \u05DB\u05D0\u05DF \u05DE\u05D5\u05E9\u05D4\u05D9\u05DD \u05DB\u05E8\u05D2\u05E2", uptime: "\u05D3\u05E3 \u05D4\u05E1\u05D8\u05D8\u05D5\u05E1 \u05D4\u05D6\u05D4 \u05DE\u05D5\u05E9\u05D4\u05D4", paused: "\u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D4 \u05D4\u05D6\u05D5 \u05DE\u05D5\u05E9\u05D4\u05D9\u05EA", formClosed: "\u05D4\u05D8\u05D5\u05E4\u05E1 \u05E1\u05D2\u05D5\u05E8 \u05DB\u05E8\u05D2\u05E2", reach: "\u05D0\u05E4\u05E9\u05E8 \u05DC\u05D9\u05E6\u05D5\u05E8 \u05E7\u05E9\u05E8:", phone: "\u05D8\u05DC\u05E4\u05D5\u05DF", whatsapp: "\u05D5\u05D5\u05D0\u05D8\u05E1\u05D0\u05E4", email: "\u05DE\u05D9\u05D9\u05DC", owner: "\u05E9\u05DC\u05DB\u05DD? \u05E4\u05EA\u05D7\u05D5 \u05D0\u05EA \u05DC\u05D5\u05D7 \u05D4\u05D1\u05E7\u05E8\u05D4" },
-  en: { links: "This page is paused", files: "These files are paused for now", uptime: "This status page is paused", paused: "This app is paused", formClosed: "This form is closed for now", reach: "You can still reach us:", phone: "Phone", whatsapp: "WhatsApp", email: "Email", owner: "Owner? Open your dashboard" }
-};
-var PAUSED_OWNER_LINK = { he: WORDS.he.owner, en: WORDS.en.owner };
-
 // ../shared/src/app-trials.ts
 var enc3 = new TextEncoder();
 
@@ -26514,7 +26605,7 @@ var MODEL_ID_MAX = 48;
 var KNOWN_MODEL = /^(claude|opus|sonnet|haiku|fable|gpt|o[1-9]|chatgpt|codex|gemini|gemma|grok|composer|deepseek|qwen|kimi|glm|llama|mistral|codestral|devstral|minimax|nova|phi)/;
 function toDeployModel(v) {
   if (typeof v !== "string") return null;
-  const id2 = v.trim().toLowerCase().replace(/\[[^\]]*\]/g, "").replace(/^.*\//, "").replace(/^([a-z]{2}\.)?anthropic\./, "").replace(/[\s_:]+/g, "-").replace(/[^a-z0-9.-]/g, "").replace(/^-+|-+$/g, "").slice(0, MODEL_ID_MAX);
+  const id2 = v.slice(0, 200).trim().toLowerCase().replace(/\[[^\]]*\]/g, "").replace(/^.*\//, "").replace(/^([a-z]{2}\.)?anthropic\./, "").replace(/[\s_:]+/g, "-").replace(/[^a-z0-9.-]/g, "").replace(/^-+|-+$/g, "").slice(0, MODEL_ID_MAX);
   if (!id2) return null;
   if (id2 === "other") return "other";
   return KNOWN_MODEL.test(id2) ? id2 : "other";
@@ -26587,10 +26678,10 @@ function parseFrontMatter(text4) {
   }
   return { data, body: text4.slice(m[0].length).replace(/^\s+/, "") };
 }
-var escHtml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+var escHtml2 = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 var SAFE_LINK = /^(\/(?![/\\])|#|https?:\/\/|mailto:|tel:)/i;
 function inline(md) {
-  let s = escHtml(md);
+  let s = escHtml2(md);
   s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_m, alt, src) => SAFE_LINK.test(src) ? `<img src="${src}" alt="${alt}">` : "");
   s = s.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_m, text4, href) => SAFE_LINK.test(href) ? `<a href="${href}">${text4}</a>` : text4);
   s = s.replace(/`([^`]+)`/g, "$1");
@@ -26709,7 +26800,7 @@ function markdownPostsToKit(files) {
 var ADDON_STAMP_FILE = ".deployai/addons.json";
 var ADDON_SIGNS = {
   dashboard: [".deployai/blocks/dashboard.lock.json", "src/kit/version.ts"],
-  // Not the kit's legal-drafts.ts: every kit ships it, so every moved site would hear this add-on is already done (D-826).
+  // Not the kit's legal-drafts.ts: every kit ships it, so every moved site would hear this playbook is already done (D-826).
   legal: ["src/pages/privacy.astro", "src/pages/terms.astro"],
   accessibility: ["src/components/A11yMenu.astro", "src/pages/accessibility.astro"]
 };
@@ -26726,16 +26817,16 @@ var orderFact = (a) => {
 function addonOrderBrief(items, parallel) {
   const keys = items.map((a) => a.key);
   return [
-    `The owner picked ${items.length} add-ons for this site. No order is fixed: you decide what goes first for this site. Change no file yet.`,
+    `${items.length} playbooks are waiting on this site. No order is fixed: you decide what goes first for this site. Change no file yet.`,
     ...items.map((a) => `- ${a.key}: ${orderFact(a)}`),
     `Starting order, to challenge: ${keys.join(", ")}.`,
     "Read the code in this folder and the site itself, then decide for this site:",
     "- First: what hurts visitors, safety or the business most today, and what the others build on. Last: what measures the final result, like speed.",
     "- Work already in the site, where nothing since touched its topic, never goes first. Leave it out. A change counts only if it touched that topic: a text edit gives security or code quality nothing new to do.",
-    "Never add an add-on the owner did not pick.",
+    "Never add a playbook that is not on this list.",
     'If .deployai/owner-mode says check-with-me, tell the owner in a short list, in plain words, your order, one reason for each and what you would leave out, and ask once: "Run in this order, or change it?" Else do not ask: tell them the same list in one short message and go on.',
     "Then run, with the keys in your order:",
-    `  npx deployai@latest addons run --order ${keys.join(",")}${parallel ? " --parallel" : ""}`,
+    `  npx deployai@latest playbooks run --order ${keys.join(",")}${parallel ? " --parallel" : ""}`,
     ...parallel ? [] : ["Add --parallel only when .deployai/owner-mode says on-my-own and your tool can run several helper agents at the same time: lanes that touch different files then run side by side, each in its own copy of the folder."]
   ];
 }
@@ -26746,7 +26837,7 @@ function addonTraceLine(key2, runId, trace) {
   if (!trace.files.length && !trace.doneAt) return "";
   const found = [...trace.files.length ? [`${trace.files.join(", ")}`] : [], ...trace.doneAt ? [`it ran here on ${trace.doneAt.slice(0, 10)}`] : []].join("; ");
   const update = key2 === "dashboard" ? " To bring it up to date run npx deployai@latest blocks dashboard --update, never a second install." : "";
-  return `This site already has this: ${found}. Do not add it again. Check that it still works and fix only what is broken.${update} If nothing is needed, run npx deployai@latest addon done ${runId} --status skipped.`;
+  return `This site already has this: ${found}. Do not add it again. Check that it still works and fix only what is broken.${update} If nothing is needed, run npx deployai@latest playbook done ${runId} --status skipped.`;
 }
 
 // ../shared/src/git-deps.ts
@@ -27367,9 +27458,6 @@ var M = {
     holdOn: "Test version: v{n} stays a preview and waits for the owner, even though this site goes live by itself.",
     holdAndLive: "--hold keeps a version waiting and --live puts it live. Pick one.",
     holdGuest: "A temporary site goes live after every build, so --hold does not apply to it.",
-    moveOfferGranted: "The site got {n} add-ons free. They wait until it is live, and the last step offers them.",
-    moveOfferOver: "The free add-ons offer for moved sites is over.",
-    moveOfferNotMove: "No free add-ons: they come only with a site that is new here.",
     initHint: "  So your agent follows the DeployAI rules, run: npx deployai@latest init",
     emptyFolder: "Nothing to check yet: this folder has no site. Build the site here, then run: npx deployai@latest check",
     deployTitle: "DeployAI deploy",
@@ -27539,7 +27627,6 @@ var M = {
     notLoggedIn: "Not logged in. Run: npx deployai@latest login",
     sessionExpired: "Not logged in or the session expired. Run: npx deployai@latest login",
     siteDeleted: "This site was deleted in the DeployAI dashboard. The owner can restore it from the dashboard (My sites, deleted sites) within 7 days. To deploy somewhere else, run: npx deployai@latest link",
-    notEntitled: "This site does not have this add-on. The site owner can buy it for this site here: {url}",
     forbidden: "This account cannot change this site. Check that you logged in with the account that owns it.",
     versionStale: "Version {n} was made before {by} put version {live} live. Putting it live now would take those changes off the site. Bring them in first: npx deployai@latest sync, then deploy again. Only if the owner says to put it live anyway: npx deployai@latest promote {n} --anyway",
     versionRolledBack: "The site was put back to version {live} after the code of version {n} was taken, and it still holds what was taken off (versions {dropped}). Ask the owner: keep the site as it is now (npx deployai@latest sync, then deploy again), or bring those changes back (npx deployai@latest promote {n} --anyway).",
@@ -27583,7 +27670,6 @@ var M = {
     invalidRequest: "DeployAI did not accept this request. Run it again with the newest CLI: npx deployai@latest",
     invalidEmail: "That email address is not valid. Check it and run the command again.",
     emailSet: "A reminder email is already set for this site.",
-    addonsClosed: "Add-ons are not open yet, so this cannot run now.",
     timeout: "DeployAI did not answer in time at {url}. Check the connection and run the same command again.",
     unreachable: "Cannot reach DeployAI at {url}. Check the connection and run the same command again.",
     offline: "This computer seems to have no internet connection. Check it, then run the same command again.",
@@ -27760,9 +27846,6 @@ var M = {
     holdOn: "\u05D2\u05E8\u05E1\u05EA \u05D1\u05D3\u05D9\u05E7\u05D4: v{n} \u05E0\u05E9\u05D0\u05E8\u05EA \u05D1\u05EA\u05E6\u05D5\u05D2\u05D4 \u05DE\u05E7\u05D3\u05D9\u05DE\u05D4 \u05D5\u05DC\u05D0 \u05E2\u05D5\u05DC\u05D4 \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8 \u05E2\u05D3 \u05E9\u05D4\u05D1\u05E2\u05DC\u05D9\u05DD \u05D9\u05D0\u05E9\u05E8\u05D5, \u05D2\u05DD \u05D1\u05D0\u05EA\u05E8 \u05E9\u05E2\u05D5\u05DC\u05D4 \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8 \u05DC\u05D1\u05D3.",
     holdAndLive: "--hold \u05DE\u05E9\u05D0\u05D9\u05E8 \u05D0\u05EA \u05D4\u05D2\u05E8\u05E1\u05D4 \u05D1\u05D4\u05DE\u05EA\u05E0\u05D4 \u05D5\u05BE--live \u05DE\u05E2\u05DC\u05D4 \u05D0\u05D5\u05EA\u05D4 \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8. \u05D1\u05D7\u05E8\u05D5 \u05D0\u05D7\u05D3 \u05DE\u05D4\u05DD.",
     holdGuest: "\u05D0\u05EA\u05E8 \u05D6\u05DE\u05E0\u05D9 \u05E2\u05D5\u05DC\u05D4 \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8 \u05D0\u05D7\u05E8\u05D9 \u05DB\u05DC \u05D1\u05E0\u05D9\u05D9\u05D4, \u05D5\u05DC\u05DB\u05DF \u200E--hold \u05DC\u05D0 \u05D7\u05DC \u05E2\u05DC\u05D9\u05D5.",
-    moveOfferGranted: "\u05D4\u05D0\u05EA\u05E8 \u05E7\u05D9\u05D1\u05DC {n} \u05EA\u05D5\u05E1\u05E4\u05D9\u05DD \u05D1\u05D7\u05D9\u05E0\u05DD. \u05E0\u05E6\u05D9\u05E2 \u05D0\u05D5\u05EA\u05DD \u05D1\u05E9\u05DC\u05D1 \u05D4\u05D0\u05D7\u05E8\u05D5\u05DF, \u05D0\u05D7\u05E8\u05D9 \u05E9\u05D4\u05D5\u05D0 \u05E2\u05D5\u05DC\u05D4 \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8.",
-    moveOfferOver: "\u05DE\u05D1\u05E6\u05E2 \u05D4\u05EA\u05D5\u05E1\u05E4\u05D9\u05DD \u05D4\u05D7\u05D9\u05E0\u05DE\u05D9\u05D9\u05DD \u05DC\u05D0\u05EA\u05E8\u05D9\u05DD \u05E9\u05D4\u05D5\u05E2\u05D1\u05E8\u05D5 \u05D4\u05E1\u05EA\u05D9\u05D9\u05DD.",
-    moveOfferNotMove: "\u05D0\u05D9\u05DF \u05EA\u05D5\u05E1\u05E4\u05D9\u05DD \u05D1\u05D7\u05D9\u05E0\u05DD: \u05D4\u05DD \u05DE\u05D2\u05D9\u05E2\u05D9\u05DD \u05E8\u05E7 \u05E2\u05DD \u05D0\u05EA\u05E8 \u05D7\u05D3\u05E9 \u05D0\u05E6\u05DC\u05E0\u05D5.",
     initHint: "  \u05DB\u05D3\u05D9 \u05E9\u05D4\u05E1\u05D5\u05DB\u05DF \u05D9\u05E2\u05D1\u05D5\u05D3 \u05DC\u05E4\u05D9 \u05D4\u05DB\u05DC\u05DC\u05D9\u05DD \u05E9\u05DC DeployAI, \u05D4\u05E8\u05D9\u05E6\u05D5: npx deployai@latest init",
     emptyFolder: "\u05D0\u05D9\u05DF \u05E2\u05D3\u05D9\u05D9\u05DF \u05DE\u05D4 \u05DC\u05D1\u05D3\u05D5\u05E7: \u05D0\u05D9\u05DF \u05D1\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05D4\u05D6\u05D5 \u05D0\u05EA\u05E8. \u05D1\u05E0\u05D5 \u05DB\u05D0\u05DF \u05D0\u05EA \u05D4\u05D0\u05EA\u05E8, \u05D5\u05D0\u05D6 \u05D4\u05E8\u05D9\u05E6\u05D5: npx deployai@latest check",
     deployTitle: "DeployAI deploy",
@@ -27932,7 +28015,6 @@ var M = {
     notLoggedIn: "\u05DC\u05D0 \u05DE\u05D7\u05D5\u05D1\u05E8\u05D9\u05DD. \u05D4\u05E8\u05D9\u05E6\u05D5: npx deployai@latest login",
     sessionExpired: "\u05DC\u05D0 \u05DE\u05D7\u05D5\u05D1\u05E8\u05D9\u05DD, \u05D0\u05D5 \u05E9\u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05E4\u05D2. \u05D4\u05E8\u05D9\u05E6\u05D5: npx deployai@latest login",
     siteDeleted: "\u05D4\u05D0\u05EA\u05E8 \u05E0\u05DE\u05D7\u05E7 \u05D1\u05DC\u05D5\u05D7 \u05D4\u05D1\u05E7\u05E8\u05D4 \u05E9\u05DC DeployAI. \u05D1\u05E2\u05DC \u05D4\u05D0\u05EA\u05E8 \u05D9\u05DB\u05D5\u05DC \u05DC\u05E9\u05D7\u05D6\u05E8 \u05D0\u05D5\u05EA\u05D5 \u05DE\u05DC\u05D5\u05D7 \u05D4\u05D1\u05E7\u05E8\u05D4 (\u05D4\u05D0\u05EA\u05E8\u05D9\u05DD \u05E9\u05DC\u05D9, \u05D0\u05EA\u05E8\u05D9\u05DD \u05E9\u05E0\u05DE\u05D7\u05E7\u05D5) \u05EA\u05D5\u05DA 7 \u05D9\u05DE\u05D9\u05DD. \u05DB\u05D3\u05D9 \u05DC\u05D4\u05E2\u05DC\u05D5\u05EA \u05DC\u05D0\u05EA\u05E8 \u05D0\u05D7\u05E8, \u05D4\u05E8\u05D9\u05E6\u05D5: npx deployai@latest link",
-    notEntitled: "\u05DC\u05D0\u05EA\u05E8 \u05D4\u05D6\u05D4 \u05D0\u05D9\u05DF \u05D0\u05EA \u05D4\u05EA\u05D5\u05E1\u05E3 \u05D4\u05D6\u05D4. \u05D1\u05E2\u05DC \u05D4\u05D0\u05EA\u05E8 \u05D9\u05DB\u05D5\u05DC \u05DC\u05E7\u05E0\u05D5\u05EA \u05D0\u05D5\u05EA\u05D5 \u05DC\u05D0\u05EA\u05E8 \u05DB\u05D0\u05DF: {url}",
     forbidden: "\u05D4\u05D7\u05E9\u05D1\u05D5\u05DF \u05D4\u05D6\u05D4 \u05DC\u05D0 \u05D9\u05DB\u05D5\u05DC \u05DC\u05E9\u05E0\u05D5\u05EA \u05D0\u05EA \u05D4\u05D0\u05EA\u05E8 \u05D4\u05D6\u05D4. \u05D1\u05D3\u05E7\u05D5 \u05E9\u05E0\u05DB\u05E0\u05E1\u05EA\u05DD \u05E2\u05DD \u05D4\u05D7\u05E9\u05D1\u05D5\u05DF \u05E9\u05D4\u05D0\u05EA\u05E8 \u05E9\u05D9\u05D9\u05DA \u05DC\u05D5.",
     versionStale: "\u05D2\u05E8\u05E1\u05D4 {n} \u05E0\u05D1\u05E0\u05EA\u05D4 \u05DC\u05E4\u05E0\u05D9 \u05E9\u05D2\u05E8\u05E1\u05D4 {live} \u05E2\u05DC\u05EA\u05D4 \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8 ({by}). \u05D4\u05E2\u05DC\u05D0\u05D4 \u05E2\u05DB\u05E9\u05D9\u05D5 \u05EA\u05D5\u05E8\u05D9\u05D3 \u05D0\u05EA \u05D4\u05E9\u05D9\u05E0\u05D5\u05D9\u05D9\u05DD \u05D4\u05D0\u05DC\u05D4 \u05DE\u05D4\u05D0\u05EA\u05E8. \u05E7\u05D5\u05D3\u05DD \u05DE\u05DB\u05E0\u05D9\u05E1\u05D9\u05DD \u05D0\u05D5\u05EA\u05DD: npx deployai@latest sync, \u05D5\u05D0\u05D6 \u05DE\u05E2\u05DC\u05D9\u05DD \u05E9\u05D5\u05D1. \u05E8\u05E7 \u05D0\u05DD \u05D4\u05D1\u05E2\u05DC\u05D9\u05DD \u05D0\u05D5\u05DE\u05E8\u05D9\u05DD \u05DC\u05D4\u05E2\u05DC\u05D5\u05EA \u05D1\u05DB\u05DC \u05D6\u05D0\u05EA: npx deployai@latest promote {n} --anyway",
     versionRolledBack: "\u05D4\u05D0\u05EA\u05E8 \u05D7\u05D6\u05E8 \u05DC\u05D2\u05E8\u05E1\u05D4 {live} \u05D0\u05D7\u05E8\u05D9 \u05E9\u05DE\u05D9\u05E9\u05D4\u05D5 \u05DC\u05E7\u05D7 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D3 \u05E9\u05DC \u05D2\u05E8\u05E1\u05D4 {n}, \u05D5\u05D1\u05E7\u05D5\u05D3 \u05D4\u05D6\u05D4 \u05E2\u05D3\u05D9\u05D9\u05DF \u05D9\u05E9 \u05D0\u05EA \u05DE\u05D4 \u05E9\u05D9\u05E8\u05D3 \u05DE\u05D4\u05D0\u05EA\u05E8 (\u05D2\u05E8\u05E1\u05D0\u05D5\u05EA {dropped}). \u05E9\u05D0\u05DC\u05D5 \u05D0\u05EA \u05D4\u05D1\u05E2\u05DC\u05D9\u05DD: \u05DC\u05D4\u05E9\u05D0\u05D9\u05E8 \u05D0\u05EA \u05D4\u05D0\u05EA\u05E8 \u05DB\u05DE\u05D5 \u05E9\u05D4\u05D5\u05D0 \u05E2\u05DB\u05E9\u05D9\u05D5 (npx deployai@latest sync \u05D5\u05D0\u05D6 \u05DE\u05E2\u05DC\u05D9\u05DD \u05E9\u05D5\u05D1), \u05D0\u05D5 \u05DC\u05D4\u05D7\u05D6\u05D9\u05E8 \u05D0\u05EA \u05D4\u05E9\u05D9\u05E0\u05D5\u05D9\u05D9\u05DD (npx deployai@latest promote {n} --anyway).",
@@ -27976,7 +28058,6 @@ var M = {
     invalidRequest: "DeployAI \u05DC\u05D0 \u05E7\u05D9\u05D1\u05DC \u05D0\u05EA \u05D4\u05D1\u05E7\u05E9\u05D4. \u05D4\u05E8\u05D9\u05E6\u05D5 \u05D0\u05D5\u05EA\u05D4 \u05E9\u05D5\u05D1 \u05E2\u05DD \u05D4\u05BECLI \u05D4\u05E2\u05D3\u05DB\u05E0\u05D9: npx deployai@latest",
     invalidEmail: "\u05DB\u05EA\u05D5\u05D1\u05EA \u05D4\u05DE\u05D9\u05D9\u05DC \u05DC\u05D0 \u05EA\u05E7\u05D9\u05E0\u05D4. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05D5\u05EA\u05D4 \u05D5\u05D4\u05E8\u05D9\u05E6\u05D5 \u05E9\u05D5\u05D1.",
     emailSet: "\u05DB\u05D1\u05E8 \u05D4\u05D5\u05D2\u05D3\u05E8 \u05DE\u05D9\u05D9\u05DC \u05EA\u05D6\u05DB\u05D5\u05E8\u05EA \u05DC\u05D0\u05EA\u05E8 \u05D4\u05D6\u05D4.",
-    addonsClosed: "\u05D4\u05EA\u05D5\u05E1\u05E4\u05D9\u05DD \u05E2\u05D5\u05D3 \u05DC\u05D0 \u05E4\u05EA\u05D5\u05D7\u05D9\u05DD, \u05D5\u05DC\u05DB\u05DF \u05D0\u05D9 \u05D0\u05E4\u05E9\u05E8 \u05DC\u05D4\u05E8\u05D9\u05E5 \u05D0\u05EA \u05D6\u05D4 \u05E2\u05DB\u05E9\u05D9\u05D5.",
     timeout: "DeployAI \u05DC\u05D0 \u05E2\u05E0\u05D4 \u05D1\u05D6\u05DE\u05DF \u05D1\u05BE{url}. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05D5\u05D4\u05E8\u05D9\u05E6\u05D5 \u05E9\u05D5\u05D1 \u05D0\u05EA \u05D0\u05D5\u05EA\u05D4 \u05E4\u05E7\u05D5\u05D3\u05D4.",
     unreachable: "\u05D0\u05D9\u05DF \u05D7\u05D9\u05D1\u05D5\u05E8 \u05DC\u05BEDeployAI \u05D1\u05BE{url}. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05D5\u05D4\u05E8\u05D9\u05E6\u05D5 \u05E9\u05D5\u05D1 \u05D0\u05EA \u05D0\u05D5\u05EA\u05D4 \u05E4\u05E7\u05D5\u05D3\u05D4.",
     offline: "\u05E0\u05E8\u05D0\u05D4 \u05E9\u05D0\u05D9\u05DF \u05DC\u05DE\u05D7\u05E9\u05D1 \u05D7\u05D9\u05D1\u05D5\u05E8 \u05DC\u05D0\u05D9\u05E0\u05D8\u05E8\u05E0\u05D8. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05D5\u05EA\u05D5 \u05D5\u05D4\u05E8\u05D9\u05E6\u05D5 \u05E9\u05D5\u05D1 \u05D0\u05EA \u05D0\u05D5\u05EA\u05D4 \u05E4\u05E7\u05D5\u05D3\u05D4.",
@@ -28145,7 +28226,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.96";
+var CLI_VERSION = "0.1.0-beta.97";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -28280,9 +28361,6 @@ async function apiRequest(ctx, path, schema, opts = {}) {
     if (parsed2.success && parsed2.data.error === "not_on_site") throw new CliError(t("notOnSite"), 1, "not_found");
     if (parsed2.success && parsed2.data.error === "view_only") throw new CliError(t("viewOnly"), 1, "forbidden");
     if (parsed2.success && parsed2.data.error === "files_missing") throw new CliError(t("filesMissing"), 1, "files_missing");
-    if (parsed2.success && parsed2.data.error === "not_entitled") {
-      throw new CliError(t("notEntitled", { url: parsed2.data.buyUrl ?? ctx.apiUrl }), 1, "not_entitled");
-    }
     if (parsed2.success && parsed2.data.error === "sql_waiting") {
       throw new CliError(t("sqlWaiting", { url: parsed2.data.url ?? `${ctx.apiUrl}/dashboard` }), 1, "sql_waiting");
     }
@@ -28356,8 +28434,6 @@ function knownError(code, max, t, extra) {
       return t("invalidEmail");
     case "email_set":
       return t("emailSet");
-    case "closed":
-      return t("addonsClosed");
     default:
       return null;
   }
@@ -28377,7 +28453,7 @@ var TELEMETRY_SENT = [
   "After a failed version, the one sentence you pass with deploy --fixed (what you changed, no code)",
   "With each deploy, which AI tool ran it (for example Claude Code or Codex), when the environment says so, and which model (for example claude-opus-5-5), when the agent passes --model or the environment names it"
 ];
-var ADDON_REPORT_NOTE = "Add-on reports (addon done --report) are part of the add-on you bought, so they are saved even with telemetry off. They can name the files the add-on changed.";
+var ADDON_REPORT_NOTE = "Playbook reports (playbook done --report) show on your site's Health tab, so they are saved even with telemetry off. They can name the files the playbook changed.";
 var MOVE_REPORT_NOTE = "The move report (migrate scan and verify, in a move started on the site) is part of the move, so it is saved even with telemetry off. It holds the old site's page addresses, public tag numbers and public DNS records, nothing private.";
 var TELEMETRY_NEVER_SENT = [
   "Source code or file contents",
@@ -29725,8 +29801,8 @@ function inspectCommand(root, opts) {
 
 // src/commands/save.ts
 import { createHash as createHash5 } from "crypto";
-import { readFileSync as readFileSync17, writeFileSync as writeFileSync15 } from "fs";
-import { join as join21 } from "path";
+import { readFileSync as readFileSync17, writeFileSync as writeFileSync13 } from "fs";
+import { join as join19 } from "path";
 
 // src/tar.ts
 import { readFileSync as readFileSync8 } from "fs";
@@ -29899,7 +29975,7 @@ function othersLine(root, others) {
 import { randomUUID as randomUUID2 } from "crypto";
 import { readFileSync as readFileSync16 } from "fs";
 import { homedir as homedir3 } from "os";
-import { join as join20 } from "path";
+import { join as join18 } from "path";
 
 // src/ask.ts
 import { createInterface } from "readline/promises";
@@ -30576,168 +30652,432 @@ function speakerFor(platform3, file2, text4, lang) {
   return null;
 }
 
-// src/commands/addon.ts
-import { dirname as dirname5, join as join18, resolve as resolve7 } from "path";
-import { mkdirSync as mkdirSync11, existsSync as existsSync17, writeFileSync as writeFileSync14 } from "fs";
+// src/commands/versions.ts
+function linkedProjectId(root) {
+  const id2 = readProject(root)?.projectId;
+  if (!id2) throw new CliError(messages(root)("notLinked"), 1, "not_linked");
+  return id2;
+}
+function parseVersion(input2) {
+  const m = /^v?(\d+)$/i.exec(input2.trim());
+  const n2 = m ? Number(m[1]) : NaN;
+  if (!Number.isInteger(n2) || n2 <= 0) throw new CliError(messages()("notVersion", { input: input2 }), 1, "usage");
+  return n2;
+}
+function shortDate(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const p = (x) => String(x).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+async function versionsCommand(root, ctx) {
+  requireToken(ctx);
+  const projectId = linkedProjectId(root);
+  const { versions } = await apiRequest(ctx, `/api/cli/versions?projectId=${encodeURIComponent(projectId)}`, VersionsResponse);
+  if (!versions.length) {
+    out('No versions yet. Run: npx deployai@latest deploy -m "<message>"');
+    return;
+  }
+  const sorted = [...versions].sort((a, b) => b.number - a.number);
+  out("Versions");
+  for (const v of sorted) {
+    const status = v.status === "replaced" ? stateName("replaced", root) : v.status;
+    const cols = [
+      `v${v.number}`.padEnd(6),
+      (v.isLive ? "live" : "").padEnd(6),
+      status.padEnd(10),
+      shortDate(v.createdAt).padEnd(18),
+      formatBytes(v.sizeBytes).padEnd(10),
+      v.message
+    ];
+    out(`  ${cols.join("")}`);
+    if (v.error) out(`        ${v.error}`);
+    if (v.preview) out(`        ${v.preview}`);
+    if (v.migrationStatus === "waiting") out(`        ${messages(root)("sqlWaitingLine", { n: v.number })}`);
+  }
+}
+async function changeLiveCommand(root, ctx, version2, kind, opts = {}) {
+  requireToken(ctx);
+  const projectId = linkedProjectId(root);
+  const number4 = parseVersion(version2);
+  const t = messages(root);
+  const approval = await promoteWithSql(root, ctx, projectId, number4, kind, opts.approveSql, opts.anyway);
+  if (approval === null) return;
+  out(t(kind === "rollback" ? "rollbackQueued" : "promoteQueued", { n: number4 }));
+  if (approval) out(t("sqlFirst", { n: number4 }));
+  out(t("nextStep"));
+  out(t("runStatus"));
+}
+async function promoteWithSql(root, ctx, projectId, number4, kind, approve, anyway) {
+  const extra = kind === "promote" && anyway ? { anyway: true } : {};
+  try {
+    await apiRequest(ctx, `/api/cli/${kind}`, null, { method: "POST", body: { projectId, number: number4, ...extra } });
+    return false;
+  } catch (e3) {
+    if (kind !== "promote" || !(e3 instanceof CliError) || e3.category !== "sql_waiting") throw e3;
+  }
+  const approval = await approveSqlStep(root, ctx, projectId, number4, approve);
+  if (!approval) return null;
+  await apiRequest(ctx, "/api/cli/promote", null, { method: "POST", body: { projectId, number: number4, ...approval, ...extra } });
+  return approval;
+}
+function fetchStatus(ctx, projectId) {
+  return apiRequest(ctx, `/api/cli/status?projectId=${encodeURIComponent(projectId)}`, StatusResponse);
+}
+var WAIT_MS2 = 5 * 6e4;
+var statusBusy = (s) => s.queue.running || s.queue.position > 0 || Boolean(s.latest?.goingLive) || s.latest?.status === "queued" || s.latest?.status === "building";
+async function previewOrLive(root, ctx, given) {
+  if (given) return given;
+  const t = messages(root);
+  requireToken(ctx);
+  const s = await fetchStatus(ctx, linkedProjectId(root));
+  const preview = s.latest?.preview ?? null;
+  const address = preview ?? s.project.url ?? null;
+  if (!address) throw new CliError(t("previewNeeded"), 1, "usage");
+  out(t(preview ? "previewTaken" : "liveTaken", { address }));
+  return address;
+}
+async function statusCommand(root, ctx, opts = {}) {
+  requireToken(ctx);
+  const projectId = linkedProjectId(root);
+  let s = await fetchStatus(ctx, projectId);
+  if (opts.wait) {
+    const end = Date.now() + WAIT_MS2;
+    while (statusBusy(s) && Date.now() < end) {
+      await new Promise((r) => setTimeout(r, opts.pollMs ?? 3e3));
+      s = await fetchStatus(ctx, projectId);
+    }
+    if (!opts.json && statusBusy(s)) out(messages(root)("statusWaitSlow"));
+  }
+  if (opts.json) return out(JSON.stringify({ ...s, busy: statusBusy(s) }, null, 2));
+  printStatus(root, ctx, projectId, s);
+  if (!opts.wait && statusBusy(s)) out(messages(root)("statusWait"));
+}
+function printClosedHere(root, s) {
+  if (!s.closedHere) return;
+  const { country, countries, settingsUrl } = s.closedHere;
+  const t = messages(root);
+  const names2 = new Intl.DisplayNames([cliLang(root)], { type: "region" });
+  const name = (code) => names2.of(code) ?? code;
+  out();
+  out(t("closedHere", { countries: countries.map(name).join(", "), country: name(country) }));
+  out(settingsUrl ? t("closedHereOpen", { country: name(country), url: settingsUrl }) : t("closedHereAsk", { country: name(country) }));
+  out(t("closedHereVpn"));
+}
+var VIA_WORDS = { cli: "viaCli", chat: "viaChat", dashboard: "viaDashboard", deploy: "viaDeploy", auto: "viaAuto" };
+function printStatus(root, ctx, projectId, s) {
+  const p = s.project;
+  const t = messages(root);
+  const newer = s.latest && s.latest.number !== p.liveVersion ? s.latest : null;
+  out(t("statusTitle"));
+  out();
+  out(
+    rows([
+      [t("project"), `${p.name} (${p.slug})`],
+      [t("state"), stateName(p.status, root)],
+      [t("address"), p.url ?? t("notPublished")],
+      [t("liveVersion"), p.liveVersion ? `v${p.liveVersion}` : t("none")],
+      // How it got there (D-817): a version that went live from another place must not look like one that went by itself.
+      ...s.liveVia ? [[t("wentLiveVia"), `${t(VIA_WORDS[s.liveVia.via ?? ""] ?? "viaUnknown")}, ${shortDate(s.liveVia.at)}`]] : [],
+      // A newer upload than the live one: its state, so "follow the build" after deploy has something to follow.
+      ...newer ? [[t("newestVersion"), `v${newer.number}  ${stateName(newer.status, root)}`]] : [],
+      [t("queue"), s.queue.running ? t("buildingNow") : s.queue.position > 0 ? queueText(s.queue.position, root) : t("idle")]
+    ])
+  );
+  printClosedHere(root, s);
+  if (s.githubPull) {
+    out();
+    out(cliLang(root) === "he" ? s.githubPull.he : s.githubPull.en);
+  }
+  if (s.latest?.goingLive) {
+    out();
+    out(t("goingLive", { n: s.latest.number }));
+    return;
+  }
+  if (s.latest?.wentBack) {
+    out();
+    out(t("wentBack", { n: s.latest.number, prev: s.latest.wentBack.previous, reason: s.latest.wentBack.reason }));
+    return;
+  }
+  if (newer?.status === "ready" && s.latest?.migrationStatus !== "failed") {
+    out();
+    out(t("nextStep"));
+    if (newer.message === FIRST_LOOK_MESSAGE) {
+      out(t("firstLookNext", { n: newer.number }));
+      if (s.latest?.preview) out(t("showPreview", { url: s.latest.preview }));
+      return;
+    }
+    out(t("askOwner", { n: newer.number }));
+    if (s.latest?.preview) out(t("showPreview", { url: s.latest.preview }));
+    out(t("promoteReady", { n: newer.number }));
+  }
+  if (s.latest?.migrationStatus === "waiting") {
+    out();
+    out(t("sqlWaitingLine", { n: s.latest.number }));
+  }
+  if (s.latest?.migrationStatus === "failed") {
+    out();
+    out(t("sqlFailed", { n: s.latest.number }));
+    if (s.latest.migrationError) out(`  ${s.latest.migrationError}`);
+    out(t("sqlRetry", { n: s.latest.number }));
+  }
+  if (s.latest?.status !== "failed") return;
+  out();
+  out(t("buildFailed", { n: s.latest.number }));
+  if (s.latest.error) out(`  ${s.latest.error}`);
+  if (s.latest.logTail) {
+    out();
+    out(t("buildLogTail"));
+    for (const line of s.latest.logTail.split("\n")) out(`  ${line}`);
+  }
+  out();
+  const lastLines = (s.latest.logTail ?? "").trim().split("\n").slice(-4).join("\n");
+  if (!s.latest.error && BUILD_FINISHED.test(lastLines)) {
+    out(t("buildFailedAfter"));
+    return;
+  }
+  out(t(telemetryEnabled(ctx.config) ? "buildFixHint" : "buildFixHintNoNote"));
+}
+var BUILD_FINISHED = /(\bComplete!|\bbuilt in \d|Compiled successfully|\bDone in \d|\bbuild complete)/i;
 
-// src/commands/addon-lanes.ts
-import { spawnSync as spawnSync4 } from "child_process";
-import { copyFileSync, existsSync as existsSync14, lstatSync as lstatSync2, mkdirSync as mkdirSync8, readdirSync as readdirSync5, rmdirSync, statSync as statSync2, unlinkSync as unlinkSync2, writeFileSync as writeFileSync11 } from "fs";
-import { basename, dirname as dirname4, join as join15, resolve as resolve4 } from "path";
-var git3 = (cwd, args) => spawnSync4("git", args, { cwd, encoding: "utf8" });
-var ok = (cwd, args) => git3(cwd, args).status === 0;
-var who = (cwd) => git3(cwd, ["config", "user.email"]).stdout?.trim() ? [] : ["-c", "user.name=DeployAI", "-c", "user.email=versions@deployai.co.il"];
-var text3 = (cwd, args) => (git3(cwd, args).stdout ?? "").trim();
-var same3 = (a, b) => resolve4(a).replace(/\\/g, "/").toLowerCase() === resolve4(b).replace(/\\/g, "/").toLowerCase();
-var LOCAL_FILES = [".env", ".env.local", ".env.production", ".dev.vars"];
-function mainFolderOf(root) {
-  const common = text3(root, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
-  if (!common || basename(common) !== ".git") return null;
-  const main2 = dirname4(common);
-  return same3(main2, root) ? null : main2;
+// src/commands/sql.ts
+function fetchSqlPlan(ctx, projectId, n2) {
+  return apiRequest(ctx, `/api/cli/sql?projectId=${encodeURIComponent(projectId)}&number=${n2}`, SqlPlanResponse);
 }
-function laneOf(root) {
-  const main2 = mainFolderOf(root);
-  if (!main2) return null;
-  const lane = readRun(main2)?.wave?.lanes.find((l) => same3(l.dir, root));
-  return lane ? { ...lane, main: main2 } : null;
+var SQL_FILE = /(^|\/)(migrations\/[^/]+|schema|seed)\.sql$/;
+function printSqlPlan(root, plan) {
+  const t = messages(root);
+  out(t("sqlTitle", { n: plan.number, db: plan.database ?? "-" }));
+  if (plan.isNew) out(t("sqlNewDatabase"));
+  for (const f of plan.files) out(`  ${f.file}  ${f.skip ? t("sqlSkipped") : t("sqlStatements", { n: f.statements })}`);
+  if (plan.destructive.length) {
+    out();
+    out(t("sqlDestructive"));
+    for (const d of plan.destructive) out(`  ${d.file}: ${d.statement}`);
+  }
 }
-function laneRules(lane) {
-  return `You are the helper of lane ${lane.name} (${lane.keys.join(", ")}), in this folder only: ${lane.dir}. The owner chose On my own, so never ask them anything: take the recommended option and list what waits for them in the report. Install the site's packages here with its own package manager; never link node_modules from another folder. Never deploy and never merge. After each add-on, commit here: git add -A, then git commit -m "<the add-on>".`;
+function notOwnerLine(t, plan) {
+  return plan.account ? t("sqlNotOwner", { account: plan.account, url: plan.url }) : t("sqlOwnerOnly", { url: plan.url });
 }
-function startWave(root, keys) {
-  const w = nextAddonWave(keys);
-  if (!w) return null;
-  const label = `Wave ${w.wave + 1} of ${ADDON_WAVES.length}`;
-  if (w.lanes.length === 1) {
-    writeRun(root, { mode: "parallel" });
-    out(`${label}: ${w.lanes[0].keys.join(", ")}, one after another in this folder.`);
-    return w.lanes[0].keys[0];
+async function approveSqlStep(root, ctx, projectId, n2, approve) {
+  const t = messages(root);
+  const plan = await fetchSqlPlan(ctx, projectId, n2);
+  if (plan.migrationStatus === "queued" || plan.migrationStatus === "running") {
+    out(t("sqlRunningNow", { n: n2 }));
+    return null;
   }
-  if (!ok(root, ["rev-parse", "--is-inside-work-tree"])) throw new CliError('Running add-ons side by side needs git in this folder. Run: git init, then git add -A, then git commit -m "Before add-ons", then this command again.', 1, "no_git");
-  if (text3(root, ["status", "--porcelain"])) throw new CliError('This folder has changes that are not committed. Commit them first: git add -A, then git commit -m "Before add-ons", then run this command again.', 1, "dirty");
-  if (who(root).length) {
-    git3(root, ["config", "user.name", "DeployAI"]);
-    git3(root, ["config", "user.email", "versions@deployai.co.il"]);
+  printSqlPlan(root, plan);
+  out();
+  if (!plan.canApprove) throw new CliError(notOwnerLine(t, plan), 1, "sql_owner_only");
+  if (!plan.database || plan.stuck.length) throw new CliError(t("sqlDashboard", { url: plan.url }), 1, "sql_dashboard");
+  if (isInteractive()) {
+    if (plan.destructive.length) {
+      const typed = await askLine(t("sqlTypeDatabase", { db: plan.database, n: n2 }));
+      if (typed !== plan.database) {
+        out(t("sqlNotRun"));
+        return null;
+      }
+      return { approveSql: plan.hash, confirmDatabase: plan.database };
+    }
+    if (!await askYes(t("sqlAskRun", { db: plan.database, n: n2 }))) {
+      out(t("sqlNotRun"));
+      return null;
+    }
+    return { approveSql: plan.hash };
   }
-  const base = text3(root, ["rev-parse", "HEAD"]);
-  if (!base) throw new CliError('This folder has no commit yet. Run: git add -A, then git commit -m "Before add-ons", then this command again.', 1, "no_commit");
-  const parent = join15(dirname4(root), `${basename(root)}-addons`);
-  const lanes = w.lanes.map((l) => ({ name: l.name, keys: l.keys, dir: join15(parent, l.name), branch: `addon/${l.name}` }));
-  for (const l of lanes) {
-    if (existsSync14(l.dir)) throw new CliError(`A lane folder from an earlier run is still there: ${l.dir}. Bring its work in with npx deployai@latest addons merge, or remove it with git worktree remove "${l.dir}", then run this again.`, 1, "lane_exists");
-    if (ok(root, ["rev-parse", "--verify", "--quiet", `refs/heads/${l.branch}`])) throw new CliError(`The branch ${l.branch} from an earlier run is still there. Bring it in with git merge ${l.branch}, or remove it with git branch -D ${l.branch}, then run this again.`, 1, "lane_exists");
+  if (plan.destructive.length) {
+    out(t("sqlAgentDestructive", { n: n2, url: plan.url }));
+    return null;
   }
-  for (const l of lanes) {
-    const r = git3(root, ["worktree", "add", "-b", l.branch, l.dir, base]);
-    if (r.status !== 0) throw new CliError(`Could not make the lane folder ${l.dir}: ${(r.stderr || r.stdout).trim()}`, 1, "worktree");
-    copyLocalFiles(root, l.dir);
+  if (approve) {
+    if (approve !== plan.hash) throw new CliError(t("sqlChanged", { n: n2 }), 1, "sql_changed");
+    return { approveSql: plan.hash };
   }
-  writeRun(root, { mode: "parallel", wave: { number: w.wave, base, lanes } });
-  out(`${label}: ${lanes.length} lanes run side by side, each in its own copy of this folder.`);
-  out("Start one helper agent per lane now, all at the same time. Give each one its lane line below as its task, word for word:");
-  for (const l of lanes) out(`- Lane ${l.name}: in ${l.dir}, run ${l.keys.map((k) => `npx deployai@latest addon run ${k}`).join(", then ")}, and follow what each prints.`);
-  out("Each helper installs the packages in its own folder, commits after each add-on, never deploys and never asks the owner.");
-  out("While they run, change nothing in this folder. Tell the owner in one line which add-ons run now. When every helper is done, run here: npx deployai@latest addons merge");
+  out(t("nextStep"));
+  out(t("sqlAgentAsk", { n: n2, db: plan.database }));
+  out(t("sqlAgentThen", { n: n2, hash: plan.hash }));
   return null;
 }
-function copyLocalFiles(from, to) {
-  const dir = join15(from, DEPLOYAI_DIR);
-  const files = existsSync14(dir) ? readdirSync5(dir).map((f) => join15(DEPLOYAI_DIR, f)).filter((f) => statSync2(join15(from, f)).isFile()) : [];
-  for (const f of [...files, ...LOCAL_FILES]) {
-    if (f === join15(DEPLOYAI_DIR, "run.json")) continue;
-    if (!existsSync14(join15(from, f)) || existsSync14(join15(to, f))) continue;
-    mkdirSync8(dirname4(join15(to, f)), { recursive: true });
-    copyFileSync(join15(from, f), join15(to, f));
+var SQL_WORDS = /^\s*(select|insert|update|delete|pragma|create|alter|drop|with|explain)\b/i;
+async function sqlCommand(root, ctx, version2, rest = []) {
+  const t0 = messages(root);
+  if (rest.length || version2 && SQL_WORDS.test(version2)) throw new CliError(t0("sqlNotQuery"), 1, "usage");
+  if (!version2) throw new CliError(t0("sqlNeedsVersion"), 1, "usage");
+  requireToken(ctx);
+  const projectId = linkedProjectId(root);
+  const n2 = parseVersion(version2);
+  const plan = await fetchSqlPlan(ctx, projectId, n2);
+  if (!plan.files.length) {
+    out(messages(root)("sqlNone", { n: n2 }));
+    return;
   }
+  printSqlPlan(root, plan);
+  const t = messages(root);
+  if (plan.migrationStatus !== "waiting" && plan.migrationStatus !== "failed") return;
+  out();
+  out(t("nextStep"));
+  if (!plan.canApprove) out(notOwnerLine(t, plan));
+  else if (plan.destructive.length) out(t("sqlAgentDestructive", { n: n2, url: plan.url }));
+  else out(t("sqlAgentThen", { n: n2, hash: plan.hash }));
 }
-function mergeStamps(root) {
-  const side = (n2) => {
+
+// src/git.ts
+import { spawnSync as spawnSync4 } from "child_process";
+function headCommit(root) {
+  const r = spawnSync4("git", ["rev-parse", "--verify", "-q", "HEAD"], { cwd: root, encoding: "utf8", timeout: 5e3, stdio: ["ignore", "pipe", "ignore"] });
+  return r.status === 0 ? toGitCommit(r.stdout) : null;
+}
+
+// src/legal-check.ts
+import { existsSync as existsSync14, readdirSync as readdirSync5, readFileSync as readFileSync13, statSync as statSync2 } from "fs";
+import { join as join15, relative as relative2 } from "path";
+var DRAFTS_FILE = "src/kit/legal-drafts.ts";
+var PAGE_DIRS = ["src/pages", "src/app", "app", "pages", "src/routes", "public", "content", "src/content"];
+var PAGE_FILE = /\.(astro|html?|md|mdx|tsx|jsx|vue|svelte)$/i;
+var MAX_FILES = 40;
+var MAX_BYTES3 = 4e5;
+var SHOWN2 = 8;
+var isKit = (root) => existsSync14(join15(root, "src/kit/schema.ts"));
+var isPrivacy = (where) => /privacy|פרטיות/i.test(where);
+function legalFiles(root) {
+  const found = [];
+  const walk2 = (dir, depth) => {
+    if (found.length >= MAX_FILES || depth > 4 || !existsSync14(dir)) return;
+    let names2;
     try {
-      return JSON.parse(text3(root, ["show", `:${n2}:${ADDON_STAMP_FILE}`]) || "{}");
+      names2 = readdirSync5(dir);
+    } catch {
+      return;
+    }
+    for (const name of names2) {
+      if (name.startsWith(".") || name === "node_modules" || name === "dist" || name === "admin" || name === "api") continue;
+      const full = join15(dir, name);
+      let st;
+      try {
+        st = statSync2(full);
+      } catch {
+        continue;
+      }
+      const rel2 = relative2(root, full).replace(/\\/g, "/");
+      if (st.isDirectory()) walk2(full, depth + 1);
+      else if (PAGE_FILE.test(name) && st.size <= MAX_BYTES3 && LEGAL_PAGE_NAME.test(rel2)) found.push(rel2);
+    }
+  };
+  for (const d of PAGE_DIRS) walk2(join15(root, d), 0);
+  for (const name of safeList(root)) if (/\.html?$/i.test(name) && LEGAL_PAGE_NAME.test(name)) found.push(name);
+  return [...new Set(found)].slice(0, MAX_FILES);
+}
+var safeList = (dir) => {
+  try {
+    return readdirSync5(dir);
+  } catch {
+    return [];
+  }
+};
+var readMoved = (root) => {
+  try {
+    return existsSync14(join15(root, MOVED_LEGAL_FILE)) ? readJson(join15(root, MOVED_LEGAL_FILE)) : null;
+  } catch {
+    return null;
+  }
+};
+var read = (root, rel2) => {
+  try {
+    return readFileSync13(join15(root, rel2), "utf8");
+  } catch {
+    return "";
+  }
+};
+function codeLegalTexts(root) {
+  const texts = [];
+  const moved = readMoved(root);
+  for (const d of moved?.docs ?? []) texts.push({ where: `${MOVED_LEGAL_FILE} (${d.key})`, text: `${d.title} ${richText(d.body)}`, privacy: d.key === "privacy" });
+  if (existsSync14(join15(root, DRAFTS_FILE))) texts.push({ where: DRAFTS_FILE, text: read(root, DRAFTS_FILE) });
+  for (const rel2 of legalFiles(root)) {
+    const raw = read(root, rel2);
+    texts.push({ where: rel2, text: /\.html?$/i.test(rel2) ? legalPageText(raw) : raw, privacy: isPrivacy(rel2) });
+  }
+  return texts;
+}
+function print(root, found, fix) {
+  if (!found.length) return;
+  const t = messages(root);
+  out(t("docsDrift"));
+  for (const f of found.slice(0, SHOWN2)) out(t(f.kind === "oldPlatform" ? "docsOldPlatform" : f.kind === "notLoaded" ? "docsNotLoaded" : "docsNotNamed", { where: f.where, name: f.name }));
+  if (found.length > SHOWN2) out(t("docsMore", { n: found.length - SHOWN2 }));
+  for (const line of fix) out(line);
+  out();
+}
+function codeLegalHint(root) {
+  const found = legalDrift(codeLegalTexts(root), null);
+  print(root, found, [messages(root)(found.some((f) => f.where.startsWith(MOVED_LEGAL_FILE)) ? "docsCodeFixMoved" : "docsCodeFix")]);
+  return found;
+}
+async function previewLegalHint(root, previewUrl, readPage) {
+  const base = new URL(previewUrl);
+  const moved = readMoved(root);
+  const kit = isKit(root);
+  const paths = new Set(kit ? KIT_LEGAL_PATHS : []);
+  for (const d of moved?.duties ?? []) if (d.old) paths.add(d.old.split("?")[0]);
+  for (const rel2 of legalFiles(root)) {
+    const route = pageRoute(rel2);
+    if (route) paths.add(route);
+  }
+  if (!paths.size) return [];
+  const at = (path) => {
+    const u = new URL(base);
+    u.pathname = path;
+    return u.toString();
+  };
+  const get2 = async (path) => {
+    try {
+      const res = await readPage(at(path));
+      if (!res.ok || res.headers.has("x-deployai") || !/html/i.test(res.headers.get("content-type") ?? "")) {
+        await res.body?.cancel();
+        return null;
+      }
+      if (res.url && new URL(res.url).pathname.replace(/\/+$/, "") !== path.replace(/\/+$/, "")) {
+        await res.body?.cancel();
+        return null;
+      }
+      return await res.text();
     } catch {
       return null;
     }
   };
-  const ours2 = side(2);
-  const theirs = side(3);
-  if (!ours2 || !theirs) return false;
-  const merged = { ...ours2 };
-  for (const [k, v] of Object.entries(theirs)) merged[k] = { ...ours2[k] ?? {}, ...v };
-  writeFileSync11(join15(root, ADDON_STAMP_FILE), JSON.stringify(merged, null, 2));
-  return ok(root, ["add", "--", ADDON_STAMP_FILE]);
+  const [home, ...pages] = await Promise.all([get2("/"), ...[...paths].map(async (p) => ({ path: p, html: await get2(p) }))]);
+  const shown = pages.filter((p) => Boolean(p.html));
+  if (!shown.length) return [];
+  const loaded = /* @__PURE__ */ new Set();
+  for (const html of [home, ...shown.map((p) => p.html)]) if (html) for (const tag of scanPageTags(html, base.origin).tags) loaded.add(tag.key);
+  const texts = shown.map((p) => ({ where: p.path, text: legalPageText(p.html), privacy: isPrivacy(p.path) }));
+  const found = legalDrift(texts, [...loaded]);
+  const t = messages(root);
+  const inKit = found.some((f) => kit && KIT_LEGAL_PATHS.includes(f.where));
+  const inCode = found.some((f) => !kit || !KIT_LEGAL_PATHS.includes(f.where));
+  print(root, found, [...inKit ? [t("docsLiveFixKit")] : [], ...inCode ? [t("docsLiveFixCode")] : []]);
+  return found;
 }
-function removeLane(root, lane) {
-  const nm = join15(lane.dir, "node_modules");
-  try {
-    if (lstatSync2(nm).isSymbolicLink()) {
-      try {
-        unlinkSync2(nm);
-      } catch {
-        rmdirSync(nm);
-      }
-    }
-  } catch {
-  }
-  git3(root, ["worktree", "remove", "--force", lane.dir]);
-  git3(root, ["branch", "-D", lane.branch]);
-}
-function addonsMergeCommand(root) {
-  if (laneOf(root)) throw new CliError("This is a lane folder. Run addons merge in the main folder, after every lane is done.", 1, "in_lane");
-  const run2 = readRun(root);
-  const wave = run2?.wave;
-  if (!wave) {
-    out("No lanes are running, so there is nothing to merge. To go on: npx deployai@latest addons run --parallel");
-    return;
-  }
-  if (ok(root, ["rev-parse", "-q", "--verify", "MERGE_HEAD"])) throw new CliError("A merge is still open in this folder. Resolve what it lists, then git add -A, then git commit --no-edit, then run npx deployai@latest addons merge again.", 1, "merge_open");
-  for (const lane of wave.lanes) {
-    if (existsSync14(lane.dir) && text3(lane.dir, ["status", "--porcelain"])) throw new CliError(`Lane ${lane.name} has work that is not committed in ${lane.dir}. If its helper is still working, wait for it. Else commit it there: git add -A, then git commit -m "${lane.keys.join(", ")}", then run this again.`, 1, "lane_dirty");
-    if (!ok(root, ["rev-parse", "--verify", "--quiet", `refs/heads/${lane.branch}`])) throw new CliError(`The branch ${lane.branch} is missing, so lane ${lane.name} cannot come in. Run its add-ons here instead: ${lane.keys.map((k) => `npx deployai@latest addon run ${k}`).join(", then ")}.`, 1, "lane_missing");
-    if (ok(root, ["merge-base", "--is-ancestor", lane.branch, "HEAD"])) continue;
-    const r = git3(root, [...who(root), "merge", "--no-ff", "-m", `Add-ons: ${lane.keys.join(", ")}`, lane.branch]);
-    if (r.status === 0) {
-      out(`Merged lane ${lane.name}: ${lane.keys.join(", ")}.`);
-      continue;
-    }
-    const conflicted = text3(root, ["diff", "--name-only", "--diff-filter=U"]).split("\n").filter(Boolean);
-    const left = conflicted.filter((f) => !(f === ADDON_STAMP_FILE && mergeStamps(root)));
-    if (!conflicted.length) throw new CliError(`Could not merge lane ${lane.name}: ${(r.stderr || r.stdout).trim()}`, 1, "merge_failed");
-    if (!left.length && ok(root, [...who(root), "commit", "--no-edit"])) {
-      out(`Merged lane ${lane.name}: ${lane.keys.join(", ")}.`);
-      continue;
-    }
-    out(`Lane ${lane.name} (${lane.keys.join(", ")}) changed the same lines as a lane merged before it, in:`);
-    left.forEach((f) => out(`  ${f}`));
-    out("Resolve each file so it keeps what both add-ons meant: never take one side whole. A lock file (package-lock.json, pnpm-lock.yaml, yarn.lock, bun.lock) is never edited by hand: take either side, then run the site's install to rebuild it.");
-    out("Then: git add -A, then git commit --no-edit, then run npx deployai@latest addons merge again.");
-    throw new CliError(`Lane ${lane.name} needs its conflicts resolved.`, 1, "merge_conflict");
-  }
-  for (const lane of wave.lanes) removeLane(root, lane);
-  const parent = join15(dirname4(root), `${basename(root)}-addons`);
-  try {
-    if (existsSync14(parent) && !readdirSync5(parent).length) rmdirSync(parent);
-  } catch {
-  }
-  writeRun(root, { mode: "parallel" });
-  const keys = wave.lanes.flatMap((l) => l.keys);
-  out(`Wave ${wave.number + 1} is merged: ${keys.join(", ")}.`);
-  out(`Now, in this folder: install the packages, build the site, run npx deployai@latest check, and run the "Verify with" commands of ${keys.join(", ")} again on the merged code. Fix what broke, then git add -A and git commit -m "Wave ${wave.number + 1} checked". Do not deploy. Then at once: npx deployai@latest addons run --parallel`);
+function pageRoute(rel2) {
+  const m = rel2.match(/^(?:src\/)?(?:pages|app|routes|content)\/(.+?)(?:\/(?:index|page|\+page))?\.(?:astro|html?|md|mdx|tsx|jsx|vue|svelte)$/i) ?? rel2.match(/^public\/(.+?)(?:\/index)?\.html?$/i) ?? rel2.match(/^([^/]+?)\.html?$/i);
+  if (!m) return null;
+  const route = m[1].replace(/\([^)]*\)\//g, "").replace(/(^|\/)index$/i, "");
+  return /[[\]]/.test(route) ? null : `/${route}`;
 }
 
 // src/commands/iphone.ts
-import { existsSync as existsSync16, mkdirSync as mkdirSync10, readdirSync as readdirSync6, readFileSync as readFileSync14, rmSync as rmSync5, writeFileSync as writeFileSync13 } from "fs";
+import { existsSync as existsSync16, mkdirSync as mkdirSync9, readdirSync as readdirSync6, readFileSync as readFileSync15, rmSync as rmSync5, writeFileSync as writeFileSync12 } from "fs";
 import { homedir as homedir2, tmpdir as tmpdir3 } from "os";
-import { join as join17, resolve as resolve6 } from "path";
+import { join as join17, resolve as resolve5 } from "path";
 
 // src/commands/shot.ts
 import { spawn as spawn3 } from "child_process";
-import { existsSync as existsSync15, mkdirSync as mkdirSync9, readFileSync as readFileSync13, rmSync as rmSync4, writeFileSync as writeFileSync12 } from "fs";
+import { existsSync as existsSync15, mkdirSync as mkdirSync8, readFileSync as readFileSync14, rmSync as rmSync4, writeFileSync as writeFileSync11 } from "fs";
 import { tmpdir as tmpdir2 } from "os";
-import { basename as basename2, join as join16, resolve as resolve5 } from "path";
+import { basename, join as join16, resolve as resolve4 } from "path";
 var SHOT_SIZES = [{ name: "phone", size: "390,844" }, { name: "desktop", size: "1440,900" }];
 var PLAYWRIGHT = "playwright@1.56";
-var WAIT_MS2 = 24e4;
+var WAIT_MS3 = 24e4;
 var TIMED_OUT = 124;
 var TAKER = String.raw`const fs = require('fs'), path = require('path');
 const a = process.argv.slice(2), opt = (k) => (a.find((x) => x.startsWith('--' + k + '=')) || '').split('=')[1];
@@ -30817,7 +31157,7 @@ function shotName(address, width) {
   const path = `${slug(u.pathname.replace(/\/+$/, "")) || "home"}${route ? `-route-${route}` : ""}`.slice(0, 120);
   return `${u.hostname}-${path}-${width}.png`;
 }
-function runNpx(args, waitMs = WAIT_MS2) {
+function runNpx(args, waitMs = WAIT_MS3) {
   const win = process.platform === "win32";
   return new Promise((done) => {
     const child = win ? spawn3(["npx", ...args.map((a) => `"${a}"`)].join(" "), { stdio: "ignore", windowsHide: true, shell: true }) : spawn3("npx", args, { stdio: "ignore" });
@@ -30840,7 +31180,7 @@ var againName = (file2) => file2.replace(/\.png$/i, ".again.png");
 var SHOTS_INDEX = "shots.json";
 function readShotIndex(dir) {
   try {
-    const list2 = JSON.parse(readFileSync13(join16(dir, SHOTS_INDEX), "utf8"));
+    const list2 = JSON.parse(readFileSync14(join16(dir, SHOTS_INDEX), "utf8"));
     return Array.isArray(list2) ? list2.filter((e3) => e3 && typeof e3.url === "string" && typeof e3.file === "string" && typeof e3.width === "string") : [];
   } catch {
     return [];
@@ -30848,7 +31188,7 @@ function readShotIndex(dir) {
 }
 function addToIndex(dir, entries) {
   const kept = readShotIndex(dir).filter((e3) => !entries.some((n2) => n2.file === e3.file));
-  writeFileSync12(join16(dir, SHOTS_INDEX), JSON.stringify([...kept, ...entries], null, 2) + "\n");
+  writeFileSync11(join16(dir, SHOTS_INDEX), JSON.stringify([...kept, ...entries], null, 2) + "\n");
 }
 function wholeAddress(address) {
   const a = address.trim();
@@ -30875,10 +31215,10 @@ async function shotCommand(root, typed, opts = {}, run2 = runNpx) {
   const bundled = !opts.webkit && !browser;
   if (bundled && await run2(["--yes", PLAYWRIGHT, "install", "chromium"]) !== 0) throw new CliError("No Chrome or Edge was found here, and Chromium could not be downloaded (the network may block it). Install Chrome, set CHROME_PATH to its path, or allow the Playwright browser download on this network, then run shot again.", 1, "no_browser");
   if (opts.webkit && await run2(["--yes", PLAYWRIGHT, "install", "webkit"]) !== 0) throw new CliError("Safari's engine could not be installed. Run shot without --webkit to use Chrome or Edge.", 1, "shot_failed");
-  const dir = resolve5(root, opts.out ?? join16(".deployai", "shots"));
-  mkdirSync9(dir, { recursive: true });
+  const dir = resolve4(root, opts.out ?? join16(".deployai", "shots"));
+  mkdirSync8(dir, { recursive: true });
   const taker = join16(tmpdir2(), "deployai-shot.cjs");
-  writeFileSync12(taker, TAKER);
+  writeFileSync11(taker, TAKER);
   const saved = [];
   const entries = [];
   for (const s of SHOT_SIZES) {
@@ -30890,12 +31230,12 @@ async function shotCommand(root, typed, opts = {}, run2 = runNpx) {
     const again = opts.again ? [`--again=${againName(file2)}`] : [];
     const code = await run2(["--yes", "-p", PLAYWRIGHT, "node", taker, ...engine3, `--viewport-size=${s.size}`, ...again, url2.toString(), file2]);
     if (code !== 0 || !existsSync15(file2)) {
-      const step = existsSync15(`${file2}.step`) ? readFileSync13(`${file2}.step`, "utf8").trim() : "";
+      const step = existsSync15(`${file2}.step`) ? readFileSync14(`${file2}.step`, "utf8").trim() : "";
       rmSync4(`${file2}.step`, { force: true });
       throw new CliError(`The ${s.name} picture of ${url2} could not be taken${step ? `, stopped at: ${step}` : code === TIMED_OUT ? ", it took over 3 minutes" : ""}. Check that the page opens, then run shot again; if it stops again, look with your own browser tool or at home.html.`, 1, "shot_failed");
     }
     saved.push(file2);
-    entries.push({ url: url2.toString(), width: s.name, file: basename2(file2), again: opts.again && existsSync15(againName(file2)) ? basename2(againName(file2)) : null, takenAt: (/* @__PURE__ */ new Date()).toISOString() });
+    entries.push({ url: url2.toString(), width: s.name, file: basename(file2), again: opts.again && existsSync15(againName(file2)) ? basename(againName(file2)) : null, takenAt: (/* @__PURE__ */ new Date()).toISOString() });
     if (!opts.quiet) out(`${s.name.padEnd(8)} ${file2}`);
   }
   addToIndex(dir, entries);
@@ -30978,7 +31318,7 @@ function scanText(file2, text4, opts = {}) {
 }
 function hasPrefixer(root) {
   try {
-    const pkg = JSON.parse(readFileSync14(join17(root, "package.json"), "utf8"));
+    const pkg = JSON.parse(readFileSync15(join17(root, "package.json"), "utf8"));
     const deps = { ...pkg.dependencies, ...pkg.devDependencies };
     return Object.keys(deps).some((d) => /^(autoprefixer|postcss-preset-env|lightningcss|tailwindcss|@tailwindcss\/.*|next|astro|vite)$/.test(d));
   } catch {
@@ -30992,7 +31332,7 @@ function scanIphone(root, files) {
   for (const f of list2) {
     let text4;
     try {
-      text4 = readFileSync14(f.abs, "utf8");
+      text4 = readFileSync15(f.abs, "utf8");
     } catch {
       continue;
     }
@@ -31154,16 +31494,16 @@ async function runIphone(root, address, opts = {}, run2 = runNpx) {
   if (!webkitLibsHere()) throw new CliError("Safari's engine needs system libraries this computer does not have (GTK 4, GStreamer). Install them with: npx playwright@1.56 install-deps webkit", 1, "no_webkit");
   if (await run2(["--yes", PLAYWRIGHT, "install", "webkit"], runnerTimeout(0)) !== 0) throw new CliError("Safari's engine could not be downloaded (the network may block it). The code scan still ran: npx deployai@latest iphone --scan", 1, "no_webkit");
   const max = Math.max(1, Math.min(60, opts.max ?? 5));
-  const dir = resolve6(root, opts.out ?? join17(".deployai", "shots"));
-  mkdirSync10(dir, { recursive: true });
+  const dir = resolve5(root, opts.out ?? join17(".deployai", "shots"));
+  mkdirSync9(dir, { recursive: true });
   const runner = join17(tmpdir3(), "deployai-iphone.cjs");
-  writeFileSync13(runner, RUNNER);
+  writeFileSync12(runner, RUNNER);
   const result = join17(tmpdir3(), `deployai-iphone-${process.pid}.json`);
   rmSync5(result, { force: true });
   const code = await run2(["--yes", "-p", PLAYWRIGHT, "node", runner, url2.toString(), result, dir, String(max)], runnerTimeout(max));
   let data = { pages: [], error: null };
   try {
-    data = JSON.parse(readFileSync14(result, "utf8"));
+    data = JSON.parse(readFileSync15(result, "utf8"));
   } catch {
   }
   rmSync5(result, { force: true });
@@ -31172,7 +31512,7 @@ async function runIphone(root, address, opts = {}, run2 = runNpx) {
     if (!p.picture || !existsSync16(p.picture)) continue;
     const named = join17(dir, shotName(p.url, "iphone"));
     try {
-      writeFileSync13(named, readFileSync14(p.picture));
+      writeFileSync12(named, readFileSync15(p.picture));
       rmSync5(p.picture, { force: true });
       p.picture = named;
     } catch {
@@ -31232,662 +31572,6 @@ async function iphoneCommand(root, url2, opts, run2 = runNpx) {
     if (pics.length) out(`Pictures: ${pics.join(", ")}`);
     out("This is Safari's engine on this computer, not a real iPhone: fonts and the browser bars can still differ.");
   }
-}
-
-// src/commands/addon.ts
-function linkedProjectId(root) {
-  const id2 = readProject(root)?.projectId;
-  if (!id2) throw new CliError("This folder is not linked to a DeployAI site. Run: npx deployai@latest login, then npx deployai@latest link", 1, "not_linked");
-  return id2;
-}
-function requireSiteCode(root) {
-  if (filesIn(root).length) return;
-  throw new CliError("This folder has no site code yet, so an add-on has nothing to change. Run: npx deployai@latest pull, then run this command again. If pull says the site has no version yet, build the site and deploy it first, then add the add-ons.", 1, "empty_folder");
-}
-var STATUS_WORDS = { todo: "not started", served: "in progress", done: "done", failed: "failed", skipped: "skipped" };
-async function addonsCommand(root, ctx) {
-  requireToken(ctx);
-  const projectId = linkedProjectId(root);
-  const r = await apiRequest(ctx, `/api/cli/addons?projectId=${encodeURIComponent(projectId)}`, AddonsResponse);
-  if (!r.open) {
-    out("The DeployAI marketplace is not open yet, so this site has no add-ons to run.");
-    return;
-  }
-  const owned = r.addons.filter((a) => a.owned);
-  out(owned.length ? "Add-ons of this site" : "This site has no add-ons yet.");
-  owned.forEach((a, i) => out(`  ${String(i + 1).padStart(2)}. ${a.key.padEnd(17)} ${a.outdated ? "out of date: the site changed after it ran" : a.inSite && a.status === "todo" ? "already in the site" : STATUS_WORDS[a.status] ?? a.status}`));
-  const forSale = r.addons.filter((a) => !a.owned && a.buyUrl);
-  if (forSale.length) {
-    out();
-    out("The site owner can buy these once for this site:");
-    forSale.forEach((a) => out(`  ${a.key.padEnd(17)} ${a.name}: ${a.buyUrl}`));
-  }
-  if (!owned.length) return;
-  out();
-  if (!r.next) {
-    out("Every add-on of this site is done or skipped. To run one again: npx deployai@latest addon run <name>");
-    return;
-  }
-  out(`Next: ${r.next}. To run what is waiting: npx deployai@latest addons run (or one: npx deployai@latest addon run <name>)`);
-}
-var FINAL_PUBLISH = 'Now the one publish. Run npx deployai@latest check, then ask the owner once, naming the site and its address: "See a preview first, put it live, or not yet?" Preview first is the recommended answer. If a check waits for a preview, offer only a preview or not yet. Then run once: npx deployai@latest deploy -m "<the add-ons, in a few words>", with --live only if they chose to put it live. Run the checks that waited on that preview and fix what they find, with the lines the deploy prints about the documents of the site: the add-ons after the Legal helper may have changed what the site loads; deploy again only if a fix was needed.';
-function finalPublish(end) {
-  if (end === "preview") return 'Now the one publish, as a preview: this run was started with --end preview, so do not ask the owner. Run npx deployai@latest check, then once: npx deployai@latest deploy -m "<the add-ons, in a few words>", without --live. Run the checks that waited on that preview and fix what they find, with the lines the deploy prints about the documents of the site: the add-ons after the Legal helper may have changed what the site loads; deploy again, still without --live, only if a fix was needed.';
-  if (end === "live") return 'Now the one publish, live: this run was started with --end live, so do not ask the owner. Run npx deployai@latest check. If a check waits for a preview, first run once: npx deployai@latest deploy -m "<the add-ons, in a few words>", run those checks on it and fix what they find, with the lines the deploy prints about the documents of the site. Then run once: npx deployai@latest deploy -m "<the add-ons, in a few words>" --live';
-  if (end === "none") return "Do not deploy: this run was started with --end none, so do not ask the owner either. Run npx deployai@latest check until it shows no blockers, and commit. The changes go up with the next deploy.";
-  return FINAL_PUBLISH;
-}
-function runEnd(given, saved, say2) {
-  if (given !== void 0) {
-    const end = given.trim().toLowerCase();
-    if (!ADDON_RUN_ENDS.includes(end)) throw new CliError(`Not an end: ${given}. Use --end preview, --end live or --end none, for example: npx deployai@latest addons run --end preview`, 1, "usage");
-    return end;
-  }
-  if (saved) return saved;
-  if (!isCi()) return void 0;
-  if (say2) out("CI is set and no --end was given, so this run ends with a preview and asks nobody. To choose: npx deployai@latest addons run --end preview, --end live or --end none");
-  return "preview";
-}
-async function addonsRunCommand(root, ctx, opts = {}) {
-  requireToken(ctx);
-  if (opts.end !== void 0) runEnd(opts.end, void 0, false);
-  if (laneOf(root)) throw new CliError("This is a lane folder of an add-on run. Here, run only the add-ons of this lane with npx deployai@latest addon run <name>.", 1, "in_lane");
-  const projectId = linkedProjectId(root);
-  const r = await apiRequest(ctx, `/api/cli/addons?projectId=${encodeURIComponent(projectId)}`, AddonsResponse);
-  if (!r.open) {
-    out("The DeployAI marketplace is not open yet, so this site has no add-ons to run.");
-    return;
-  }
-  const running = readRun(root);
-  const end = runEnd(opts.end, running?.end, true);
-  if (running?.wave) {
-    out(`Wave ${running.wave.number + 1} is still running in ${running.wave.lanes.length} lanes:`);
-    running.wave.lanes.forEach((l) => out(`- Lane ${l.name} (${l.keys.join(", ")}): ${l.dir}`));
-    out("When every helper is done, run here: npx deployai@latest addons merge");
-    return;
-  }
-  const order = opts.order === void 0 ? null : [...new Set(opts.order.split(",").map((k) => k.trim().toLowerCase()).filter(Boolean))];
-  if (order) {
-    const wrong = order.filter((k) => !r.addons.some((a) => a.key === k && a.owned));
-    if (!order.length || wrong.length) throw new CliError(wrong.length ? `This site does not have: ${wrong.join(", ")}. See the list: npx deployai@latest addons` : "Name the add-ons, separated by commas: --order security,ux", 1, "usage");
-    await apiRequest(ctx, "/api/cli/addons/order", AddonOrderResponse, { method: "POST", body: { projectId, keys: order } });
-  }
-  const pickedKeys = order ?? r.picked;
-  const todo = pickedKeys ? pickedKeys.flatMap((k) => r.addons.filter((a) => a.key === k)) : r.addons.filter((a) => a.owned && a.status !== "done" && a.status !== "skipped");
-  if (!todo.length) {
-    writeRun(root, null);
-    if (running) {
-      out("The add-ons of this run are done or skipped.");
-      out(finalPublish(end));
-      return;
-    }
-    out(r.addons.some((a) => a.owned) ? "Every add-on of this site is done or skipped. To run one again: npx deployai@latest addon run <name>" : "This site has no add-ons yet. See them: npx deployai@latest addons");
-    return;
-  }
-  requireSiteCode(root);
-  const checkWithMe = ownerMode(root) === "check-with-me";
-  if (!order && !running && r.picked && !r.agreed && todo.length > 1) {
-    const stamps = readStamps(root);
-    const items = todo.map((a) => ({ ...a, trace: addonTrace(a.key, (path) => existsSync17(join18(root, path)), stamps) }));
-    addonOrderBrief(items, Boolean(opts.parallel) && !checkWithMe).forEach((line) => out(line));
-    if (opts.end !== void 0 && end) out(`Add --end ${end} to that command, so the run still ends as chosen.`);
-    return;
-  }
-  const parallel = Boolean(opts.parallel || running?.mode === "parallel") && todo.length > 1;
-  if (parallel && checkWithMe) out("Check with me runs the add-ons one after another, so the owner can approve each plan.");
-  if (parallel && !checkWithMe) {
-    if (end && running?.end !== end) writeRun(root, { mode: "parallel", end });
-    const here = startWave(root, todo.map((a) => a.key));
-    if (here) {
-      out();
-      await addonRunCommand(root, ctx, here);
-    }
-    return;
-  }
-  writeRun(root, { mode: running?.mode === "parallel" && !checkWithMe ? "parallel" : "sequence", ...end ? { end } : {} });
-  if (todo.length > 1) {
-    out(`Running the add-ons of this site one after another: ${todo.map((a) => a.key).join(", ")}.`);
-    out(`Do each one fully, build the site, run npx deployai@latest check after it, commit, and report it with addon done as it says; the next one starts right after, without asking. Do not deploy between add-ons: tell the owner once, "I will publish once, after all the add-ons are done."${checkWithMe ? " The owner approves each plan before you change any file." : ""} Tell the owner in one line which add-on you are on.`);
-    out();
-  }
-  await addonNextCommand(root, ctx);
-}
-async function offerAddons(root, ctx, projectId) {
-  if (isCi() || readRun(root) || laneOf(root)) return;
-  const r = await apiRequest(ctx, "/api/cli/addons/offer", AddonOfferResponse, { method: "POST", body: { projectId }, timeoutMs: 1e4 }).catch(() => null);
-  if (!r?.offer) return;
-  out();
-  out(r.offer.say);
-}
-async function addonsDeclineCommand(root, ctx) {
-  requireToken(ctx);
-  await apiRequest(ctx, "/api/cli/addons/offer", AddonOfferResponse, { method: "POST", body: { projectId: linkedProjectId(root), decline: true } });
-  out("Saved: these add-ons are not offered again. They stay with the site, on its Add-ons tab.");
-}
-async function addonBuyCommand(root, ctx, key2) {
-  requireToken(ctx);
-  const projectId = linkedProjectId(root);
-  const name = key2.trim().toLowerCase();
-  const r = await apiRequest(ctx, `/api/cli/addons?projectId=${encodeURIComponent(projectId)}`, AddonsResponse);
-  if (!r.open) {
-    out("The DeployAI marketplace is not open yet. Add-ons open soon.");
-    return;
-  }
-  const a = r.addons.find((x) => x.key === name);
-  if (!a) throw new CliError(`No add-on named ${name}. See the list: npx deployai@latest addons`, 1, "unknown");
-  if (a.owned) {
-    out(`This site already has ${a.name}. To run it: npx deployai@latest addon run ${a.key}`);
-    return;
-  }
-  if (!a.buyUrl) throw new CliError(`${a.name} is not for sale right now.`, 1, "not_for_sale");
-  out(`Send this link to the site owner: they pay once for this site. After they pay, run: npx deployai@latest addon run ${a.key}`);
-  out(a.buyUrl);
-}
-function readStamps(root) {
-  try {
-    return readJson(join18(root, ADDON_STAMP_FILE));
-  } catch {
-    return {};
-  }
-}
-function writeStamps(root, stamps) {
-  const file2 = join18(root, ADDON_STAMP_FILE);
-  mkdirSync11(dirname5(file2), { recursive: true });
-  writeFileSync14(file2, JSON.stringify(stamps, null, 2));
-}
-function printAddon(root, a) {
-  const lane = laneOf(root);
-  const stamps = readStamps(root);
-  const trace = addonTrace(a.key, (path) => existsSync17(join18(root, path)), stamps);
-  writeStamps(root, { ...stamps, [a.key]: { ...stamps[a.key], runId: a.runId } });
-  out(`DeployAI add-on ${a.position} of ${a.total}: ${a.name} (${a.key}, run ${a.runId}).`);
-  if (lane) out(laneRules(lane));
-  const line = addonTraceLine(a.key, a.runId, trace);
-  if (line) out(line);
-  out("Follow these instructions step by step, with the site owner:");
-  out();
-  out(a.text);
-  iphoneScanHint(root);
-}
-async function addonNextCommand(root, ctx) {
-  requireToken(ctx);
-  const projectId = linkedProjectId(root);
-  requireSiteCode(root);
-  try {
-    printAddon(root, await apiRequest(ctx, "/api/cli/addons/next", AddonServe, { method: "POST", body: { projectId } }));
-  } catch (e3) {
-    if (e3 instanceof CliError && /all_done/.test(e3.message)) {
-      out("Every add-on of this site is done or skipped. To run one again: npx deployai@latest addon run <name>");
-      return;
-    }
-    throw e3;
-  }
-}
-async function addonRunCommand(root, ctx, key2) {
-  requireToken(ctx);
-  const projectId = linkedProjectId(root);
-  requireSiteCode(root);
-  printAddon(root, await apiRequest(ctx, `/api/cli/addons/${encodeURIComponent(key2.trim().toLowerCase())}?projectId=${encodeURIComponent(projectId)}`, AddonServe));
-}
-function reportIssues(issues) {
-  const one = (i) => `${i.path.map((p, n2) => typeof p === "number" ? `[${p}]` : `${n2 ? "." : ""}${String(p)}`).join("") || "the file"}: ${i.message}`;
-  return issues.slice(0, 3).map(one).join("; ") + (issues.length > 3 ? ` and ${issues.length - 3} more` : "");
-}
-async function addonDoneCommand(root, ctx, runId, opts) {
-  requireToken(ctx);
-  let report2;
-  if (opts.report) {
-    try {
-      report2 = readJson(resolve7(root, opts.report));
-    } catch {
-      throw new CliError(`Cannot read the report file ${opts.report} as JSON.`, 1, "usage");
-    }
-    const parsed = AddonReport.safeParse(report2);
-    if (!parsed.success) throw new CliError(`The report file does not match the format: {"summary", "changed", "unresolved", "unsupported", "checks"}. Fix: ${reportIssues(parsed.error.issues)}.`, 1, "usage");
-  }
-  const body = AddonDoneRequest.safeParse({ status: opts.status ?? "done", report: report2 });
-  if (!body.success) throw new CliError("Status must be done, failed or skipped.", 1, "usage");
-  const r = await apiRequest(ctx, `/api/cli/addons/runs/${encodeURIComponent(runId.trim())}`, AddonDoneResponse, { method: "POST", body: body.data });
-  out(`Saved: add-on ${body.data.status}.`);
-  if (body.data.status === "done") {
-    const stamps = readStamps(root);
-    const key2 = Object.keys(stamps).find((k) => stamps[k]?.runId === runId.trim());
-    if (key2) writeStamps(root, { ...stamps, [key2]: { ...stamps[key2], doneAt: (/* @__PURE__ */ new Date()).toISOString() } });
-  }
-  const lane = laneOf(root);
-  if (lane) {
-    const stamps = readStamps(root);
-    const key2 = Object.keys(stamps).find((k) => stamps[k]?.runId === runId.trim());
-    const after = key2 ? lane.keys[lane.keys.indexOf(key2) + 1] : void 0;
-    out('Commit this add-on here now: git add -A, then git commit -m "<the add-on>".');
-    if (after) out(`Next in lane ${lane.name}, at once: npx deployai@latest addon run ${after}`);
-    else out(`Lane ${lane.name} is done. Do not deploy and do not merge: tell the main agent this lane is done. It runs npx deployai@latest addons merge in ${lane.main} once every lane is done.`);
-    return;
-  }
-  const run2 = readRun(root);
-  if (run2?.mode === "parallel") out('Build the site, run npx deployai@latest check, and commit: git add -A, then git commit -m "<the add-on>". Do not deploy yet. Then at once: npx deployai@latest addons run --parallel');
-  else if (r.next && run2) out(`Next: ${r.next}. Do not deploy yet: everything goes up in one deploy after the last add-on. Run npx deployai@latest check, commit, then at once: npx deployai@latest addon next`);
-  else if (r.next) out(`Next: ${r.next}. Tell the site owner what is next, and only with their OK run: npx deployai@latest addon next`);
-  else {
-    writeRun(root, null);
-    out("The add-ons of this run are done or skipped.");
-    if (run2) out(finalPublish(run2.end ?? (isCi() ? "preview" : void 0)));
-  }
-}
-
-// src/commands/versions.ts
-function linkedProjectId2(root) {
-  const id2 = readProject(root)?.projectId;
-  if (!id2) throw new CliError(messages(root)("notLinked"), 1, "not_linked");
-  return id2;
-}
-function parseVersion(input2) {
-  const m = /^v?(\d+)$/i.exec(input2.trim());
-  const n2 = m ? Number(m[1]) : NaN;
-  if (!Number.isInteger(n2) || n2 <= 0) throw new CliError(messages()("notVersion", { input: input2 }), 1, "usage");
-  return n2;
-}
-function shortDate(iso) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  const p = (x) => String(x).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
-}
-async function versionsCommand(root, ctx) {
-  requireToken(ctx);
-  const projectId = linkedProjectId2(root);
-  const { versions } = await apiRequest(ctx, `/api/cli/versions?projectId=${encodeURIComponent(projectId)}`, VersionsResponse);
-  if (!versions.length) {
-    out('No versions yet. Run: npx deployai@latest deploy -m "<message>"');
-    return;
-  }
-  const sorted = [...versions].sort((a, b) => b.number - a.number);
-  out("Versions");
-  for (const v of sorted) {
-    const status = v.status === "replaced" ? stateName("replaced", root) : v.status;
-    const cols = [
-      `v${v.number}`.padEnd(6),
-      (v.isLive ? "live" : "").padEnd(6),
-      status.padEnd(10),
-      shortDate(v.createdAt).padEnd(18),
-      formatBytes(v.sizeBytes).padEnd(10),
-      v.message
-    ];
-    out(`  ${cols.join("")}`);
-    if (v.error) out(`        ${v.error}`);
-    if (v.preview) out(`        ${v.preview}`);
-    if (v.migrationStatus === "waiting") out(`        ${messages(root)("sqlWaitingLine", { n: v.number })}`);
-  }
-}
-async function changeLiveCommand(root, ctx, version2, kind, opts = {}) {
-  requireToken(ctx);
-  const projectId = linkedProjectId2(root);
-  const number4 = parseVersion(version2);
-  const t = messages(root);
-  const approval = await promoteWithSql(root, ctx, projectId, number4, kind, opts.approveSql, opts.anyway);
-  if (approval === null) return;
-  out(t(kind === "rollback" ? "rollbackQueued" : "promoteQueued", { n: number4 }));
-  if (approval) out(t("sqlFirst", { n: number4 }));
-  out(t("nextStep"));
-  out(t("runStatus"));
-}
-async function promoteWithSql(root, ctx, projectId, number4, kind, approve, anyway) {
-  const extra = kind === "promote" && anyway ? { anyway: true } : {};
-  try {
-    await apiRequest(ctx, `/api/cli/${kind}`, null, { method: "POST", body: { projectId, number: number4, ...extra } });
-    return false;
-  } catch (e3) {
-    if (kind !== "promote" || !(e3 instanceof CliError) || e3.category !== "sql_waiting") throw e3;
-  }
-  const approval = await approveSqlStep(root, ctx, projectId, number4, approve);
-  if (!approval) return null;
-  await apiRequest(ctx, "/api/cli/promote", null, { method: "POST", body: { projectId, number: number4, ...approval, ...extra } });
-  return approval;
-}
-function fetchStatus(ctx, projectId) {
-  return apiRequest(ctx, `/api/cli/status?projectId=${encodeURIComponent(projectId)}`, StatusResponse);
-}
-var WAIT_MS3 = 5 * 6e4;
-var statusBusy = (s) => s.queue.running || s.queue.position > 0 || Boolean(s.latest?.goingLive) || s.latest?.status === "queued" || s.latest?.status === "building";
-async function previewOrLive(root, ctx, given) {
-  if (given) return given;
-  const t = messages(root);
-  requireToken(ctx);
-  const s = await fetchStatus(ctx, linkedProjectId2(root));
-  const preview = s.latest?.preview ?? null;
-  const address = preview ?? s.project.url ?? null;
-  if (!address) throw new CliError(t("previewNeeded"), 1, "usage");
-  out(t(preview ? "previewTaken" : "liveTaken", { address }));
-  return address;
-}
-async function statusCommand(root, ctx, opts = {}) {
-  requireToken(ctx);
-  const projectId = linkedProjectId2(root);
-  let s = await fetchStatus(ctx, projectId);
-  if (opts.wait) {
-    const end = Date.now() + WAIT_MS3;
-    while (statusBusy(s) && Date.now() < end) {
-      await new Promise((r) => setTimeout(r, opts.pollMs ?? 3e3));
-      s = await fetchStatus(ctx, projectId);
-    }
-    if (!opts.json && statusBusy(s)) out(messages(root)("statusWaitSlow"));
-  }
-  if (opts.json) return out(JSON.stringify({ ...s, busy: statusBusy(s) }, null, 2));
-  printStatus(root, ctx, projectId, s);
-  if (!opts.wait && statusBusy(s)) out(messages(root)("statusWait"));
-  if (justWentLive(s)) await offerAddons(root, ctx, projectId);
-}
-var justWentLive = (s) => !statusBusy(s) && !s.latest?.wentBack && Boolean(s.latest) && s.latest.number === s.project.liveVersion && Boolean(s.liveVia) && Date.now() - new Date(s.liveVia.at).getTime() < 60 * 6e4;
-function printClosedHere(root, s) {
-  if (!s.closedHere) return;
-  const { country, countries, settingsUrl } = s.closedHere;
-  const t = messages(root);
-  const names2 = new Intl.DisplayNames([cliLang(root)], { type: "region" });
-  const name = (code) => names2.of(code) ?? code;
-  out();
-  out(t("closedHere", { countries: countries.map(name).join(", "), country: name(country) }));
-  out(settingsUrl ? t("closedHereOpen", { country: name(country), url: settingsUrl }) : t("closedHereAsk", { country: name(country) }));
-  out(t("closedHereVpn"));
-}
-var VIA_WORDS = { cli: "viaCli", chat: "viaChat", dashboard: "viaDashboard", deploy: "viaDeploy", auto: "viaAuto" };
-function printStatus(root, ctx, projectId, s) {
-  const p = s.project;
-  const t = messages(root);
-  const newer = s.latest && s.latest.number !== p.liveVersion ? s.latest : null;
-  out(t("statusTitle"));
-  out();
-  out(
-    rows([
-      [t("project"), `${p.name} (${p.slug})`],
-      [t("state"), stateName(p.status, root)],
-      [t("address"), p.url ?? t("notPublished")],
-      [t("liveVersion"), p.liveVersion ? `v${p.liveVersion}` : t("none")],
-      // How it got there (D-817): a version that went live from another place must not look like one that went by itself.
-      ...s.liveVia ? [[t("wentLiveVia"), `${t(VIA_WORDS[s.liveVia.via ?? ""] ?? "viaUnknown")}, ${shortDate(s.liveVia.at)}`]] : [],
-      // A newer upload than the live one: its state, so "follow the build" after deploy has something to follow.
-      ...newer ? [[t("newestVersion"), `v${newer.number}  ${stateName(newer.status, root)}`]] : [],
-      [t("queue"), s.queue.running ? t("buildingNow") : s.queue.position > 0 ? queueText(s.queue.position, root) : t("idle")]
-    ])
-  );
-  printClosedHere(root, s);
-  if (s.githubPull) {
-    out();
-    out(cliLang(root) === "he" ? s.githubPull.he : s.githubPull.en);
-  }
-  if (s.latest?.goingLive) {
-    out();
-    out(t("goingLive", { n: s.latest.number }));
-    return;
-  }
-  if (s.latest?.wentBack) {
-    out();
-    out(t("wentBack", { n: s.latest.number, prev: s.latest.wentBack.previous, reason: s.latest.wentBack.reason }));
-    return;
-  }
-  if (newer?.status === "ready" && s.latest?.migrationStatus !== "failed") {
-    out();
-    out(t("nextStep"));
-    if (newer.message === FIRST_LOOK_MESSAGE) {
-      out(t("firstLookNext", { n: newer.number }));
-      if (s.latest?.preview) out(t("showPreview", { url: s.latest.preview }));
-      return;
-    }
-    out(t("askOwner", { n: newer.number }));
-    if (s.latest?.preview) out(t("showPreview", { url: s.latest.preview }));
-    out(t("promoteReady", { n: newer.number }));
-  }
-  if (s.latest?.migrationStatus === "waiting") {
-    out();
-    out(t("sqlWaitingLine", { n: s.latest.number }));
-  }
-  if (s.latest?.migrationStatus === "failed") {
-    out();
-    out(t("sqlFailed", { n: s.latest.number }));
-    if (s.latest.migrationError) out(`  ${s.latest.migrationError}`);
-    out(t("sqlRetry", { n: s.latest.number }));
-  }
-  if (s.latest?.status !== "failed") return;
-  out();
-  out(t("buildFailed", { n: s.latest.number }));
-  if (s.latest.error) out(`  ${s.latest.error}`);
-  if (s.latest.logTail) {
-    out();
-    out(t("buildLogTail"));
-    for (const line of s.latest.logTail.split("\n")) out(`  ${line}`);
-  }
-  out();
-  const lastLines = (s.latest.logTail ?? "").trim().split("\n").slice(-4).join("\n");
-  if (!s.latest.error && BUILD_FINISHED.test(lastLines)) {
-    out(t("buildFailedAfter"));
-    return;
-  }
-  out(t(telemetryEnabled(ctx.config) ? "buildFixHint" : "buildFixHintNoNote"));
-}
-var BUILD_FINISHED = /(\bComplete!|\bbuilt in \d|Compiled successfully|\bDone in \d|\bbuild complete)/i;
-
-// src/commands/sql.ts
-function fetchSqlPlan(ctx, projectId, n2) {
-  return apiRequest(ctx, `/api/cli/sql?projectId=${encodeURIComponent(projectId)}&number=${n2}`, SqlPlanResponse);
-}
-var SQL_FILE = /(^|\/)(migrations\/[^/]+|schema|seed)\.sql$/;
-function printSqlPlan(root, plan) {
-  const t = messages(root);
-  out(t("sqlTitle", { n: plan.number, db: plan.database ?? "-" }));
-  if (plan.isNew) out(t("sqlNewDatabase"));
-  for (const f of plan.files) out(`  ${f.file}  ${f.skip ? t("sqlSkipped") : t("sqlStatements", { n: f.statements })}`);
-  if (plan.destructive.length) {
-    out();
-    out(t("sqlDestructive"));
-    for (const d of plan.destructive) out(`  ${d.file}: ${d.statement}`);
-  }
-}
-function notOwnerLine(t, plan) {
-  return plan.account ? t("sqlNotOwner", { account: plan.account, url: plan.url }) : t("sqlOwnerOnly", { url: plan.url });
-}
-async function approveSqlStep(root, ctx, projectId, n2, approve) {
-  const t = messages(root);
-  const plan = await fetchSqlPlan(ctx, projectId, n2);
-  if (plan.migrationStatus === "queued" || plan.migrationStatus === "running") {
-    out(t("sqlRunningNow", { n: n2 }));
-    return null;
-  }
-  printSqlPlan(root, plan);
-  out();
-  if (!plan.canApprove) throw new CliError(notOwnerLine(t, plan), 1, "sql_owner_only");
-  if (!plan.database || plan.stuck.length) throw new CliError(t("sqlDashboard", { url: plan.url }), 1, "sql_dashboard");
-  if (isInteractive()) {
-    if (plan.destructive.length) {
-      const typed = await askLine(t("sqlTypeDatabase", { db: plan.database, n: n2 }));
-      if (typed !== plan.database) {
-        out(t("sqlNotRun"));
-        return null;
-      }
-      return { approveSql: plan.hash, confirmDatabase: plan.database };
-    }
-    if (!await askYes(t("sqlAskRun", { db: plan.database, n: n2 }))) {
-      out(t("sqlNotRun"));
-      return null;
-    }
-    return { approveSql: plan.hash };
-  }
-  if (plan.destructive.length) {
-    out(t("sqlAgentDestructive", { n: n2, url: plan.url }));
-    return null;
-  }
-  if (approve) {
-    if (approve !== plan.hash) throw new CliError(t("sqlChanged", { n: n2 }), 1, "sql_changed");
-    return { approveSql: plan.hash };
-  }
-  out(t("nextStep"));
-  out(t("sqlAgentAsk", { n: n2, db: plan.database }));
-  out(t("sqlAgentThen", { n: n2, hash: plan.hash }));
-  return null;
-}
-var SQL_WORDS = /^\s*(select|insert|update|delete|pragma|create|alter|drop|with|explain)\b/i;
-async function sqlCommand(root, ctx, version2, rest = []) {
-  const t0 = messages(root);
-  if (rest.length || version2 && SQL_WORDS.test(version2)) throw new CliError(t0("sqlNotQuery"), 1, "usage");
-  if (!version2) throw new CliError(t0("sqlNeedsVersion"), 1, "usage");
-  requireToken(ctx);
-  const projectId = linkedProjectId2(root);
-  const n2 = parseVersion(version2);
-  const plan = await fetchSqlPlan(ctx, projectId, n2);
-  if (!plan.files.length) {
-    out(messages(root)("sqlNone", { n: n2 }));
-    return;
-  }
-  printSqlPlan(root, plan);
-  const t = messages(root);
-  if (plan.migrationStatus !== "waiting" && plan.migrationStatus !== "failed") return;
-  out();
-  out(t("nextStep"));
-  if (!plan.canApprove) out(notOwnerLine(t, plan));
-  else if (plan.destructive.length) out(t("sqlAgentDestructive", { n: n2, url: plan.url }));
-  else out(t("sqlAgentThen", { n: n2, hash: plan.hash }));
-}
-
-// src/git.ts
-import { spawnSync as spawnSync5 } from "child_process";
-function headCommit(root) {
-  const r = spawnSync5("git", ["rev-parse", "--verify", "-q", "HEAD"], { cwd: root, encoding: "utf8", timeout: 5e3, stdio: ["ignore", "pipe", "ignore"] });
-  return r.status === 0 ? toGitCommit(r.stdout) : null;
-}
-
-// src/legal-check.ts
-import { existsSync as existsSync18, readdirSync as readdirSync7, readFileSync as readFileSync15, statSync as statSync3 } from "fs";
-import { join as join19, relative as relative2 } from "path";
-var DRAFTS_FILE = "src/kit/legal-drafts.ts";
-var PAGE_DIRS = ["src/pages", "src/app", "app", "pages", "src/routes", "public", "content", "src/content"];
-var PAGE_FILE = /\.(astro|html?|md|mdx|tsx|jsx|vue|svelte)$/i;
-var MAX_FILES = 40;
-var MAX_BYTES3 = 4e5;
-var SHOWN2 = 8;
-var isKit = (root) => existsSync18(join19(root, "src/kit/schema.ts"));
-var isPrivacy = (where) => /privacy|פרטיות/i.test(where);
-function legalFiles(root) {
-  const found = [];
-  const walk2 = (dir, depth) => {
-    if (found.length >= MAX_FILES || depth > 4 || !existsSync18(dir)) return;
-    let names2;
-    try {
-      names2 = readdirSync7(dir);
-    } catch {
-      return;
-    }
-    for (const name of names2) {
-      if (name.startsWith(".") || name === "node_modules" || name === "dist" || name === "admin" || name === "api") continue;
-      const full = join19(dir, name);
-      let st;
-      try {
-        st = statSync3(full);
-      } catch {
-        continue;
-      }
-      const rel2 = relative2(root, full).replace(/\\/g, "/");
-      if (st.isDirectory()) walk2(full, depth + 1);
-      else if (PAGE_FILE.test(name) && st.size <= MAX_BYTES3 && LEGAL_PAGE_NAME.test(rel2)) found.push(rel2);
-    }
-  };
-  for (const d of PAGE_DIRS) walk2(join19(root, d), 0);
-  for (const name of safeList(root)) if (/\.html?$/i.test(name) && LEGAL_PAGE_NAME.test(name)) found.push(name);
-  return [...new Set(found)].slice(0, MAX_FILES);
-}
-var safeList = (dir) => {
-  try {
-    return readdirSync7(dir);
-  } catch {
-    return [];
-  }
-};
-var readMoved = (root) => {
-  try {
-    return existsSync18(join19(root, MOVED_LEGAL_FILE)) ? readJson(join19(root, MOVED_LEGAL_FILE)) : null;
-  } catch {
-    return null;
-  }
-};
-var read = (root, rel2) => {
-  try {
-    return readFileSync15(join19(root, rel2), "utf8");
-  } catch {
-    return "";
-  }
-};
-function codeLegalTexts(root) {
-  const texts = [];
-  const moved = readMoved(root);
-  for (const d of moved?.docs ?? []) texts.push({ where: `${MOVED_LEGAL_FILE} (${d.key})`, text: `${d.title} ${richText(d.body)}`, privacy: d.key === "privacy" });
-  if (existsSync18(join19(root, DRAFTS_FILE))) texts.push({ where: DRAFTS_FILE, text: read(root, DRAFTS_FILE) });
-  for (const rel2 of legalFiles(root)) {
-    const raw = read(root, rel2);
-    texts.push({ where: rel2, text: /\.html?$/i.test(rel2) ? legalPageText(raw) : raw, privacy: isPrivacy(rel2) });
-  }
-  return texts;
-}
-function print(root, found, fix) {
-  if (!found.length) return;
-  const t = messages(root);
-  out(t("docsDrift"));
-  for (const f of found.slice(0, SHOWN2)) out(t(f.kind === "oldPlatform" ? "docsOldPlatform" : f.kind === "notLoaded" ? "docsNotLoaded" : "docsNotNamed", { where: f.where, name: f.name }));
-  if (found.length > SHOWN2) out(t("docsMore", { n: found.length - SHOWN2 }));
-  for (const line of fix) out(line);
-  out();
-}
-function codeLegalHint(root) {
-  const found = legalDrift(codeLegalTexts(root), null);
-  print(root, found, [messages(root)(found.some((f) => f.where.startsWith(MOVED_LEGAL_FILE)) ? "docsCodeFixMoved" : "docsCodeFix")]);
-  return found;
-}
-async function previewLegalHint(root, previewUrl, readPage) {
-  const base = new URL(previewUrl);
-  const moved = readMoved(root);
-  const kit = isKit(root);
-  const paths = new Set(kit ? KIT_LEGAL_PATHS : []);
-  for (const d of moved?.duties ?? []) if (d.old) paths.add(d.old.split("?")[0]);
-  for (const rel2 of legalFiles(root)) {
-    const route = pageRoute(rel2);
-    if (route) paths.add(route);
-  }
-  if (!paths.size) return [];
-  const at = (path) => {
-    const u = new URL(base);
-    u.pathname = path;
-    return u.toString();
-  };
-  const get2 = async (path) => {
-    try {
-      const res = await readPage(at(path));
-      if (!res.ok || res.headers.has("x-deployai") || !/html/i.test(res.headers.get("content-type") ?? "")) {
-        await res.body?.cancel();
-        return null;
-      }
-      if (res.url && new URL(res.url).pathname.replace(/\/+$/, "") !== path.replace(/\/+$/, "")) {
-        await res.body?.cancel();
-        return null;
-      }
-      return await res.text();
-    } catch {
-      return null;
-    }
-  };
-  const [home, ...pages] = await Promise.all([get2("/"), ...[...paths].map(async (p) => ({ path: p, html: await get2(p) }))]);
-  const shown = pages.filter((p) => Boolean(p.html));
-  if (!shown.length) return [];
-  const loaded = /* @__PURE__ */ new Set();
-  for (const html of [home, ...shown.map((p) => p.html)]) if (html) for (const tag of scanPageTags(html, base.origin).tags) loaded.add(tag.key);
-  const texts = shown.map((p) => ({ where: p.path, text: legalPageText(p.html), privacy: isPrivacy(p.path) }));
-  const found = legalDrift(texts, [...loaded]);
-  const t = messages(root);
-  const inKit = found.some((f) => kit && KIT_LEGAL_PATHS.includes(f.where));
-  const inCode = found.some((f) => !kit || !KIT_LEGAL_PATHS.includes(f.where));
-  print(root, found, [...inKit ? [t("docsLiveFixKit")] : [], ...inCode ? [t("docsLiveFixCode")] : []]);
-  return found;
-}
-function pageRoute(rel2) {
-  const m = rel2.match(/^(?:src\/)?(?:pages|app|routes|content)\/(.+?)(?:\/(?:index|page|\+page))?\.(?:astro|html?|md|mdx|tsx|jsx|vue|svelte)$/i) ?? rel2.match(/^public\/(.+?)(?:\/index)?\.html?$/i) ?? rel2.match(/^([^/]+?)\.html?$/i);
-  if (!m) return null;
-  const route = m[1].replace(/\([^)]*\)\//g, "").replace(/(^|\/)index$/i, "");
-  return /[[\]]/.test(route) ? null : `/${route}`;
 }
 
 // src/prefs.ts
@@ -32019,7 +31703,7 @@ function addTool(form, ctx, model) {
 }
 function codexModel() {
   try {
-    return codexConfigModel(readFileSync16(join20(process.env.CODEX_HOME || join20(homedir3(), ".codex"), "config.toml"), "utf8"));
+    return codexConfigModel(readFileSync16(join18(process.env.CODEX_HOME || join18(homedir3(), ".codex"), "config.toml"), "utf8"));
   } catch {
     return null;
   }
@@ -32242,7 +31926,6 @@ async function afterBuild(root, ctx, projectId, n2, o) {
     if (after.project.url) updateProject(root, { url: after.project.url });
     printClosedHere(root, after);
     playSound("live", ctx.config, { key: "live", lang: cliLang(root) });
-    await offerAddons(root, ctx, projectId);
     return;
   }
   if (!after) {
@@ -32383,7 +32066,7 @@ async function saveCommand(root, ctx, opts = {}) {
   const hash2 = folderHash(plan.files);
   let last = null;
   try {
-    last = readJson(join21(root, SAVE_FILE));
+    last = readJson(join19(root, SAVE_FILE));
   } catch {
   }
   if (last?.hash === hash2 && last.projectId === project.projectId && last.at) {
@@ -32401,7 +32084,7 @@ async function saveCommand(root, ctx, opts = {}) {
     const res = await apiRequest(ctx, "/api/cli/save", SaveResponse, { method: "POST", form, timeoutMs: 2 * 6e4 });
     try {
       ensureDeployaiDir(root);
-      writeFileSync15(join21(root, SAVE_FILE), JSON.stringify({ hash: hash2, at: res.at, projectId: project.projectId }) + "\n");
+      writeFileSync13(join19(root, SAVE_FILE), JSON.stringify({ hash: hash2, at: res.at, projectId: project.projectId }) + "\n");
     } catch {
     }
     out(res.saved ? t("saved", { n: res.files }) : t("saveSame", { ago: agoText(root, res.at) }));
@@ -32435,7 +32118,7 @@ async function savesCommand(root, ctx) {
 
 // src/commands/auth.ts
 import { hostname as hostname3 } from "os";
-import { basename as basename3 } from "path";
+import { basename as basename2 } from "path";
 var sleep2 = (ms2) => new Promise((r) => setTimeout(r, ms2));
 async function loginCommand(ctx, opts = {}) {
   if (envToken()) {
@@ -32457,7 +32140,7 @@ async function loginCommand(ctx, opts = {}) {
   }
   const place = opts.root ?? process.cwd();
   const linked = readProject(place);
-  const body = { folder: basename3(place), site: linked?.name ?? linked?.slug, computer: hostname3() };
+  const body = { folder: basename2(place), site: linked?.name ?? linked?.slug, computer: hostname3() };
   const start2 = await apiRequest(ctx, "/api/cli/device/start", DeviceStartResponse, { method: "POST", body, auth: false });
   const opened = openBrowser(start2.verifyUrl);
   const t = messages(opts.root);
@@ -32586,8 +32269,8 @@ function telemetryCommand(action) {
 }
 
 // src/commands/allow.ts
-import { existsSync as existsSync19, mkdirSync as mkdirSync12, readFileSync as readFileSync18, writeFileSync as writeFileSync16, appendFileSync as appendFileSync3 } from "fs";
-import { dirname as dirname6, join as join22 } from "path";
+import { existsSync as existsSync17, mkdirSync as mkdirSync10, readFileSync as readFileSync18, writeFileSync as writeFileSync14, appendFileSync as appendFileSync3 } from "fs";
+import { dirname as dirname4, join as join20 } from "path";
 var ALLOW_TOOLS = ["claude-code", "cursor", "copilot", "codex", "antigravity", "grok"];
 var CLAUDE_RULE = "Bash(npx deployai@latest *)";
 var CURSOR_LINE = "Running npx deployai@latest commands is allowed without approval.";
@@ -32597,7 +32280,7 @@ var CLICKS = {
   antigravity: "Antigravity: when it asks to run npx deployai@latest, choose Accept."
 };
 function readObject(file2) {
-  if (!existsSync19(file2)) return {};
+  if (!existsSync17(file2)) return {};
   try {
     const v = readJson(file2);
     return v && typeof v === "object" && !Array.isArray(v) ? v : null;
@@ -32606,8 +32289,8 @@ function readObject(file2) {
   }
 }
 function writeObject(file2, value2) {
-  mkdirSync12(dirname6(file2), { recursive: true });
-  writeFileSync16(file2, `${JSON.stringify(value2, null, 2)}
+  mkdirSync10(dirname4(file2), { recursive: true });
+  writeFileSync14(file2, `${JSON.stringify(value2, null, 2)}
 `);
 }
 function addTo(obj, key2, list2, value2) {
@@ -32619,9 +32302,9 @@ function addTo(obj, key2, list2, value2) {
   return true;
 }
 function ignoreInGit(root, path) {
-  if (!existsSync19(join22(root, ".git"))) return;
-  const gi = join22(root, ".gitignore");
-  const text4 = existsSync19(gi) ? readFileSync18(gi, "utf8") : "";
+  if (!existsSync17(join20(root, ".git"))) return;
+  const gi = join20(root, ".gitignore");
+  const text4 = existsSync17(gi) ? readFileSync18(gi, "utf8") : "";
   if (text4.split(/\r?\n/).some((l) => l.trim() === path)) return;
   appendFileSync3(gi, `${text4 && !text4.endsWith("\n") ? "\n" : ""}${path}
 `);
@@ -32644,7 +32327,7 @@ function allowCommand(tool) {
   if (picked === "claude-code" || picked === "grok") {
     const grok = picked === "grok";
     const rel2 = ".claude/settings.local.json";
-    const file2 = join22(root, rel2);
+    const file2 = join20(root, rel2);
     const obj = readObject(file2);
     if (!obj) throw new CliError(`${rel2} is not valid JSON, so it was left as is. Ask the owner to add the Allow rule ${CLAUDE_RULE} with /permissions.`, 1, "allow_file");
     const added = addTo(obj, "permissions", "allow", CLAUDE_RULE);
@@ -32665,7 +32348,7 @@ function allowCommand(tool) {
   }
   if (picked === "cursor") {
     const rel2 = ".cursor/permissions.json";
-    const file2 = join22(root, rel2);
+    const file2 = join20(root, rel2);
     const obj = readObject(file2);
     if (!obj) throw new CliError(`${rel2} is not valid JSON, so it was left as is.`, 1, "allow_file");
     const added = addTo(obj, "autoRun", "allow_instructions", CURSOR_LINE);
@@ -32679,20 +32362,20 @@ function allowCommand(tool) {
 }
 
 // src/commands/hosts.ts
-import { join as join28 } from "path";
+import { join as join26 } from "path";
 
 // src/commands/migrate.ts
 import { createHash as createHash7 } from "crypto";
-import { existsSync as existsSync24, mkdirSync as mkdirSync16, readdirSync as readdirSync8, readFileSync as readFileSync24, rmSync as rmSync6, statSync as statSync4, writeFileSync as writeFileSync21 } from "fs";
-import { dirname as dirname7, join as join27, posix, relative as relative4, resolve as resolve8, sep as sep4 } from "path";
+import { existsSync as existsSync22, mkdirSync as mkdirSync14, readdirSync as readdirSync7, readFileSync as readFileSync24, rmSync as rmSync6, statSync as statSync3, writeFileSync as writeFileSync19 } from "fs";
+import { dirname as dirname5, join as join25, posix, relative as relative4, resolve as resolve6, sep as sep4 } from "path";
 
 // src/commands/look.ts
 import { createHash as createHash6 } from "crypto";
-import { existsSync as existsSync20, mkdirSync as mkdirSync13, readFileSync as readFileSync20, writeFileSync as writeFileSync18 } from "fs";
-import { join as join23, relative as relative3, sep as sep3 } from "path";
+import { existsSync as existsSync18, mkdirSync as mkdirSync11, readFileSync as readFileSync20, writeFileSync as writeFileSync16 } from "fs";
+import { join as join21, relative as relative3, sep as sep3 } from "path";
 
 // src/compare.ts
-import { readFileSync as readFileSync19, writeFileSync as writeFileSync17 } from "fs";
+import { readFileSync as readFileSync19, writeFileSync as writeFileSync15 } from "fs";
 import pixelmatch from "pixelmatch";
 import pngjs from "pngjs";
 var { PNG } = pngjs;
@@ -32708,7 +32391,7 @@ function readPng(file2) {
 function writePng(file2, pic) {
   const png = new PNG({ width: pic.width, height: pic.height });
   png.data = Buffer.from(pic.data.buffer, pic.data.byteOffset, pic.data.byteLength);
-  writeFileSync17(file2, PNG.sync.write(png));
+  writeFileSync15(file2, PNG.sync.write(png));
 }
 function onCanvas(pic, width, height) {
   if (pic.width === width && pic.height === height) return pic.data;
@@ -32771,11 +32454,11 @@ function compareLook2(before, after, opts = {}) {
 }
 
 // src/commands/look.ts
-var BEFORE_DIR = join23(".deployai", "migration", "before");
-var AFTER_DIR = join23(".deployai", "migration", "after");
-var REPORT = join23(".deployai", "migration", "compare.json");
-var AUDIT_FILE = join23(".deployai", "migration", "audit.json");
-var FIXES_FILE = join23(".deployai", "migration", "fixes.json");
+var BEFORE_DIR = join21(".deployai", "migration", "before");
+var AFTER_DIR = join21(".deployai", "migration", "after");
+var REPORT = join21(".deployai", "migration", "compare.json");
+var AUDIT_FILE = join21(".deployai", "migration", "audit.json");
+var FIXES_FILE = join21(".deployai", "migration", "fixes.json");
 var readList = (file2, key2) => {
   try {
     const raw = JSON.parse(readFileSync20(file2, "utf8"));
@@ -32785,10 +32468,10 @@ var readList = (file2, key2) => {
     return [];
   }
 };
-var readAudit = (root) => readList(join23(root, AUDIT_FILE), "findings").filter((f) => f && typeof f.id === "string");
+var readAudit = (root) => readList(join21(root, AUDIT_FILE), "findings").filter((f) => f && typeof f.id === "string");
 function measuredFixes(root) {
   const ids = new Set(readAudit(root).map((f) => f.id));
-  return readList(join23(root, FIXES_FILE), "fixes").filter((f) => f && typeof f.finding === "string" && typeof f.page === "string" && ids.has(f.finding) && f.finding.split(":")[1] === f.page);
+  return readList(join21(root, FIXES_FILE), "fixes").filter((f) => f && typeof f.finding === "string" && typeof f.page === "string" && ids.has(f.finding) && f.finding.split(":")[1] === f.page);
 }
 var COMPARE_TRIES = 3;
 function previewAddress(preview, path) {
@@ -32800,7 +32483,7 @@ function previewAddress(preview, path) {
 var rel = (root, file2) => relative3(root, file2).split(sep3).join("/");
 var readOrNull = (file2) => {
   try {
-    return file2 && existsSync20(file2) ? readPng(file2) : null;
+    return file2 && existsSync18(file2) ? readPng(file2) : null;
   } catch {
     return null;
   }
@@ -32834,7 +32517,7 @@ async function compareLooks(root, previewRaw, opts = {}, shoot = shotCommand) {
   } catch {
     throw new CliError(`Not an address: ${previewRaw}. Use the preview address deploy printed.`, 1, "usage");
   }
-  const beforeDir = join23(root, BEFORE_DIR);
+  const beforeDir = join21(root, BEFORE_DIR);
   const before = readShotIndex(beforeDir).filter((e3) => {
     try {
       return !opts.only || opts.only(new URL(e3.url).pathname);
@@ -32843,8 +32526,8 @@ async function compareLooks(root, previewRaw, opts = {}, shoot = shotCommand) {
     }
   });
   if (!before.length) return null;
-  const afterDir = join23(root, AFTER_DIR);
-  mkdirSync13(afterDir, { recursive: true });
+  const afterDir = join21(root, AFTER_DIR);
+  mkdirSync11(afterDir, { recursive: true });
   const maxDiff = opts.maxDiff ?? DEFAULT_MAX_DIFF;
   const lines = [];
   const say2 = (line) => {
@@ -32853,7 +32536,7 @@ async function compareLooks(root, previewRaw, opts = {}, shoot = shotCommand) {
   const fixes = measuredFixes(root);
   let last = [];
   try {
-    last = JSON.parse(readFileSync20(join23(root, REPORT), "utf8")).pages ?? [];
+    last = JSON.parse(readFileSync20(join21(root, REPORT), "utf8")).pages ?? [];
   } catch {
   }
   say2(`Measuring ${new Set(before.map((e3) => e3.url)).size} pages against their before pictures, at most ${maxDiff}% changed:`);
@@ -32868,8 +32551,8 @@ async function compareLooks(root, previewRaw, opts = {}, shoot = shotCommand) {
       shot = false;
     }
     for (const entry of before.filter((e3) => e3.url === url2)) {
-      const beforeFile = join23(beforeDir, entry.file);
-      const afterFile = join23(afterDir, shotName(address, entry.width));
+      const beforeFile = join21(beforeDir, entry.file);
+      const afterFile = join21(afterDir, shotName(address, entry.width));
       const base = { page: path, width: entry.width, before: rel(root, beforeFile), mostlyMoving: false };
       const b = readOrNull(beforeFile);
       const a = shot ? readOrNull(afterFile) : null;
@@ -32878,7 +32561,7 @@ async function compareLooks(root, previewRaw, opts = {}, shoot = shotCommand) {
         say2(`  ${path}  ${entry.width.padEnd(7)}  ${a ? "the before picture cannot be read: take it again" : "no picture of the preview page: check that it opens"}  FAIL`);
         continue;
       }
-      const result = compareLook2(b, a, { beforeAgain: readOrNull(entry.again ? join23(beforeDir, entry.again) : null), afterAgain: readOrNull(againName(afterFile)), maxDiff });
+      const result = compareLook2(b, a, { beforeAgain: readOrNull(entry.again ? join21(beforeDir, entry.again) : null), afterAgain: readOrNull(againName(afterFile)), maxDiff });
       const diffFile = afterFile.replace(/\.png$/i, ".diff.png");
       writePng(diffFile, result.diff);
       const total = result.compared + result.masked;
@@ -32899,7 +32582,7 @@ async function compareLooks(root, previewRaw, opts = {}, shoot = shotCommand) {
     }
   }
   const report2 = { checkedAt: (/* @__PURE__ */ new Date()).toISOString(), preview: preview.origin, maxDiff, pass: lines.every((l) => l.pass), pages: lines };
-  writeFileSync18(join23(root, REPORT), JSON.stringify(report2, null, 2) + "\n");
+  writeFileSync16(join21(root, REPORT), JSON.stringify(report2, null, 2) + "\n");
   if (opts.json) out(JSON.stringify(report2));
   else {
     if (lines.some((l) => l.mostlyMoving)) say2("Most of a page moves by itself, so its number says little: look at that page yourself too.");
@@ -32919,9 +32602,9 @@ async function migrateCompareCommand(root, previewRaw, opts = {}, shoot = shotCo
 }
 
 // src/site-probe.ts
-import { existsSync as existsSync21, mkdirSync as mkdirSync14, readFileSync as readFileSync21, writeFileSync as writeFileSync19 } from "fs";
+import { existsSync as existsSync19, mkdirSync as mkdirSync12, readFileSync as readFileSync21, writeFileSync as writeFileSync17 } from "fs";
 import { tmpdir as tmpdir4 } from "os";
-import { join as join24 } from "path";
+import { join as join22 } from "path";
 var TRACKER_HOSTS = /(^|\.)(googletagmanager\.com|google-analytics\.com|analytics\.google\.com|doubleclick\.net|googleadservices\.com|connect\.facebook\.net|static\.hotjar\.com|clarity\.ms|analytics\.tiktok\.com|snap\.licdn\.com|bat\.bing\.com)$/i;
 var INSPECT = String.raw`() => {
   const W = innerWidth, H = innerHeight;
@@ -34501,20 +34184,20 @@ async function probePages(urls, workDir, run2 = runNpx, opts = {}) {
   try {
     const args = await engine(run2);
     if (!args) return null;
-    mkdirSync14(workDir, { recursive: true });
-    const list2 = join24(workDir, "probe-urls.json");
-    const outFile = join24(workDir, "probe.json");
-    const inspect = join24(workDir, "inspect.js");
-    writeFileSync19(list2, JSON.stringify(urls));
-    writeFileSync19(inspect, INSPECT);
-    const parts2 = join24(workDir, "parts.json");
-    writeFileSync19(parts2, JSON.stringify({ parts: PARTS, mark: MARK, only: ONLY }));
-    const trackers = join24(workDir, "trackers.txt");
-    writeFileSync19(trackers, TRACKER_HOSTS.source);
-    const script = join24(tmpdir4(), "deployai-probe.cjs");
-    writeFileSync19(script, PROBER);
+    mkdirSync12(workDir, { recursive: true });
+    const list2 = join22(workDir, "probe-urls.json");
+    const outFile = join22(workDir, "probe.json");
+    const inspect = join22(workDir, "inspect.js");
+    writeFileSync17(list2, JSON.stringify(urls));
+    writeFileSync17(inspect, INSPECT);
+    const parts2 = join22(workDir, "parts.json");
+    writeFileSync17(parts2, JSON.stringify({ parts: PARTS, mark: MARK, only: ONLY }));
+    const trackers = join22(workDir, "trackers.txt");
+    writeFileSync17(trackers, TRACKER_HOSTS.source);
+    const script = join22(tmpdir4(), "deployai-probe.cjs");
+    writeFileSync17(script, PROBER);
     await run2(["--yes", "-p", PLAYWRIGHT, "node", script, ...args, `--inspect=${inspect}`, `--parts=${parts2}`, ...opts.split ? ["--split=1"] : [], `--trackers=${trackers}`, list2, outFile], waitFor(urls.length));
-    if (!existsSync21(outFile)) return null;
+    if (!existsSync19(outFile)) return null;
     return JSON.parse(readFileSync21(outFile, "utf8"));
   } catch {
     return null;
@@ -34574,8 +34257,8 @@ function platformHints(platforms) {
 }
 
 // src/consistency.ts
-import { existsSync as existsSync22, readFileSync as readFileSync22 } from "fs";
-import { join as join25 } from "path";
+import { existsSync as existsSync20, readFileSync as readFileSync22 } from "fs";
+import { join as join23 } from "path";
 var WORDS2 = {
   sizes: (n2, max) => `${n2} text sizes, at most ${max}`,
   fams: (n2, max) => `${n2} fonts, at most ${max}`,
@@ -34594,16 +34277,16 @@ function designFindings(rows2) {
   }
   return out2;
 }
-var PATH_FILE = join25(MIGRATION_DIR, "path.json");
+var PATH_FILE = join23(MIGRATION_DIR, "path.json");
 var read2 = (file2) => {
   try {
-    return existsSync22(file2) ? JSON.parse(readFileSync22(file2, "utf8")) : null;
+    return existsSync20(file2) ? JSON.parse(readFileSync22(file2, "utf8")) : null;
   } catch {
     return null;
   }
 };
 function buildPathOf(root) {
-  const team = read2(join25(root, PATH_FILE))?.path;
+  const team = read2(join23(root, PATH_FILE))?.path;
   return team === "keep" || team === "fresh" ? { path: team, by: "team" } : { path: "keep", by: "default" };
 }
 var PATH_FILE_NAME = PATH_FILE;
@@ -34654,9 +34337,9 @@ function contentFindings(old, preview, pathOf2 = (u) => new URL(u).pathname) {
 }
 
 // src/commands/render.ts
-import { existsSync as existsSync23, mkdirSync as mkdirSync15, readFileSync as readFileSync23, writeFileSync as writeFileSync20 } from "fs";
+import { existsSync as existsSync21, mkdirSync as mkdirSync13, readFileSync as readFileSync23, writeFileSync as writeFileSync18 } from "fs";
 import { tmpdir as tmpdir5 } from "os";
-import { join as join26 } from "path";
+import { join as join24 } from "path";
 var RENDERER = String.raw`const fs = require('fs'), path = require('path');
 const a = process.argv.slice(2), opt = (k) => (a.find((x) => x.startsWith('--' + k + '=')) || '').split('=').slice(1).join('=');
 const [listFile, outDir] = a.filter((x) => !x.startsWith('--'));
@@ -34705,18 +34388,18 @@ async function renderPages(urls, outDir, run2 = runNpx, opts = {}) {
   try {
     const args = await engine2(run2);
     if (!args) return [];
-    mkdirSync15(outDir, { recursive: true });
-    const list2 = join26(outDir, "urls.json");
-    writeFileSync20(list2, JSON.stringify(urls));
-    const script = join26(tmpdir5(), "deployai-render.cjs");
-    writeFileSync20(script, RENDERER);
-    const lookFile = join26(outDir, "look.js");
-    if (opts.look) writeFileSync20(lookFile, LOOK_SCRIPT);
+    mkdirSync13(outDir, { recursive: true });
+    const list2 = join24(outDir, "urls.json");
+    writeFileSync18(list2, JSON.stringify(urls));
+    const script = join24(tmpdir5(), "deployai-render.cjs");
+    writeFileSync18(script, RENDERER);
+    const lookFile = join24(outDir, "look.js");
+    if (opts.look) writeFileSync18(lookFile, LOOK_SCRIPT);
     await run2(["--yes", "-p", PLAYWRIGHT, "node", script, ...args, ...opts.look ? [`--look=${lookFile}`] : [], list2, outDir], waitFor2(urls.length));
-    const index = join26(outDir, "rendered.json");
-    if (!existsSync23(index)) return [];
+    const index = join24(outDir, "rendered.json");
+    if (!existsSync21(index)) return [];
     const done = JSON.parse(readFileSync23(index, "utf8"));
-    return done.map((d) => ({ url: d.url, html: d.file && existsSync23(join26(outDir, d.file)) ? readFileSync23(join26(outDir, d.file), "utf8") : null, finalUrl: d.finalUrl ?? null, asked: Array.isArray(d.asked) ? d.asked : [], ...d.look ? { look: d.look } : {} }));
+    return done.map((d) => ({ url: d.url, html: d.file && existsSync21(join24(outDir, d.file)) ? readFileSync23(join24(outDir, d.file), "utf8") : null, finalUrl: d.finalUrl ?? null, asked: Array.isArray(d.asked) ? d.asked : [], ...d.look ? { look: d.look } : {} }));
   } catch {
     return [];
   }
@@ -34736,7 +34419,7 @@ var QUERY_CAP = 40;
 var RENDER_ROUTES = 40;
 var MEDIA_ENDING = /\.(jpe?g|png|gif|webp|avif|svg|ico|woff2?|ttf|otf|mp3|m4a|ogg|wav|mp4|webm|pdf)$/i;
 var sleep3 = (ms2) => new Promise((r) => setTimeout(r, ms2));
-var hostDir = (root, host) => join27(root, MIGRATION_DIR, host.replace(/^www\./, ""));
+var hostDir = (root, host) => join25(root, MIGRATION_DIR, host.replace(/^www\./, ""));
 var readJson3 = (file2) => {
   try {
     return readJson(file2);
@@ -34745,8 +34428,8 @@ var readJson3 = (file2) => {
   }
 };
 var writeJson = (file2, data) => {
-  mkdirSync16(dirname7(file2), { recursive: true });
-  writeFileSync21(file2, JSON.stringify(data, null, 2) + "\n");
+  mkdirSync14(dirname5(file2), { recursive: true });
+  writeFileSync19(file2, JSON.stringify(data, null, 2) + "\n");
 };
 async function get(url2, accept = "text/html,application/xhtml+xml,*/*;q=0.8", redirect = "follow", cookie, failed) {
   try {
@@ -34757,9 +34440,9 @@ async function get(url2, accept = "text/html,application/xhtml+xml,*/*;q=0.8", r
   }
 }
 function scannedHosts(root) {
-  const dir = join27(root, MIGRATION_DIR);
-  if (!existsSync24(dir)) return [];
-  return readdirSync8(dir).filter((h) => existsSync24(join27(dir, h, "inventory.json")));
+  const dir = join25(root, MIGRATION_DIR);
+  if (!existsSync22(dir)) return [];
+  return readdirSync7(dir).filter((h) => existsSync22(join25(dir, h, "inventory.json")));
 }
 async function migrateStatusCommand(root, ctx, stage, note) {
   if (!isAgentStage(stage)) throw new CliError(`Unknown stage: ${stage}. One of: ${AGENT_STAGES.join(", ")}.`, 1, "usage");
@@ -34772,17 +34455,17 @@ async function migrateStatusCommand(root, ctx, stage, note) {
   out(`Reported: ${stage}${note ? ` (${stageNote(note)})` : ""}.`);
 }
 function readChoices(root) {
-  return readJson3(join27(root, MIGRATION_DIR, "choices.json"));
+  return readJson3(join25(root, MIGRATION_DIR, "choices.json"));
 }
 function writeChoices(root, choices) {
   ensureMigrationDir(root);
-  writeJson(join27(root, MIGRATION_DIR, "choices.json"), choices);
+  writeJson(join25(root, MIGRATION_DIR, "choices.json"), choices);
 }
 async function takeBeforePictures(root, shoot = shotCommand) {
   const shot = [];
   const failed = [];
   for (const host of scannedHosts(root)) {
-    const inv = readJson3(join27(hostDir(root, host), "inventory.json"));
+    const inv = readJson3(join25(hostDir(root, host), "inventory.json"));
     if (!inv) continue;
     for (const url2 of beforePages(inv.pages, inv.source)) {
       try {
@@ -34797,7 +34480,7 @@ async function takeBeforePictures(root, shoot = shotCommand) {
 }
 function movePages(root) {
   return scannedHosts(root).flatMap((host) => {
-    const inv = readJson3(join27(hostDir(root, host), "inventory.json"));
+    const inv = readJson3(join25(hostDir(root, host), "inventory.json"));
     return inv ? beforePages(inv.pages, inv.source) : [];
   });
 }
@@ -34808,7 +34491,7 @@ async function migrateAuditCommand(root, opts = {}, probe = probePages) {
   };
   const pages = movePages(root);
   if (!pages.length) throw new CliError("Nothing scanned yet. Run: npx deployai@latest migrate scan <the old site address>", 1, "usage");
-  const work = join27(root, MIGRATION_DIR, ".audit-work");
+  const work = join25(root, MIGRATION_DIR, ".audit-work");
   let rows2;
   try {
     rows2 = await probe(pages, work, void 0, { split: true });
@@ -34822,7 +34505,7 @@ async function migrateAuditCommand(root, opts = {}, probe = probePages) {
   const findings = probeFindings(rows2);
   const unread = [...new Set(rows2.filter((r) => r.error).map((r) => `${r.url}: ${r.error}`))];
   const parts2 = oldParts(rows2);
-  writeJson(join27(root, AUDIT_FILE), { checkedAt: (/* @__PURE__ */ new Date()).toISOString(), pages, findings, parts: parts2, content: pageContents(rows2), ...unread.length ? { unread } : {} });
+  writeJson(join25(root, AUDIT_FILE), { checkedAt: (/* @__PURE__ */ new Date()).toISOString(), pages, findings, parts: parts2, content: pageContents(rows2), ...unread.length ? { unread } : {} });
   for (const u of unread) say2(`Not measured, ${u}`);
   if (rows2.length && unread.length === new Set(rows2.map((r) => r.url)).size) {
     say2("No old page could be read in the browser, so nothing was measured: look at the old site yourself before you plan.");
@@ -34840,7 +34523,7 @@ async function migrateAuditCommand(root, opts = {}, probe = probePages) {
     for (const l of kept.slice(0, 60)) say2(`  ${l}`);
     say2("Build each slider with the same items, as many at a time, the same fade or slide, moving by itself when the old one does, with its arrows and dots, and each one width part at its own width only (a phone picture stays the phone picture).");
   }
-  for (const { platform: platform3, hints } of platformHints(scannedHosts(root).map((h) => readJson3(join27(hostDir(root, h), "inventory.json"))?.platform ?? ""))) {
+  for (const { platform: platform3, hints } of platformHints(scannedHosts(root).map((h) => readJson3(join25(hostDir(root, h), "inventory.json"))?.platform ?? ""))) {
     say2(`How ${platform3} pages are built (where to look; verify still measures everything):`);
     for (const h of hints) say2(`  ${h}`);
   }
@@ -34856,15 +34539,15 @@ async function migrateAuditCommand(root, opts = {}, probe = probePages) {
 function migratePathCommand(root, path) {
   if (path !== "keep" && path !== "fresh") throw new CliError(`Not a build path: ${path}. Use keep or fresh.`, 1, "usage");
   ensureMigrationDir(root);
-  writeJson(join27(root, PATH_FILE_NAME), { path, setAt: (/* @__PURE__ */ new Date()).toISOString() });
+  writeJson(join25(root, PATH_FILE_NAME), { path, setAt: (/* @__PURE__ */ new Date()).toISOString() });
   out(path === "fresh" ? `Build path: fresh build, a redesign, as the team chose. ${FRESH_WORDS}` : "Build path: keep the look, as the team chose. Copy the old home page as it is.");
 }
 function ensureMigrationDir(root) {
   ensureDeployaiDir(root);
-  const dir = join27(root, MIGRATION_DIR);
-  mkdirSync16(dir, { recursive: true });
-  const ignore = join27(dir, ".gitignore");
-  if (!existsSync24(ignore)) writeFileSync21(ignore, "*/media/\n*/media-state.json\n");
+  const dir = join25(root, MIGRATION_DIR);
+  mkdirSync14(dir, { recursive: true });
+  const ignore = join25(dir, ".gitignore");
+  if (!existsSync22(ignore)) writeFileSync19(ignore, "*/media/\n*/media-state.json\n");
 }
 function sameAddress(from, to) {
   try {
@@ -34935,19 +34618,19 @@ async function wordpressContent(base, dir) {
       await sleep3(PAUSE_MS);
     }
     if (items.length) {
-      writeJson(join27(dir, "content", `${type}.json`), items);
+      writeJson(join25(dir, "content", `${type}.json`), items);
       out(`  ${type}: ${items.length}`);
     }
   }
-  const posts = readJson3(join27(dir, "content", "posts.json"));
+  const posts = readJson3(join25(dir, "content", "posts.json"));
   if (posts?.length) {
-    const files = wpPostsToMarkdown({ origin: new URL(base).origin, posts, categories: readJson3(join27(dir, "content", "categories.json")) ?? [], tags: readJson3(join27(dir, "content", "tags.json")) ?? [], users: readJson3(join27(dir, "content", "users.json")) ?? [], media: readJson3(join27(dir, "content", "media.json")) ?? [] });
-    mkdirSync16(join27(dir, "posts"), { recursive: true });
-    const postsDir = resolve8(dir, "posts");
+    const files = wpPostsToMarkdown({ origin: new URL(base).origin, posts, categories: readJson3(join25(dir, "content", "categories.json")) ?? [], tags: readJson3(join25(dir, "content", "tags.json")) ?? [], users: readJson3(join25(dir, "content", "users.json")) ?? [], media: readJson3(join25(dir, "content", "media.json")) ?? [] });
+    mkdirSync14(join25(dir, "posts"), { recursive: true });
+    const postsDir = resolve6(dir, "posts");
     for (const f of files) {
-      const target = resolve8(postsDir, f.file);
-      if (dirname7(target) !== postsDir) continue;
-      writeFileSync21(target, f.text);
+      const target = resolve6(postsDir, f.file);
+      if (dirname5(target) !== postsDir) continue;
+      writeFileSync19(target, f.text);
     }
     out(`  posts as Markdown: ${files.length}`);
   }
@@ -35019,7 +34702,7 @@ async function saveOldIcons(html, pageUrl, origin, dir) {
   add2(`${origin}/favicon.ico`, "icon");
   add2(logoInPage(html), "logo");
   const saved = [];
-  const icons = join27(dir, "icons");
+  const icons = join25(dir, "icons");
   for (const w of wanted.slice(0, 6)) {
     const res = await get(w.url, "image/*,*/*;q=0.8");
     if (!res?.ok) continue;
@@ -35029,31 +34712,31 @@ async function saveOldIcons(html, pageUrl, origin, dir) {
     const svg = !size && isSvgText(bytes.subarray(0, 2048).toString("utf8"));
     if (!size && !svg) continue;
     const file2 = `${saved.length + 1}-${w.kind}.${svg ? "svg" : size?.format === "jpeg" ? "jpg" : size?.format}`;
-    mkdirSync16(icons, { recursive: true });
-    writeFileSync21(join27(icons, file2), bytes);
+    mkdirSync14(icons, { recursive: true });
+    writeFileSync19(join25(icons, file2), bytes);
     saved.push({ file: file2, kind: w.kind });
   }
-  if (saved.length) writeFileSync21(join27(icons, "icons.json"), JSON.stringify(saved, null, 2));
+  if (saved.length) writeFileSync19(join25(icons, "icons.json"), JSON.stringify(saved, null, 2));
   return saved.length;
 }
 async function saveOldStyles(html, pageUrl, dir) {
-  const styles = join27(dir, "styles");
+  const styles = join25(dir, "styles");
   let n2 = 0;
   for (const url2 of stylesheetLinks(html, pageUrl, 6)) {
     const res = await get(url2, "text/css,*/*;q=0.8");
     if (!res?.ok) continue;
     const text4 = await res.text();
     if (text4.length > ICON_MAX_BYTES) continue;
-    mkdirSync16(styles, { recursive: true });
-    writeFileSync21(join27(styles, `${++n2}.css`), text4);
+    mkdirSync14(styles, { recursive: true });
+    writeFileSync19(join25(styles, `${++n2}.css`), text4);
   }
 }
 function writePalette(dir, html, look) {
-  const styles = join27(dir, "styles");
+  const styles = join25(dir, "styles");
   let css = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join("\n");
   try {
-    if (existsSync24(styles)) for (const f of readdirSync8(styles)) css += `
-${readFileSync24(join27(styles, f), "utf8")}`;
+    if (existsSync22(styles)) for (const f of readdirSync7(styles)) css += `
+${readFileSync24(join25(styles, f), "utf8")}`;
   } catch {
   }
   let theme = [];
@@ -35063,7 +34746,7 @@ ${readFileSync24(join27(styles, f), "utf8")}`;
     theme = [];
   }
   const palette = buildPalette(theme, look);
-  writeJson(join27(dir, "palette.json"), palette);
+  writeJson(join25(dir, "palette.json"), palette);
   return palette;
 }
 var TRIGGER_PAGES_CAP = 30;
@@ -35091,15 +34774,15 @@ async function hasRootFile(origin, path, query = "", cookie) {
   const res = await get(`${origin}${path}${query}`, "*/*", "follow", cookie);
   return Boolean(res?.ok && !/text\/html/i.test(res.headers.get("content-type") ?? ""));
 }
-var tagsFile = (dir) => join27(dir, "tags.json");
-var stateFile = (dir) => join27(dir, "report-state.json");
+var tagsFile = (dir) => join25(dir, "tags.json");
+var stateFile = (dir) => join25(dir, "report-state.json");
 function kitMap(root) {
-  if (!existsSync24(join27(root, "src/kit/schema.ts"))) return {};
+  if (!existsSync22(join25(root, "src/kit/schema.ts"))) return {};
   const cut = (s, n2) => String(s ?? "").slice(0, n2);
-  const pages = (readJson3(join27(root, MOVED_PAGES_FILE)) ?? []).slice(0, 150).map((p) => ({ path: cut(p.path, 300), title: cut(p.title, 80), inNav: Boolean(p.inNav) }));
-  const posts = readJson3(join27(root, "src/kit/moved-posts.json")) ?? [];
-  const docs = [...new Set((readJson3(join27(root, MOVED_LEGAL_FILE))?.docs ?? []).map((d) => d.key).filter((k) => k === "privacy" || k === "terms" || k === "cancellation"))];
-  const forms = (readJson3(join27(root, "src/kit/forms.json")) ?? []).filter((f) => /^[a-z0-9-]{1,40}$/.test(f.key ?? "")).slice(0, 30).map((f) => ({
+  const pages = (readJson3(join25(root, MOVED_PAGES_FILE)) ?? []).slice(0, 150).map((p) => ({ path: cut(p.path, 300), title: cut(p.title, 80), inNav: Boolean(p.inNav) }));
+  const posts = readJson3(join25(root, "src/kit/moved-posts.json")) ?? [];
+  const docs = [...new Set((readJson3(join25(root, MOVED_LEGAL_FILE))?.docs ?? []).map((d) => d.key).filter((k) => k === "privacy" || k === "terms" || k === "cancellation"))];
+  const forms = (readJson3(join25(root, "src/kit/forms.json")) ?? []).filter((f) => /^[a-z0-9-]{1,40}$/.test(f.key ?? "")).slice(0, 30).map((f) => ({
     key: f.key,
     label: cut(f.label, 80),
     ...f.page ? { page: cut(f.page, 300) } : {},
@@ -35119,11 +34802,11 @@ function profileOfReport(inv) {
 }
 async function sendReport(root, ctx, host, open2, verify) {
   const dir = hostDir(root, host);
-  const inv = readJson3(join27(dir, "inventory.json"));
+  const inv = readJson3(join25(dir, "inventory.json"));
   const site = readJson3(tagsFile(dir));
   const startId = readChoices(root)?.startId;
   if (!inv || !site) return;
-  const dns = readJson3(join27(dir, "dns.json"));
+  const dns = readJson3(join25(dir, "dns.json"));
   const thanksPages = findThanksPages(inv.pages);
   if (open2 === "scan") {
     if (thanksPages.length && site.forms.length) {
@@ -35153,9 +34836,9 @@ async function sendReport(root, ctx, host, open2, verify) {
     return;
   }
   const state = readJson3(stateFile(dir)) ?? {};
-  const plan = existsSync24(join27(root, MIGRATION_DIR, "plan.md")) ? readFileSync24(join27(root, MIGRATION_DIR, "plan.md"), "utf8") : "";
-  const saved = verify ?? readJson3(join27(dir, "verify-report.json"))?.report ?? null;
-  const assets = readJson3(join27(dir, "assets.json")) ?? [];
+  const plan = existsSync22(join25(root, MIGRATION_DIR, "plan.md")) ? readFileSync24(join25(root, MIGRATION_DIR, "plan.md"), "utf8") : "";
+  const saved = verify ?? readJson3(join25(dir, "verify-report.json"))?.report ?? null;
+  const assets = readJson3(join25(dir, "assets.json")) ?? [];
   const report2 = {
     source: inv.source,
     platform: inv.platform,
@@ -35241,15 +34924,15 @@ function renderedName(path, taken) {
 }
 async function readInBrowser(input2) {
   const { list: list2, bodies, pages, assets, site, profileScan, dir, origin } = input2;
-  const folder = join27(dir, "rendered");
+  const folder = join25(dir, "rendered");
   rmSync6(folder, { recursive: true, force: true });
-  const work = join27(folder, ".work");
-  const first = await renderPages(list2.slice(0, RENDER_PAGES), join27(work, "pages"), void 0, { look: true });
+  const work = join25(folder, ".work");
+  const first = await renderPages(list2.slice(0, RENDER_PAGES), join25(work, "pages"), void 0, { look: true });
   const homeRaw = bodies[0] ?? "";
   const home = first.find((r) => r.url === list2[0])?.html ?? "";
   const isApp = Boolean(home) && appShell(homeRaw) && drawnInBrowser(homeRaw, home);
   const routes = isApp ? hashRoutes(home).slice(0, RENDER_ROUTES) : [];
-  const second = routes.length ? await renderPages(routes.map((r) => `${origin}/${r}`), join27(work, "routes")) : [];
+  const second = routes.length ? await renderPages(routes.map((r) => `${origin}/${r}`), join25(work, "routes")) : [];
   const files = /* @__PURE__ */ new Set();
   const index = [];
   const taken = /* @__PURE__ */ new Set();
@@ -35265,7 +34948,7 @@ async function readInBrowser(input2) {
     const raw = i >= 0 ? bodies[i] ?? "" : homeRaw;
     const drawn = drawnInBrowser(raw, r.html);
     const file2 = renderedName(path, taken);
-    writeFileSync21(join27(folder, file2), r.html);
+    writeFileSync19(join25(folder, file2), r.html);
     index.push({ path, file: file2, drawn });
     pageAssets(r.html.replace(/&quot;/g, '"'), r.url).forEach((a) => assets.add(a));
     addPageTags(site, scanPageTags(r.html, r.url), u.pathname + u.search);
@@ -35277,7 +34960,7 @@ async function readInBrowser(input2) {
     }
   }
   rmSync6(work, { recursive: true, force: true });
-  if (index.length) writeJson(join27(folder, "index.json"), index);
+  if (index.length) writeJson(join25(folder, "index.json"), index);
   return { rendered: index.length, app: isApp ? { routes, files: [...files].sort() } : null, look: readLook(first.find((r) => r.url === list2[0])?.look) };
 }
 async function migrateScanCommand(root, raw, opts = {}) {
@@ -35299,11 +34982,11 @@ async function migrateScanCommand(root, raw, opts = {}) {
   const host = new URL(origin).hostname;
   ensureMigrationDir(root);
   const dir = hostDir(root, host);
-  mkdirSync16(dir, { recursive: true });
+  mkdirSync14(dir, { recursive: true });
   out(`Scanning ${base} (${platform3})`);
   const robotsRes = await get(`${origin}/robots.txt`, "text/plain");
   const robots = robotsRes?.ok ? await robotsRes.text() : "";
-  if (robots) writeFileSync21(join27(dir, "robots.txt"), robots);
+  if (robots) writeFileSync19(join25(dir, "robots.txt"), robots);
   const cap = Math.min(opts.max ?? PAGE_CAP, PAGE_CAP);
   const fromSitemaps = await sitemapUrls(base, robots ? parseRobots(robots).sitemaps : [], cap * 5);
   const all = [.../* @__PURE__ */ new Set([`${base}/`, ...fromSitemaps.urls, ...fromSitemaps.urls.length ? [] : homeLinks(html, base)])];
@@ -35371,7 +35054,7 @@ async function migrateScanCommand(root, raw, opts = {}) {
   await addStylesheetAssets(assets);
   const wordpressApi = platform3 === "wordpress" ? await wordpressContent(base, dir) : false;
   if (wordpressApi) {
-    const media = readJson3(join27(dir, "content", "media.json")) ?? [];
+    const media = readJson3(join25(dir, "content", "media.json")) ?? [];
     media.forEach((m) => m.source_url && assets.add(m.source_url));
   }
   const known = new Set(pages.map((p) => p.path));
@@ -35397,14 +35080,14 @@ async function migrateScanCommand(root, raw, opts = {}) {
   const bare2 = registrableDomain(host);
   try {
     const { records, unread } = await collectSnapshot(bare2, { extraNames: [...site.ownNames, ...site.serverContainers], deadlineMs: 3e4 });
-    writeJson(join27(dir, "dns.json"), { records: records.slice(0, 600), unread: unread.slice(0, 300), services: dnsServices(records).slice(0, 40) });
+    writeJson(join25(dir, "dns.json"), { records: records.slice(0, 600), unread: unread.slice(0, 300), services: dnsServices(records).slice(0, 40) });
   } catch {
   }
   const profile = siteProfile(profileScan, { platform: platform3 });
   const inventory = { source: base, platform: platform3, scannedAt: (/* @__PURE__ */ new Date()).toISOString(), sitemaps: fromSitemaps.sitemaps, pages, wordpressApi, skipped: Math.max(0, all.length - list2.length), profile, rendered: browserRead.rendered, ...browserRead.app ? { app: browserRead.app } : {} };
-  writeJson(join27(dir, "inventory.json"), inventory);
-  writeJson(join27(dir, "assets.json"), [...assets].sort());
-  writeFileSync21(join27(dir, "home.html"), html);
+  writeJson(join25(dir, "inventory.json"), inventory);
+  writeJson(join25(dir, "assets.json"), [...assets].sort());
+  writeFileSync19(join25(dir, "home.html"), html);
   const icons = await saveOldIcons(html, home.url, origin, dir);
   await saveOldStyles(html, home.url, dir);
   const palette = writePalette(dir, html, browserRead.look);
@@ -35426,7 +35109,7 @@ async function migrateScanCommand(root, raw, opts = {}) {
   } else out("  palette.json    no colors could be read: take them from the old site in your browser tool, never invent them.");
   if (wordpressApi) {
     out("  content/        the WordPress pages, posts, categories, tags, media and authors as JSON");
-    if (existsSync24(join27(dir, "posts"))) out("  posts/          the posts as Markdown for the blog block, each with its old address");
+    if (existsSync22(join25(dir, "posts"))) out("  posts/          the posts as Markdown for the blog block, each with its old address");
   } else if (platform3 === "wordpress") out("  The WordPress API is closed on this site: work from the pages, or ask the owner for an export (Tools > Export).");
   out();
   for (const line of profileLines(profile)) out(line);
@@ -35443,15 +35126,15 @@ var APP_FILE_CAP = 5e3;
 var APP_ROOT_FILES = ["/404.html", "/manifest.webmanifest", "/manifest.json", "/sw.js", "/service-worker.js", "/robots.txt", "/sitemap.xml", "/favicon.ico", "/favicon.svg", "/opengraph.jpg"];
 function scannedApp(root) {
   const hosts = scannedHosts(root);
-  return hosts.length === 1 && Boolean(readJson3(join27(hostDir(root, hosts[0]), "inventory.json"))?.app);
+  return hosts.length === 1 && Boolean(readJson3(join25(hostDir(root, hosts[0]), "inventory.json"))?.app);
 }
 async function migrateAppCommand(root) {
-  const scanned = scannedHosts(root).map((host2) => ({ host: host2, dir: hostDir(root, host2), inv: readJson3(join27(hostDir(root, host2), "inventory.json")) }));
+  const scanned = scannedHosts(root).map((host2) => ({ host: host2, dir: hostDir(root, host2), inv: readJson3(join25(hostDir(root, host2), "inventory.json")) }));
   if (!scanned.length) throw new CliError("Nothing scanned yet. Run: npx deployai@latest migrate scan <the old site address>", 1, "usage");
   const apps = scanned.filter((s) => s.inv?.app);
   if (!apps.length) throw new CliError("The scan found no app its script draws, so there are no app files to keep. Build the pages as your steps say.", 1, "usage");
   if (apps.length > 1) throw new CliError(`More than one app was scanned (${apps.map((a) => a.host).join(", ")}): each one is a site of its own, in a folder of its own.`, 1, "usage");
-  if (existsSync24(join27(root, "package.json"))) throw new CliError("This folder has a package.json, so it holds another project. The app's files are the whole site: run this in a folder with no other site in it.", 1, "usage");
+  if (existsSync22(join25(root, "package.json"))) throw new CliError("This folder has a package.json, so it holds another project. The app's files are the whole site: run this in a folder with no other site in it.", 1, "usage");
   const { host, dir, inv } = apps[0];
   const origin = new URL(inv.source).origin;
   const same4 = (u) => {
@@ -35467,10 +35150,10 @@ async function migrateAppCommand(root) {
     x.search = "";
     return x.toString();
   };
-  const assets = (readJson3(join27(dir, "assets.json")) ?? []).filter(same4);
+  const assets = (readJson3(join25(dir, "assets.json")) ?? []).filter(same4);
   const pages = inv.pages.filter((p) => p.status === 200 && !p.path.includes("?")).map((p) => origin + p.path);
   const extras = new Set(APP_ROOT_FILES.map((f) => origin + f));
-  const stateFile2 = join27(dir, "app-state.json");
+  const stateFile2 = join25(dir, "app-state.json");
   const state = readJson3(stateFile2) ?? { done: [], failed: [], bytes: 0 };
   const done = new Set(state.done);
   const queue = [...new Set([`${origin}/`, ...pages, ...inv.app.files, ...assets, ...extras].map(key2))].filter((u) => !done.has(u));
@@ -35488,9 +35171,9 @@ async function migrateAppCommand(root) {
       if (!extras.has(url2) && !state.failed.includes(url2)) state.failed.push(url2);
       continue;
     }
-    const file2 = join27(root, target);
-    mkdirSync16(dirname7(file2), { recursive: true });
-    writeFileSync21(file2, res.body);
+    const file2 = join25(root, target);
+    mkdirSync14(dirname5(file2), { recursive: true });
+    writeFileSync19(file2, res.body);
     state.bytes += res.body.byteLength;
     saved++;
     const text4 = /javascript|css|html|json/i.test(res.contentType) || /\.(m?js|css|html?)$/i.test(path) ? Buffer.from(res.body).toString("utf8") : "";
@@ -35511,8 +35194,8 @@ function mediaTarget(dir, url2) {
   const u = new URL(url2);
   const clean3 = posix.normalize(decodeURIComponent(u.pathname)).replace(/^\/+/, "");
   if (!clean3 || clean3.endsWith("/") || clean3.includes("..")) return null;
-  const base = resolve8(dir, "media", u.hostname.replace(/^www\./, ""));
-  const target = resolve8(base, clean3);
+  const base = resolve6(dir, "media", u.hostname.replace(/^www\./, ""));
+  const target = resolve6(base, clean3);
   return target.startsWith(base + sep4) ? target : null;
 }
 async function migrateMediaCommand(root) {
@@ -35520,8 +35203,8 @@ async function migrateMediaCommand(root) {
   if (!hosts.length) throw new CliError("Nothing scanned yet. Run: npx deployai@latest migrate scan <the old site address>", 1, "usage");
   for (const host of hosts) {
     const dir = hostDir(root, host);
-    const assets = readJson3(join27(dir, "assets.json")) ?? [];
-    const stateFile2 = join27(dir, "media-state.json");
+    const assets = readJson3(join25(dir, "assets.json")) ?? [];
+    const stateFile2 = join25(dir, "media-state.json");
     const state = readJson3(stateFile2) ?? { done: [], failed: [], bytes: 0 };
     const done = new Set(state.done);
     const todo = assets.filter((a) => !done.has(a));
@@ -35539,8 +35222,8 @@ async function migrateMediaCommand(root) {
         done.add(url2);
         continue;
       }
-      mkdirSync16(dirname7(target), { recursive: true });
-      writeFileSync21(target, res.body);
+      mkdirSync14(dirname5(target), { recursive: true });
+      writeFileSync19(target, res.body);
       const bytes = res.body.byteLength;
       state.bytes += bytes;
       done.add(url2);
@@ -35550,7 +35233,7 @@ async function migrateMediaCommand(root) {
     }
     state.done = [...done];
     writeJson(stateFile2, state);
-    out(`  ${formatBytes(state.bytes)} in ${relative4(root, join27(dir, "media")).split(sep4).join("/")}${state.failed.length ? `, ${state.failed.length} could not be downloaded (listed in media-state.json)` : ""}`);
+    out(`  ${formatBytes(state.bytes)} in ${relative4(root, join25(dir, "media")).split(sep4).join("/")}${state.failed.length ? `, ${state.failed.length} could not be downloaded (listed in media-state.json)` : ""}`);
   }
   out("Copy the files the new pages use into the site's public folder at the same path (for example public/wp-content/uploads/...), so old image addresses keep working.");
 }
@@ -35575,16 +35258,16 @@ var BUILTIN_PATCH = /\b(?:Element|HTMLElement|Node|Document|EventTarget|Window|A
 function layoutInScripts(root) {
   const hits = [];
   const walk2 = (rel2, depth) => {
-    const abs = join27(root, rel2);
-    if (!existsSync24(abs) || depth > 6 || hits.length >= 20) return;
-    for (const e3 of readdirSync8(abs, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    const abs = join25(root, rel2);
+    if (!existsSync22(abs) || depth > 6 || hits.length >= 20) return;
+    for (const e3 of readdirSync7(abs, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const child = posix.join(rel2, e3.name);
       if (e3.isDirectory()) {
         if (!/^(node_modules|dist|\.astro|\.git|\.wrangler|\.deployai)$/.test(e3.name)) walk2(child, depth + 1);
         continue;
       }
-      if (!e3.isFile() || !/\.(astro|html|js|mjs|ts|tsx|jsx|vue|svelte)$/i.test(e3.name) || /\.min\.|\.d\.ts$/i.test(e3.name) || statSync4(join27(root, child)).size > 200 * 1024) continue;
-      const lines = readFileSync24(join27(root, child), "utf8").split("\n");
+      if (!e3.isFile() || !/\.(astro|html|js|mjs|ts|tsx|jsx|vue|svelte)$/i.test(e3.name) || /\.min\.|\.d\.ts$/i.test(e3.name) || statSync3(join25(root, child)).size > 200 * 1024) continue;
+      const lines = readFileSync24(join25(root, child), "utf8").split("\n");
       if (lines[0]?.startsWith(A11Y_MENU_HEAD)) continue;
       const reads = lines.some((l) => SCREEN_READ.test(l));
       lines.forEach((l, i) => {
@@ -35602,12 +35285,12 @@ var MARKDOWN_POST_DIRS = ["src/content/posts", "src/content/blog", "content/post
 function markdownPostFiles(root) {
   const files = [];
   const walk2 = (rel2, depth) => {
-    const abs = join27(root, rel2);
-    if (!existsSync24(abs) || depth > 4 || files.length >= 2e3) return;
-    for (const e3 of readdirSync8(abs, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    const abs = join25(root, rel2);
+    if (!existsSync22(abs) || depth > 4 || files.length >= 2e3) return;
+    for (const e3 of readdirSync7(abs, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const child = posix.join(rel2, e3.name);
       if (e3.isDirectory()) walk2(child, depth + 1);
-      else if (e3.isFile() && /\.(md|mdx|markdown)$/i.test(e3.name) && statSync4(join27(root, child)).size <= 1024 * 1024) files.push({ file: child, text: readFileSync24(join27(root, child), "utf8") });
+      else if (e3.isFile() && /\.(md|mdx|markdown)$/i.test(e3.name) && statSync3(join25(root, child)).size <= 1024 * 1024) files.push({ file: child, text: readFileSync24(join25(root, child), "utf8") });
     }
   };
   for (const d of MARKDOWN_POST_DIRS) walk2(d, 0);
@@ -35617,16 +35300,16 @@ function migratePostsCommand(root) {
   const hosts = scannedHosts(root);
   const markdown = markdownPostFiles(root);
   if (!hosts.length && !markdown.length) throw new CliError("Nothing scanned yet. Run: npx deployai@latest migrate scan <the old site address>", 1, "usage");
-  if (!existsSync24(join27(root, "src/kit/schema.ts"))) throw new CliError("The dashboard is not in this folder yet. Run: npx deployai@latest blocks dashboard", 1, "usage");
+  if (!existsSync22(join25(root, "src/kit/schema.ts"))) throw new CliError("The dashboard is not in this folder yet. Run: npx deployai@latest blocks dashboard", 1, "usage");
   const posts = [];
   for (const host of hosts) {
     const dir = hostDir(root, host);
-    const inv = readJson3(join27(dir, "inventory.json"));
-    const list2 = readJson3(join27(dir, "content", "posts.json"));
-    if (inv && list2?.length) posts.push(...wpPostsToKit({ origin: new URL(inv.source).origin, posts: list2, categories: readJson3(join27(dir, "content", "categories.json")) ?? [], media: readJson3(join27(dir, "content", "media.json")) ?? [] }));
+    const inv = readJson3(join25(dir, "inventory.json"));
+    const list2 = readJson3(join25(dir, "content", "posts.json"));
+    if (inv && list2?.length) posts.push(...wpPostsToKit({ origin: new URL(inv.source).origin, posts: list2, categories: readJson3(join25(dir, "content", "categories.json")) ?? [], media: readJson3(join25(dir, "content", "media.json")) ?? [] }));
   }
   posts.push(...markdownPostsToKit(markdown));
-  const file2 = join27(root, "src/kit/moved-posts.json");
+  const file2 = join25(root, "src/kit/moved-posts.json");
   const had = readJson3(file2) ?? [];
   if (!posts.length && !had.length) {
     out("No posts in the scan or in this folder. If the old site has posts, write src/kit/moved-posts.json yourself: .deployai/blocks/dashboard.md says how.");
@@ -35644,7 +35327,7 @@ function migratePostsCommand(root) {
     out(`All ${had.length} posts are already in src/kit/moved-posts.json, so nothing was added.`);
     return;
   }
-  writeFileSync21(file2, JSON.stringify([...had, ...added.map(({ lost: _lost, ...p }) => p)], null, 1));
+  writeFileSync19(file2, JSON.stringify([...had, ...added.map(({ lost: _lost, ...p }) => p)], null, 1));
   out(had.length ? `Added ${added.length} posts to src/kit/moved-posts.json, beside the ${had.length} it had. Turn on blog in src/kit/site.config.ts.` : `Wrote ${added.length} posts to src/kit/moved-posts.json. Turn on blog in src/kit/site.config.ts.`);
   const short = added.filter((p) => p.lost.length);
   if (short.length) {
@@ -35669,22 +35352,22 @@ async function storeApiList(origin, query) {
 }
 function productPictureTarget(root, src) {
   if (!src.startsWith("/") || src.startsWith("//")) return null;
-  const pub = resolve8(root, "public");
-  const target = resolve8(pub, `.${src}`);
+  const pub = resolve6(root, "public");
+  const target = resolve6(pub, `.${src}`);
   return target.startsWith(pub + sep4) && /\.(jpe?g|png|webp|gif|avif)$/i.test(target) ? target : null;
 }
 async function migrateProductsCommand(root) {
   const hosts = scannedHosts(root);
   if (!hosts.length) throw new CliError("Nothing scanned yet. Run: npx deployai@latest migrate scan <the old site address>", 1, "usage");
-  if (!existsSync24(join27(root, "src/kit/schema.ts"))) throw new CliError("The dashboard is not in this folder yet. Run: npx deployai@latest blocks dashboard", 1, "usage");
+  if (!existsSync22(join25(root, "src/kit/schema.ts"))) throw new CliError("The dashboard is not in this folder yet. Run: npx deployai@latest blocks dashboard", 1, "usage");
   const products = [];
   for (const host of hosts) {
     const dir = hostDir(root, host);
-    const inv = readJson3(join27(dir, "inventory.json"));
+    const inv = readJson3(join25(dir, "inventory.json"));
     if (!inv) continue;
     const origin = new URL(inv.source).origin;
-    let list2 = readJson3(join27(dir, "content", "store-products.json"));
-    let variations = readJson3(join27(dir, "content", "store-variations.json")) ?? [];
+    let list2 = readJson3(join25(dir, "content", "store-products.json"));
+    let variations = readJson3(join25(dir, "content", "store-variations.json")) ?? [];
     if (!list2) {
       out(`${host}: reading the shop's products...`);
       list2 = await storeApiList(origin, "");
@@ -35693,14 +35376,14 @@ async function migrateProductsCommand(root) {
         continue;
       }
       variations = (list2.some((p) => p.variations?.length) ? await storeApiList(origin, "&type=variation") : []) ?? [];
-      writeJson(join27(dir, "content", "store-products.json"), list2);
-      writeJson(join27(dir, "content", "store-variations.json"), variations);
+      writeJson(join25(dir, "content", "store-products.json"), list2);
+      writeJson(join25(dir, "content", "store-variations.json"), variations);
     }
     out(`${host}: ${list2.length} products, ${variations.length} sizes`);
     products.push(...wcProductsToKit({ origin, products: list2, variations }));
     const pictures = [...new Set(products.flatMap((p) => p.images.map((i) => i.src)))].filter((src) => {
       const target = productPictureTarget(root, src);
-      return target && !existsSync24(target);
+      return target && !existsSync22(target);
     });
     if (pictures.length) out(`  downloading ${pictures.length} pictures into public/...`);
     const failed = /* @__PURE__ */ new Set();
@@ -35713,17 +35396,17 @@ async function migrateProductsCommand(root) {
           failed.add(src);
           return;
         }
-        mkdirSync16(dirname7(target), { recursive: true });
-        writeFileSync21(target, res.body);
+        mkdirSync14(dirname5(target), { recursive: true });
+        writeFileSync19(target, res.body);
         bytes += res.body.byteLength;
       }));
       if (i && i % 100 === 0) out(`  ${i} of ${pictures.length}`);
       await sleep3(PAUSE_MS / 3);
     }
     if (pictures.length) out(`  ${formatBytes(bytes)} of pictures${failed.size ? `, ${failed.size} could not be downloaded and were left out` : ""}`);
-    for (const p of products) p.images = p.images.filter((img) => !failed.has(img.src) && (!img.src.startsWith("/") || existsSync24(productPictureTarget(root, img.src) ?? "")));
+    for (const p of products) p.images = p.images.filter((img) => !failed.has(img.src) && (!img.src.startsWith("/") || existsSync22(productPictureTarget(root, img.src) ?? "")));
   }
-  const file2 = join27(root, MOVED_PRODUCTS_FILE);
+  const file2 = join25(root, MOVED_PRODUCTS_FILE);
   const had = readJson3(file2) ?? [];
   if (!products.length && !had.length) return;
   const keys = new Set(had.flatMap((p) => [p.slug, p.path ?? ""]).filter(Boolean));
@@ -35733,7 +35416,7 @@ async function migrateProductsCommand(root) {
     if (p.path) keys.add(p.path);
     return true;
   });
-  if (added.length) writeFileSync21(file2, JSON.stringify([...had, ...added], null, 1));
+  if (added.length) writeFileSync19(file2, JSON.stringify([...had, ...added], null, 1));
   out(added.length ? `Wrote ${added.length} products to ${MOVED_PRODUCTS_FILE}${had.length ? `, beside the ${had.length} it had` : ""}.` : `All ${had.length} products are already in ${MOVED_PRODUCTS_FILE}, so nothing was added.`);
   const soldOut = added.filter((p) => p.variants.every((v) => !v.inStock)).length;
   if (soldOut) out(`${soldOut} are sold out on the old site: they stay shown, as sold out.`);
@@ -35746,31 +35429,31 @@ async function migrateProductsCommand(root) {
 function migratePagesCommand(root) {
   const hosts = scannedHosts(root);
   if (!hosts.length) throw new CliError("Nothing scanned yet. Run: npx deployai@latest migrate scan <the old site address>", 1, "usage");
-  if (!existsSync24(join27(root, "src/kit/schema.ts"))) throw new CliError("The dashboard is not in this folder yet. Run: npx deployai@latest blocks dashboard", 1, "usage");
-  const file2 = join27(root, MOVED_PAGES_FILE);
+  if (!existsSync22(join25(root, "src/kit/schema.ts"))) throw new CliError("The dashboard is not in this folder yet. Run: npx deployai@latest blocks dashboard", 1, "usage");
+  const file2 = join25(root, MOVED_PAGES_FILE);
   const before = readJson3(file2);
   const pages = [];
   for (const host of hosts) {
     const dir = hostDir(root, host);
-    const inv = readJson3(join27(dir, "inventory.json"));
+    const inv = readJson3(join25(dir, "inventory.json"));
     if (!inv) continue;
-    const homeHtml = existsSync24(join27(dir, "home.html")) ? readFileSync24(join27(dir, "home.html"), "utf8") : null;
+    const homeHtml = existsSync22(join25(dir, "home.html")) ? readFileSync24(join25(dir, "home.html"), "utf8") : null;
     for (const p of movedPagesFromScan({ pages: inv.pages, homeHtml, origin: new URL(inv.source).origin })) if (!pages.some((x) => x.path === p.path)) pages.push(p);
   }
   const kept = before?.length ? pages.filter((p) => before.some((b) => b.path === p.path)) : pages;
-  writeFileSync21(file2, JSON.stringify(kept, null, 1));
+  writeFileSync19(file2, JSON.stringify(kept, null, 1));
   out(`Wrote ${MOVED_PAGES_FILE}: ${kept.length} pages for the dashboard's Pages, ${kept.filter((p) => p.inNav).length} of them in the menu.`);
   out("Build each page at exactly its path, as a page of the site's code with its own look and words. Draw the site's menu from navItems() in src/kit/store.ts. A page the plan drops: remove it from this file.");
 }
 function migrateLegalCommand(root) {
   const hosts = scannedHosts(root);
   if (!hosts.length) throw new CliError("Nothing scanned yet. Run: npx deployai@latest migrate scan <the old site address>", 1, "usage");
-  if (!existsSync24(join27(root, "src/kit/schema.ts"))) throw new CliError("The dashboard is not in this folder yet. Run: npx deployai@latest blocks dashboard", 1, "usage");
+  if (!existsSync22(join25(root, "src/kit/schema.ts"))) throw new CliError("The dashboard is not in this folder yet. Run: npx deployai@latest blocks dashboard", 1, "usage");
   const pages = [];
   const site = emptySiteTags();
   for (const host of hosts) {
     const dir = hostDir(root, host);
-    pages.push(...readJson3(join27(dir, "inventory.json"))?.pages ?? []);
+    pages.push(...readJson3(join25(dir, "inventory.json"))?.pages ?? []);
     const found = readJson3(tagsFile(dir));
     if (found) {
       site.tags.push(...found.tags);
@@ -35778,9 +35461,9 @@ function migrateLegalCommand(root) {
       site.forms.push(...found.forms);
     }
   }
-  const file2 = join27(root, MOVED_LEGAL_FILE);
+  const file2 = join25(root, MOVED_LEGAL_FILE);
   const legal = { ...movedLegalFromScan({ pages, site }), docs: readJson3(file2)?.docs ?? [] };
-  writeFileSync21(file2, JSON.stringify(legal, null, 1));
+  writeFileSync19(file2, JSON.stringify(legal, null, 1));
   out(`Wrote ${MOVED_LEGAL_FILE}: ${legal.duties.length} rows for the dashboard's Documents page, ${legal.forms.length} forms, ${legal.services.length} outside services.`);
   for (const d of legal.duties) if (d.old) out(`  ${d.key}: the old site has its own page at ${d.old}. Keep it. See "Accessibility and documents" in .deployai/blocks/dashboard.md.`);
   out("Nothing here is finished or checked: it tells the owner what to look at. Keep tags, forms and pages as they are.");
@@ -35790,12 +35473,12 @@ function migrateRedirectsCommand(root) {
   if (!hosts.length) throw new CliError("Nothing scanned yet. Run: npx deployai@latest migrate scan <the old site address>", 1, "usage");
   const lines = /* @__PURE__ */ new Set();
   for (const host of hosts) {
-    const inv = readJson3(join27(hostDir(root, host), "inventory.json"));
+    const inv = readJson3(join25(hostDir(root, host), "inventory.json"));
     if (inv) redirectLines(inv).forEach((l) => lines.add(l));
   }
-  const publicDir = join27(root, "public");
-  const file2 = join27(existsSync24(publicDir) ? publicDir : root, "_redirects");
-  const before = existsSync24(file2) ? readFileSync24(file2, "utf8").split(/\r?\n/).filter(Boolean) : [];
+  const publicDir = join25(root, "public");
+  const file2 = join25(existsSync22(publicDir) ? publicDir : root, "_redirects");
+  const before = existsSync22(file2) ? readFileSync24(file2, "utf8").split(/\r?\n/).filter(Boolean) : [];
   const pathOf2 = (l) => {
     const p = l.trim().split(/\s+/)[0] ?? "";
     try {
@@ -35805,14 +35488,14 @@ function migrateRedirectsCommand(root) {
     }
   };
   const added = [...lines].filter((l, i, all) => !before.some((b) => pathOf2(b) === pathOf2(l)) && all.findIndex((x) => pathOf2(x) === pathOf2(l)) === i);
-  writeFileSync21(file2, [...before, ...added].join("\n") + "\n");
+  writeFileSync19(file2, [...before, ...added].join("\n") + "\n");
   out(`${relative4(root, file2).split(sep4).join("/")}: ${added.length} added, ${before.length + added.length} in all (at most 2,000; no query strings).`);
   out('Add a line "<old path> <new path> 301" only for a page that truly could not keep its address.');
 }
 function allowedRedirects(root) {
   const map2 = /* @__PURE__ */ new Map();
-  for (const file2 of [join27(root, "public", "_redirects"), join27(root, "_redirects")]) {
-    if (!existsSync24(file2)) continue;
+  for (const file2 of [join25(root, "public", "_redirects"), join25(root, "_redirects")]) {
+    if (!existsSync22(file2)) continue;
     for (const line of readFileSync24(file2, "utf8").split(/\r?\n/)) {
       const [from, to] = line.trim().split(/\s+/);
       if (from && to && !from.startsWith("#")) map2.set(from, to);
@@ -35869,11 +35552,11 @@ async function migrateTagsCommand(root, ctx, opts) {
     const [k, v] = a.split("=");
     if (!QUESTION_KEYS.includes(k) || !ANSWERS.includes(v)) throw new CliError(`Not an answer: ${a}. Use one of ${QUESTION_KEYS.join(", ")} = ${ANSWERS.join(", ")}, for example serverPixel=yes.`, 1, "usage");
   }
-  const urls = opts.requests ? readFileSync24(resolve8(root, opts.requests), "utf8").split(/\r?\n/) : [];
+  const urls = opts.requests ? readFileSync24(resolve6(root, opts.requests), "utf8").split(/\r?\n/) : [];
   for (const host of hosts) {
     const dir = hostDir(root, host);
     const site = readJson3(tagsFile(dir));
-    const inv = readJson3(join27(dir, "inventory.json"));
+    const inv = readJson3(join25(dir, "inventory.json"));
     if (!site || !inv) continue;
     const state = readJson3(stateFile(dir)) ?? {};
     if (urls.length && opts.fired) {
@@ -35919,9 +35602,9 @@ var TAG_WORDS = {
   event_lost: "is an event the old pages send, and it is gone"
 };
 async function previewLook(root, hosts, preview, redesign = false) {
-  const old = hosts.map((h) => readJson3(join27(hostDir(root, h), "palette.json"))).find((p) => p?.from === "browser" && Object.keys(p.roles ?? {}).length);
+  const old = hosts.map((h) => readJson3(join25(hostDir(root, h), "palette.json"))).find((p) => p?.from === "browser" && Object.keys(p.roles ?? {}).length);
   if (!old) return null;
-  const work = join27(root, MIGRATION_DIR, ".look-work");
+  const work = join25(root, MIGRATION_DIR, ".look-work");
   try {
     const [r] = await renderPages([previewPage(preview, "/")], work, void 0, { look: true });
     const now = readLook(r?.look);
@@ -35960,21 +35643,21 @@ async function checkFeatures(inv, fetchPage) {
 }
 var PICTURE_CAP = 300;
 function shopFindings(root, hosts) {
-  const moved = readJson3(join27(root, MOVED_PRODUCTS_FILE)) ?? [];
+  const moved = readJson3(join25(root, MOVED_PRODUCTS_FILE)) ?? [];
   const split = [];
   for (const host of hosts) {
     const dir = hostDir(root, host);
-    const count = Math.max((readJson3(join27(dir, "content", "store-products.json")) ?? []).length, (readJson3(join27(dir, "content", "product.json")) ?? []).length);
+    const count = Math.max((readJson3(join25(dir, "content", "store-products.json")) ?? []).length, (readJson3(join25(dir, "content", "product.json")) ?? []).length);
     if (count && !moved.length) split.push(`${host} sells ${count} products, and ${MOVED_PRODUCTS_FILE} has none`);
   }
   const copies = (path) => {
     const clean3 = path.replace(/^\/+|\/+$/g, "");
     if (!clean3 || clean3.includes("..")) return [];
-    return [`public/${clean3}/index.html`, `public/${clean3}.html`, `src/pages/${clean3}.astro`, `src/pages/${clean3}.html`, `src/pages/${clean3}/index.astro`, `src/pages/${clean3}/index.html`].filter((f) => existsSync24(join27(root, f)));
+    return [`public/${clean3}/index.html`, `public/${clean3}.html`, `src/pages/${clean3}.astro`, `src/pages/${clean3}.html`, `src/pages/${clean3}/index.astro`, `src/pages/${clean3}/index.html`].filter((f) => existsSync22(join25(root, f)));
   };
   const copied = moved.flatMap((p) => p.path ? copies(p.path) : []);
   if (copied.length) split.push(`${copied.length} moved products still have a copied page, like ${copied[0]}`);
-  const missing = [...new Set(moved.flatMap((p) => (p.images ?? []).map((i) => i.src)))].filter((src) => src.startsWith("/") && !existsSync24(productPictureTarget(root, src) ?? join27(root, "public", ".never")));
+  const missing = [...new Set(moved.flatMap((p) => (p.images ?? []).map((i) => i.src)))].filter((src) => src.startsWith("/") && !existsSync22(productPictureTarget(root, src) ?? join25(root, "public", ".never")));
   return { split, missing };
 }
 async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RETRY_MS, look = {}) {
@@ -36004,7 +35687,7 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
   const featureChecks = [];
   const flaws = /* @__PURE__ */ new Map();
   for (const host of hosts) {
-    const inv = readJson3(join27(hostDir(root, host), "inventory.json"));
+    const inv = readJson3(join25(hostDir(root, host), "inventory.json"));
     const oldSite = readJson3(tagsFile(hostDir(root, host)));
     const state = readJson3(stateFile(hostDir(root, host))) ?? {};
     const nextSite = emptySiteTags();
@@ -36082,8 +35765,8 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
       if (there?.ok) findings.push({ path, problem: "link_broken", detail: from });
       await sleep3(PAUSE_MS / 3);
     }
-    const planFile = join27(root, MIGRATION_DIR, "plan.md");
-    const planRows = existsSync24(planFile) ? parsePlanFeatures(readFileSync24(planFile, "utf8")) : [];
+    const planFile = join25(root, MIGRATION_DIR, "plan.md");
+    const planRows = existsSync22(planFile) ? parsePlanFeatures(readFileSync24(planFile, "utf8")) : [];
     for (const r of replacedPages(planRows, inv?.pages ?? [])) if (onlyHere(r.path)) findings.push({ path: r.path, problem: "replaced", detail: r.row });
     if (only) perHost.push({ host, checked: checked - checkedBefore, problems: findings.length - findingsBefore, pages: findings.slice(findingsBefore), seen: [], found: [], removed: state.removed ?? [], features: [] });
     else if (oldSite) {
@@ -36117,7 +35800,7 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
   }
   const shop = only ? { split: [], missing: [] } : shopFindings(root, hosts);
   const words = { missing: "not found on the preview", moved: "moved to", error: "answers", title_lost: "lost its title", description_lost: "lost its description", link_broken: "opens on the old site but not on the preview, linked from", replaced: 'is "Replaced with" in the plan, row' };
-  const report2 = join27(root, MIGRATION_DIR, "verify.json");
+  const report2 = join25(root, MIGRATION_DIR, "verify.json");
   writeJson(report2, { checkedAt: (/* @__PURE__ */ new Date()).toISOString(), preview: preview.origin, checked, findings, credits: [...credits.keys()], vendors: [...vendors.keys()], tags: tagFindings, leftOnOld, linksToOld: [...linksToOld].map(([url2, page4]) => ({ url: url2, page: page4 })), features: featureChecks });
   const writeLook = (changes) => writeJson(report2, { ...readJson3(report2), look: changes });
   const brokenFeatures = featureChecks.filter((c) => !c.ok);
@@ -36159,7 +35842,7 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
     blockedBy(...[...flaws.values()].some((f) => f.kind === "html_code") ? ["html_codes"] : [], ...[...flaws.values()].some((f) => f.kind === "placeholder") ? ["placeholder_content"] : [], ...[...flaws.values()].some((f) => f.kind === "sample") ? ["sample_content"] : []);
     process.exitCode = 1;
   }
-  const probeWork = join27(root, MIGRATION_DIR, ".probe-work");
+  const probeWork = join25(root, MIGRATION_DIR, ".probe-work");
   const isMove = Boolean(readChoices(root)) && !scannedApp(root);
   const probed = isMove ? await probePages(movePages(root).filter((u) => onlyHere(new URL(u).pathname)).map((u) => {
     const o = new URL(u);
@@ -36167,11 +35850,11 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
   }), probeWork).finally(() => rmSync6(probeWork, { recursive: true, force: true })) : [];
   const isVisitor = (k) => k === "widget_dead" || k === "tracker_before_consent" || k === "phone_overflow";
   const visitor = (probed ? probeFindings(probed) : []).filter((f) => isVisitor(f.kind));
-  const auditParts = isMove ? readJson3(join27(root, AUDIT_FILE))?.parts : void 0;
+  const auditParts = isMove ? readJson3(join25(root, AUDIT_FILE))?.parts : void 0;
   const fresh = isMove && buildPathOf(root).path === "fresh";
-  const roundsFile = join27(root, MIGRATION_DIR, "rounds.json");
+  const roundsFile = join25(root, MIGRATION_DIR, "rounds.json");
   const roundKey = only ?? "*";
-  const roundId = lookRoundId(preview.href, readText2(join27(root, LAST_FILES)));
+  const roundId = lookRoundId(preview.href, readText2(join25(root, LAST_FILES)));
   const rounds = readJson3(roundsFile) ?? {};
   const { earlier, last } = lookRound(rounds, roundKey, roundId);
   const lastRound = last;
@@ -36204,7 +35887,7 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
     blockedBy("parts_changed");
     process.exitCode = 1;
   } else if (isMove && probed && !auditParts) out("audit.json has no sliders or one width parts yet, so they were not checked: run npx deployai@latest migrate audit, then verify again.");
-  const oldContent = fresh ? readJson3(join27(root, AUDIT_FILE))?.content?.filter((c) => onlyHere(c.page)) : void 0;
+  const oldContent = fresh ? readJson3(join25(root, AUDIT_FILE))?.content?.filter((c) => onlyHere(c.page)) : void 0;
   const contentLost = fresh && probed && oldContent ? contentFindings(oldContent, probed) : [];
   if (contentLost.length) {
     out("The fresh build left out content of the old page:");
@@ -36266,7 +35949,7 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
     blockedBy("image_missing");
     process.exitCode = 1;
   }
-  const planRowsAll = existsSync24(join27(root, MIGRATION_DIR, "plan.md")) ? parsePlanFeatures(readFileSync24(join27(root, MIGRATION_DIR, "plan.md"), "utf8")) : [];
+  const planRowsAll = existsSync22(join25(root, MIGRATION_DIR, "plan.md")) ? parsePlanFeatures(readFileSync24(join25(root, MIGRATION_DIR, "plan.md"), "utf8")) : [];
   const asked = lookChangesAsked(planRowsAll);
   const lookRead = await previewLook(root, hosts, preview, fresh);
   const lookChanges = (lookRead?.changes ?? []).filter((c) => "font" in c ? !asked.fonts : !asked.colors);
@@ -36280,7 +35963,7 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
     out("Use the old site's own colors and fonts from palette.json, deploy again and run verify again. Only if the owner asked for other ones: give the plan a row Colors (or Fonts) with the status Replaced with <what they asked for>.");
     blockedBy(...lookChanges.some((c) => !("font" in c)) ? ["colors_changed"] : [], ...lookChanges.some((c) => "font" in c) ? ["fonts_changed"] : []);
     process.exitCode = 1;
-  } else if (lookRead === null && hosts.some((h) => existsSync24(join27(hostDir(root, h), "palette.json")))) {
+  } else if (lookRead === null && hosts.some((h) => existsSync22(join25(hostDir(root, h), "palette.json")))) {
     out("No browser could read the preview here, so its colors and fonts were not compared with palette.json: compare them yourself in your browser tool.");
   }
   if (tagFindings.length) {
@@ -36314,7 +35997,7 @@ async function migrateVerifyCommand(root, previewRaw, ctx, retryMs = PREVIEW_RET
   for (const h of perHost) {
     const dir = hostDir(root, h.host);
     const verify = { checkedAt: (/* @__PURE__ */ new Date()).toISOString(), ...only ? { page: only } : {}, ...left.length ? { left: left.map((l) => l.slice(0, 240)).slice(0, 60) } : {}, ...picture2.length ? { picture: picture2 } : {}, pagesChecked: h.checked, pageProblems: h.problems, pageFindings: h.pages.map((f) => ({ path: f.path.slice(0, 300), problem: f.problem })).slice(0, 150), findings: h.found.map((f) => ({ problem: f.problem, what: f.what.slice(0, 240), ...f.detail ? { detail: f.detail.slice(0, 300) } : {}, ...f.page ? { page: f.page.slice(0, 300) } : {} })).slice(0, 300), seen: h.seen.slice(0, 300), removed: h.removed, vendors: [...vendors.keys()].map((v) => v.slice(0, 80)).slice(0, 40), ...h.features.length ? { featureChecks: h.features.slice(0, 60).map((c) => ({ ...c, page: c.page.slice(0, 300) })) } : {} };
-    writeJson(join27(dir, "verify-report.json"), { report: verify });
+    writeJson(join25(dir, "verify-report.json"), { report: verify });
     await sendReport(root, ctx, h.host, clean3 ? "verify" : null, verify);
   }
   if (!findings.length) {
@@ -36378,9 +36061,9 @@ function moveHosts(root) {
   const media = [];
   for (const host of scannedHosts(root)) {
     const dir = hostDir(root, host);
-    const inv = read3(join28(dir, "inventory.json"));
+    const inv = read3(join26(dir, "inventory.json"));
     sources.push(inv?.source ?? host);
-    for (const u of read3(join28(dir, "assets.json")) ?? []) if (typeof u === "string") media.push(u);
+    for (const u of read3(join26(dir, "assets.json")) ?? []) if (typeof u === "string") media.push(u);
   }
   return { sources, media };
 }
@@ -36419,13 +36102,13 @@ async function hostsCommand(root, ctx, opts = {}, fetcher = fetch) {
 }
 
 // src/commands/sound.ts
-import { existsSync as existsSync25, readFileSync as readFileSync25, rmSync as rmSync7, writeFileSync as writeFileSync22 } from "fs";
+import { existsSync as existsSync23, readFileSync as readFileSync25, rmSync as rmSync7, writeFileSync as writeFileSync20 } from "fs";
 import { homedir as homedir4 } from "os";
-import { join as join29 } from "path";
+import { join as join27 } from "path";
 var SETTINGS = ".claude/settings.local.json";
 var TITLE_ENV = "CLAUDE_CODE_DISABLE_TERMINAL_TITLE";
 var AGENT_SCRIPT = ".deployai/agent-sound.mjs";
-function agentScript(sounds, config2 = join29(configDir(), "config.json")) {
+function agentScript(sounds, config2 = join27(configDir(), "config.json")) {
   return `// DeployAI's sound and tab dot for Claude Code. Written by: npx deployai@latest sound agent on. Removed by: sound agent off.
 // Stays on this computer and sends nothing. Reads the event's list of running tasks, never the prompt or the conversation.
 import { spawn } from 'node:child_process';
@@ -36503,17 +36186,17 @@ function foreignHooks(files) {
   return [...found];
 }
 function agentOn(root, opts = {}) {
-  const file2 = join29(root, SETTINGS);
+  const file2 = join27(root, SETTINGS);
   const obj = readObject(file2);
   if (!obj) throw new CliError(`${SETTINGS} is not valid JSON, so it was left as is.`, 1, "allow_file");
-  const home = process.env.CLAUDE_CONFIG_DIR || join29(opts.home ?? homedir4(), ".claude");
-  if (!opts.alongside && foreignHooks([join29(home, "settings.json"), join29(root, ".claude/settings.json"), file2]).length) return "has_own";
+  const home = process.env.CLAUDE_CONFIG_DIR || join27(opts.home ?? homedir4(), ".claude");
+  if (!opts.alongside && foreignHooks([join27(home, "settings.json"), join27(root, ".claude/settings.json"), file2]).length) return "has_own";
   writeSoundFiles();
   ensureDeployaiDir(root);
-  const script = join29(root, AGENT_SCRIPT);
+  const script = join27(root, AGENT_SCRIPT);
   const text4 = agentScript(soundsDir());
-  const scriptSame = existsSync25(script) && readFileSync25(script, "utf8") === text4;
-  if (!scriptSame) writeFileSync22(script, text4);
+  const scriptSame = existsSync23(script) && readFileSync25(script, "utf8") === text4;
+  if (!scriptSame) writeFileSync20(script, text4);
   const hooks = hooksOf(obj);
   const env = obj.env && typeof obj.env === "object" ? obj.env : {};
   let added = env[TITLE_ENV] !== "1";
@@ -36531,7 +36214,7 @@ function agentOn(root, opts = {}) {
   return added || !scriptSame ? "on" : "already";
 }
 function agentOff(root) {
-  const file2 = join29(root, SETTINGS);
+  const file2 = join27(root, SETTINGS);
   const obj = readObject(file2);
   if (!obj) throw new CliError(`${SETTINGS} is not valid JSON, so it was left as is.`, 1, "allow_file");
   const hooks = hooksOf(obj);
@@ -36553,8 +36236,8 @@ function agentOff(root) {
     else delete obj.hooks;
     writeObject(file2, obj);
   }
-  const script = join29(root, AGENT_SCRIPT);
-  if (existsSync25(script)) {
+  const script = join27(root, AGENT_SCRIPT);
+  if (existsSync23(script)) {
     rmSync7(script);
     removed = true;
   }
@@ -36656,13 +36339,13 @@ async function voiceCommand(root, action, value2, ctx) {
   out(t(cfg.voice === true ? soundWanted(cfg) ? "voiceOn" : "voiceNeedsSound" : "voiceOff"));
 }
 function refreshAgentScript(root) {
-  const script = join29(root, AGENT_SCRIPT);
-  if (!existsSync25(script)) return false;
+  const script = join27(root, AGENT_SCRIPT);
+  if (!existsSync23(script)) return false;
   const text4 = agentScript(soundsDir());
   const now = readFileSync25(script, "utf8");
   if (now === text4 || !now.startsWith("// DeployAI's sound and tab dot")) return false;
   writeSoundFiles();
-  writeFileSync22(script, text4);
+  writeFileSync20(script, text4);
   return true;
 }
 
@@ -36698,11 +36381,11 @@ async function save(root, p, ctx) {
   const t = messages(root);
   out(t("linkedTo", { name: p.name, slug: p.slug }));
   out(t("savedIn"));
-  await moveOffer(root, p, ctx);
+  await tieMove(root, p, ctx);
   out(t("nextStep"));
   out(t("runDeploy"));
 }
-async function moveOffer(root, p, ctx) {
+async function tieMove(root, p, ctx) {
   const startId = readChoices(root)?.startId ?? readProject(root)?.moveStartId;
   if (!startId) return;
   const t = messages(root);
@@ -36712,8 +36395,6 @@ async function moveOffer(root, p, ctx) {
       updateProject(root, { slug: r.slug });
       out(t("movedSlug", { url: r.url ?? r.slug }));
     }
-    if (r.granted?.length) out(t("moveOfferGranted", { n: r.granted.length }));
-    else if (r.reason && r.reason !== "start_used") out(t(r.reason === "offer_over" ? "moveOfferOver" : "moveOfferNotMove"));
   } catch {
   }
 }
@@ -36809,8 +36490,8 @@ async function claimCommand(root, ctx, opts) {
 }
 
 // src/commands/backup.ts
-import { existsSync as existsSync26, writeFileSync as writeFileSync23 } from "fs";
-import { join as join30 } from "path";
+import { existsSync as existsSync24, writeFileSync as writeFileSync21 } from "fs";
+import { join as join28 } from "path";
 var WAIT_MS4 = 20 * 6e4;
 var EVERY_MS = 3e3;
 async function backupCommand(root, ctx) {
@@ -36837,14 +36518,14 @@ async function backupCommand(root, ctx) {
   if (!res.ok) throw new CliError(t("backupFailed"), 1, "backup_failed");
   const name = decodeURIComponent(res.headers.get("x-deployai-file") ?? "backup.zip").replace(/[^\w.-]/g, "_");
   const file2 = freeName(root, name);
-  writeFileSync23(file2, Buffer.from(await res.arrayBuffer()));
+  writeFileSync21(file2, Buffer.from(await res.arrayBuffer()));
   out(t("backupSaved", { file: file2 }));
   if (state.skipped?.length) out(t("backupSkipped", { names: state.skipped.join(", ") }));
   return { file: file2 };
 }
 function freeName(root, name) {
-  let file2 = join30(root, name);
-  for (let n2 = 2; existsSync26(file2); n2++) file2 = join30(root, name.replace(/\.zip$/, `-${n2}.zip`));
+  let file2 = join28(root, name);
+  for (let n2 = 2; existsSync24(file2); n2++) file2 = join28(root, name.replace(/\.zip$/, `-${n2}.zip`));
   return file2;
 }
 
@@ -36882,7 +36563,7 @@ function readEvents(buffer) {
 }
 async function logsCommand(root, ctx, opts) {
   const token = requireToken(ctx);
-  const projectId = linkedProjectId2(root);
+  const projectId = linkedProjectId(root);
   const t = messages(root);
   const say2 = opts.json ? err : out;
   const abort = new AbortController();
@@ -36973,7 +36654,7 @@ var OUTCOME = {
 };
 async function requestsCommand(root, ctx, opts) {
   requireToken(ctx);
-  const projectId = linkedProjectId2(root);
+  const projectId = linkedProjectId(root);
   const limit = Math.min(Number(opts.limit) || 30, 200);
   const { lines } = await apiRequest(ctx, `/api/cli/requests?projectId=${encodeURIComponent(projectId)}&limit=${limit}`, RequestsResponse);
   if (lines === null) throw new CliError("The list of requests cannot be read right now. Try again in a minute.", 1, "requests_unavailable");
@@ -36989,7 +36670,7 @@ Refused for its country: ${refused[0]}. If a service abroad calls it, run: npx d
 }
 async function requestsOpenCommand(root, ctx, path, open2) {
   requireToken(ctx);
-  const projectId = linkedProjectId2(root);
+  const projectId = linkedProjectId(root);
   await apiRequest(ctx, "/api/cli/requests", null, { method: "POST", body: { projectId, path, open: open2 } });
   out(open2 ? `Open to every country within a minute: ${path}. The site's code must check who sent each request.` : `Closed: ${path} follows the site's countries again within a minute.`);
 }
@@ -37006,27 +36687,27 @@ function doctorLines(r) {
 }
 async function doctorCommand(root, ctx, site, opts) {
   requireToken(ctx);
-  const projectId = site?.trim() || linkedProjectId2(root);
+  const projectId = site?.trim() || linkedProjectId(root);
   const r = await apiRequest(ctx, `/api/cli/health?projectId=${encodeURIComponent(projectId)}`, HealthResponse);
   if (opts.json) return out(JSON.stringify(r, null, 2));
   for (const l of doctorLines(r)) out(l);
 }
 
 // src/mcp-hint.ts
-import { existsSync as existsSync27, mkdirSync as mkdirSync17, readFileSync as readFileSync26, writeFileSync as writeFileSync24 } from "fs";
+import { existsSync as existsSync25, mkdirSync as mkdirSync15, readFileSync as readFileSync26, writeFileSync as writeFileSync22 } from "fs";
 import { homedir as homedir5 } from "os";
-import { join as join31 } from "path";
+import { join as join29 } from "path";
 var MCP_URL_PATH = "/mcp";
 var OLD_MCP_URL_PATH = "/api/mcp";
 var DAY_MS2 = 24 * 60 * 6e4;
 var STAMP = "mcp-hint";
 function mcpConfigFiles(root, home = homedir5()) {
-  return [join31(home, ".claude.json"), join31(root, ".mcp.json"), join31(home, ".cursor", "mcp.json"), join31(root, ".cursor", "mcp.json"), join31(root, ".vscode", "mcp.json")];
+  return [join29(home, ".claude.json"), join29(root, ".mcp.json"), join29(home, ".cursor", "mcp.json"), join29(root, ".cursor", "mcp.json"), join29(root, ".vscode", "mcp.json")];
 }
 function mcpInstalled(files, host) {
   return files.some((f) => {
     try {
-      if (!existsSync27(f)) return false;
+      if (!existsSync25(f)) return false;
       const text4 = readFileSync26(f, "utf8");
       return [MCP_URL_PATH, OLD_MCP_URL_PATH].some((p) => text4.includes(`${host}${p}`));
     } catch {
@@ -37043,11 +36724,11 @@ function mcpHint(root, apiUrl, now = Date.now(), home = homedir5(), dir = config
     return null;
   }
   if (mcpInstalled(mcpConfigFiles(root, home), host)) return null;
-  const stamp = join31(dir, STAMP);
+  const stamp = join29(dir, STAMP);
   try {
-    if (existsSync27(stamp) && now - Number(readFileSync26(stamp, "utf8")) < DAY_MS2) return null;
-    mkdirSync17(dir, { recursive: true });
-    writeFileSync24(stamp, String(now));
+    if (existsSync25(stamp) && now - Number(readFileSync26(stamp, "utf8")) < DAY_MS2) return null;
+    mkdirSync15(dir, { recursive: true });
+    writeFileSync22(stamp, String(now));
   } catch {
     return null;
   }
@@ -37055,13 +36736,13 @@ function mcpHint(root, apiUrl, now = Date.now(), home = homedir5(), dir = config
 }
 
 // src/commands/start.ts
-import { spawnSync as spawnSync6 } from "child_process";
-import { existsSync as existsSync28, readdirSync as readdirSync9, statSync as statSync5, writeFileSync as writeFileSync26 } from "fs";
-import { join as join33, relative as relative5, resolve as resolve9 } from "path";
+import { spawnSync as spawnSync5 } from "child_process";
+import { existsSync as existsSync26, readdirSync as readdirSync8, statSync as statSync4, writeFileSync as writeFileSync24 } from "fs";
+import { join as join31, relative as relative5, resolve as resolve7 } from "path";
 
 // src/commands/starter.ts
-import { writeFileSync as writeFileSync25 } from "fs";
-import { join as join32 } from "path";
+import { writeFileSync as writeFileSync23 } from "fs";
+import { join as join30 } from "path";
 var esc2 = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 var TEXT = {
   he: { title: "\u05D4\u05D0\u05EA\u05E8 \u05E9\u05DC\u05D9", soon: "\u05D4\u05D0\u05EA\u05E8 \u05D1\u05D1\u05E0\u05D9\u05D9\u05D4, \u05D1\u05E7\u05E8\u05D5\u05D1 \u05DB\u05D0\u05DF." },
@@ -37109,8 +36790,8 @@ DeployAI wrote this page so the folder starts as a working site. Build the owner
 - Delete this README or replace it with notes about the site.
 `;
 function writeStarter(root, name, lang, stack) {
-  writeFileSync25(join32(root, "index.html"), page2(name ?? "", lang, stack));
-  writeFileSync25(join32(root, "README.md"), README);
+  writeFileSync23(join30(root, "index.html"), page2(name ?? "", lang, stack));
+  writeFileSync23(join30(root, "README.md"), README);
 }
 
 // src/commands/start.ts
@@ -37149,7 +36830,7 @@ function otherSiteFolders(here, root, projectId) {
   const dirs = /* @__PURE__ */ new Set([here, root]);
   for (const base of [here, root]) {
     try {
-      for (const e3 of readdirSync9(base, { withFileTypes: true })) if (e3.isDirectory() && !e3.name.startsWith(".") && e3.name !== "node_modules") dirs.add(join33(base, e3.name));
+      for (const e3 of readdirSync8(base, { withFileTypes: true })) if (e3.isDirectory() && !e3.name.startsWith(".") && e3.name !== "node_modules") dirs.add(join31(base, e3.name));
     } catch {
     }
   }
@@ -37163,11 +36844,11 @@ function otherSiteFolders(here, root, projectId) {
 function linkedChild(here, projectId) {
   let best = null;
   try {
-    for (const e3 of readdirSync9(here, { withFileTypes: true })) {
+    for (const e3 of readdirSync8(here, { withFileTypes: true })) {
       if (!e3.isDirectory() || e3.name.startsWith(".") || e3.name === "node_modules") continue;
-      const dir = join33(here, e3.name);
+      const dir = join31(here, e3.name);
       if (readProject(dir)?.projectId !== projectId) continue;
-      const at = statSync5(join33(dir, ".deployai")).mtimeMs;
+      const at = statSync4(join31(dir, ".deployai")).mtimeMs;
       if (!best || at > best.at) best = { dir, at };
     }
   } catch {
@@ -37175,7 +36856,7 @@ function linkedChild(here, projectId) {
   return best?.dir ?? null;
 }
 function install(root) {
-  const r = spawnSync6("npm", ["install"], { cwd: root, stdio: "inherit", shell: process.platform === "win32" });
+  const r = spawnSync5("npm", ["install"], { cwd: root, stdio: "inherit", shell: process.platform === "win32" });
   return r.status === 0;
 }
 async function startCommand(cwd, ctx, id2, opts = {}) {
@@ -37221,12 +36902,12 @@ async function startCommand(cwd, ctx, id2, opts = {}) {
   out(START_WAIT_LINE);
   out();
   const fresh = kind === "new" || kind === "migrate" || kind === "guest" && sample;
-  const here = resolve9(cwd);
+  const here = resolve7(cwd);
   const sameSite = Boolean(choices.projectId && readProject(here)?.projectId === choices.projectId);
   const update = kind === "update" && Boolean(choices.projectId);
   const child = !sameSite && !opts.here && choices.projectId ? linkedChild(here, choices.projectId) : null;
   const root = child ?? ((fresh || update) && filesIn(here).length && !opts.here && !sameSite ? freeFolder(here, choices.slug ?? sample?.key ?? "site") : here);
-  const resumed = kind === "migrate" && (sameSite || !!child) && existsSync28(join33(root, MIGRATION_DIR, "audit.json"));
+  const resumed = kind === "migrate" && (sameSite || !!child) && existsSync26(join31(root, MIGRATION_DIR, "audit.json"));
   const done = [];
   const empty = !filesIn(root).length;
   const starter = (kind === "new" || kind === "guest") && !sample && empty;
@@ -37251,7 +36932,7 @@ async function startCommand(cwd, ctx, id2, opts = {}) {
       }
     }
     app = choices.migration.sourceUrls.length === 1 && scannedApp(root);
-    if (app && !existsSync28(join33(root, "package.json"))) {
+    if (app && !existsSync26(join31(root, "package.json"))) {
       try {
         await migrateAppCommand(root);
         done.push(tm("startAppKept"));
@@ -37282,14 +36963,14 @@ async function startCommand(cwd, ctx, id2, opts = {}) {
   if (kind === "migrate" && !sameSite && !app && !resumed) {
     const written = writeMoveFrame(root, choices.slug ?? hostSlug(choices.migration?.sourceUrls[0]));
     done.push(t("startFrame", { n: written }));
-    if (existsSync28(join33(root, "package.json"))) {
+    if (existsSync26(join31(root, "package.json"))) {
       if (opts.install !== false && install(root)) done.push(t("startInstalled"));
       else steps.unshift({ cmd: "npm install", say: "Installs the frame's packages." });
     }
   } else if (sample && !sameSite && !app && kind !== "migrate") {
     const written = await downloadSample(ctxNow, sample.key, root);
     done.push(t("startDownloaded", { key: sample.key, n: written }));
-    if (existsSync28(join33(root, "package.json"))) {
+    if (existsSync26(join31(root, "package.json"))) {
       if (opts.install !== false && install(root)) done.push(t("startInstalled"));
       else steps.unshift({ cmd: "npm install", say: "Installs the sample's packages." });
     }
@@ -37301,7 +36982,7 @@ async function startCommand(cwd, ctx, id2, opts = {}) {
   const stackText = choices.stack ? stackBlock(choices.stack) : "";
   if (choices.brief || stackText) {
     ensureDeployaiDir(root);
-    writeFileSync26(join33(root, BRIEF_FILE), [choices.brief ? `# The owner's details
+    writeFileSync24(join31(root, BRIEF_FILE), [choices.brief ? `# The owner's details
 
 ${choices.brief}
 ` : "", stackText].filter(Boolean).join("\n"));
@@ -37382,8 +37063,357 @@ ${choices.brief}
   for (const line of server.extra) say2(line);
   say2(rule(server, "startFail", START_FAIL_LINE));
   ensureDeployaiDir(root);
-  writeFileSync26(join33(root, START_FILE), `${lines.join("\n")}
+  writeFileSync24(join31(root, START_FILE), `${lines.join("\n")}
 `);
+}
+
+// src/commands/addon.ts
+import { dirname as dirname7, join as join33, resolve as resolve9 } from "path";
+import { mkdirSync as mkdirSync17, existsSync as existsSync28, writeFileSync as writeFileSync26 } from "fs";
+
+// src/commands/addon-lanes.ts
+import { spawnSync as spawnSync6 } from "child_process";
+import { copyFileSync, existsSync as existsSync27, lstatSync as lstatSync2, mkdirSync as mkdirSync16, readdirSync as readdirSync9, rmdirSync, statSync as statSync5, unlinkSync as unlinkSync2, writeFileSync as writeFileSync25 } from "fs";
+import { basename as basename3, dirname as dirname6, join as join32, resolve as resolve8 } from "path";
+var git3 = (cwd, args) => spawnSync6("git", args, { cwd, encoding: "utf8" });
+var ok = (cwd, args) => git3(cwd, args).status === 0;
+var who = (cwd) => git3(cwd, ["config", "user.email"]).stdout?.trim() ? [] : ["-c", "user.name=DeployAI", "-c", "user.email=versions@deployai.co.il"];
+var text3 = (cwd, args) => (git3(cwd, args).stdout ?? "").trim();
+var same3 = (a, b) => resolve8(a).replace(/\\/g, "/").toLowerCase() === resolve8(b).replace(/\\/g, "/").toLowerCase();
+var LOCAL_FILES = [".env", ".env.local", ".env.production", ".dev.vars"];
+function mainFolderOf(root) {
+  const common = text3(root, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+  if (!common || basename3(common) !== ".git") return null;
+  const main2 = dirname6(common);
+  return same3(main2, root) ? null : main2;
+}
+function laneOf(root) {
+  const main2 = mainFolderOf(root);
+  if (!main2) return null;
+  const lane = readRun(main2)?.wave?.lanes.find((l) => same3(l.dir, root));
+  return lane ? { ...lane, main: main2 } : null;
+}
+function laneRules(lane) {
+  return `You are the helper of lane ${lane.name} (${lane.keys.join(", ")}), in this folder only: ${lane.dir}. The owner chose On my own, so never ask them anything: take the recommended option and list what waits for them in the report. Install the site's packages here with its own package manager; never link node_modules from another folder. Never deploy and never merge. After each playbook, commit here: git add -A, then git commit -m "<the playbook>".`;
+}
+function startWave(root, keys) {
+  const w = nextAddonWave(keys);
+  if (!w) return null;
+  const label = `Wave ${w.wave + 1} of ${ADDON_WAVES.length}`;
+  if (w.lanes.length === 1) {
+    writeRun(root, { mode: "parallel" });
+    out(`${label}: ${w.lanes[0].keys.join(", ")}, one after another in this folder.`);
+    return w.lanes[0].keys[0];
+  }
+  if (!ok(root, ["rev-parse", "--is-inside-work-tree"])) throw new CliError('Running playbooks side by side needs git in this folder. Run: git init, then git add -A, then git commit -m "Before playbooks", then this command again.', 1, "no_git");
+  if (text3(root, ["status", "--porcelain"])) throw new CliError('This folder has changes that are not committed. Commit them first: git add -A, then git commit -m "Before playbooks", then run this command again.', 1, "dirty");
+  if (who(root).length) {
+    git3(root, ["config", "user.name", "DeployAI"]);
+    git3(root, ["config", "user.email", "versions@deployai.co.il"]);
+  }
+  const base = text3(root, ["rev-parse", "HEAD"]);
+  if (!base) throw new CliError('This folder has no commit yet. Run: git add -A, then git commit -m "Before playbooks", then this command again.', 1, "no_commit");
+  const parent = join32(dirname6(root), `${basename3(root)}-addons`);
+  const lanes = w.lanes.map((l) => ({ name: l.name, keys: l.keys, dir: join32(parent, l.name), branch: `addon/${l.name}` }));
+  for (const l of lanes) {
+    if (existsSync27(l.dir)) throw new CliError(`A lane folder from an earlier run is still there: ${l.dir}. Bring its work in with npx deployai@latest playbooks merge, or remove it with git worktree remove "${l.dir}", then run this again.`, 1, "lane_exists");
+    if (ok(root, ["rev-parse", "--verify", "--quiet", `refs/heads/${l.branch}`])) throw new CliError(`The branch ${l.branch} from an earlier run is still there. Bring it in with git merge ${l.branch}, or remove it with git branch -D ${l.branch}, then run this again.`, 1, "lane_exists");
+  }
+  for (const l of lanes) {
+    const r = git3(root, ["worktree", "add", "-b", l.branch, l.dir, base]);
+    if (r.status !== 0) throw new CliError(`Could not make the lane folder ${l.dir}: ${(r.stderr || r.stdout).trim()}`, 1, "worktree");
+    copyLocalFiles(root, l.dir);
+  }
+  writeRun(root, { mode: "parallel", wave: { number: w.wave, base, lanes } });
+  out(`${label}: ${lanes.length} lanes run side by side, each in its own copy of this folder.`);
+  out("Start one helper agent per lane now, all at the same time. Give each one its lane line below as its task, word for word:");
+  for (const l of lanes) out(`- Lane ${l.name}: in ${l.dir}, run ${l.keys.map((k) => `npx deployai@latest playbook run ${k}`).join(", then ")}, and follow what each prints.`);
+  out("Each helper installs the packages in its own folder, commits after each playbook, never deploys and never asks the owner.");
+  out("While they run, change nothing in this folder. Tell the owner in one line which playbooks run now. When every helper is done, run here: npx deployai@latest playbooks merge");
+  return null;
+}
+function copyLocalFiles(from, to) {
+  const dir = join32(from, DEPLOYAI_DIR);
+  const files = existsSync27(dir) ? readdirSync9(dir).map((f) => join32(DEPLOYAI_DIR, f)).filter((f) => statSync5(join32(from, f)).isFile()) : [];
+  for (const f of [...files, ...LOCAL_FILES]) {
+    if (f === join32(DEPLOYAI_DIR, "run.json")) continue;
+    if (!existsSync27(join32(from, f)) || existsSync27(join32(to, f))) continue;
+    mkdirSync16(dirname6(join32(to, f)), { recursive: true });
+    copyFileSync(join32(from, f), join32(to, f));
+  }
+}
+function mergeStamps(root) {
+  const side = (n2) => {
+    try {
+      return JSON.parse(text3(root, ["show", `:${n2}:${ADDON_STAMP_FILE}`]) || "{}");
+    } catch {
+      return null;
+    }
+  };
+  const ours2 = side(2);
+  const theirs = side(3);
+  if (!ours2 || !theirs) return false;
+  const merged = { ...ours2 };
+  for (const [k, v] of Object.entries(theirs)) merged[k] = { ...ours2[k] ?? {}, ...v };
+  writeFileSync25(join32(root, ADDON_STAMP_FILE), JSON.stringify(merged, null, 2));
+  return ok(root, ["add", "--", ADDON_STAMP_FILE]);
+}
+function removeLane(root, lane) {
+  const nm = join32(lane.dir, "node_modules");
+  try {
+    if (lstatSync2(nm).isSymbolicLink()) {
+      try {
+        unlinkSync2(nm);
+      } catch {
+        rmdirSync(nm);
+      }
+    }
+  } catch {
+  }
+  git3(root, ["worktree", "remove", "--force", lane.dir]);
+  git3(root, ["branch", "-D", lane.branch]);
+}
+function addonsMergeCommand(root) {
+  if (laneOf(root)) throw new CliError("This is a lane folder. Run playbooks merge in the main folder, after every lane is done.", 1, "in_lane");
+  const run2 = readRun(root);
+  const wave = run2?.wave;
+  if (!wave) {
+    out("No lanes are running, so there is nothing to merge. To go on: npx deployai@latest playbooks run --parallel");
+    return;
+  }
+  if (ok(root, ["rev-parse", "-q", "--verify", "MERGE_HEAD"])) throw new CliError("A merge is still open in this folder. Resolve what it lists, then git add -A, then git commit --no-edit, then run npx deployai@latest playbooks merge again.", 1, "merge_open");
+  for (const lane of wave.lanes) {
+    if (existsSync27(lane.dir) && text3(lane.dir, ["status", "--porcelain"])) throw new CliError(`Lane ${lane.name} has work that is not committed in ${lane.dir}. If its helper is still working, wait for it. Else commit it there: git add -A, then git commit -m "${lane.keys.join(", ")}", then run this again.`, 1, "lane_dirty");
+    if (!ok(root, ["rev-parse", "--verify", "--quiet", `refs/heads/${lane.branch}`])) throw new CliError(`The branch ${lane.branch} is missing, so lane ${lane.name} cannot come in. Run its playbooks here instead: ${lane.keys.map((k) => `npx deployai@latest playbook run ${k}`).join(", then ")}.`, 1, "lane_missing");
+    if (ok(root, ["merge-base", "--is-ancestor", lane.branch, "HEAD"])) continue;
+    const r = git3(root, [...who(root), "merge", "--no-ff", "-m", `Playbooks: ${lane.keys.join(", ")}`, lane.branch]);
+    if (r.status === 0) {
+      out(`Merged lane ${lane.name}: ${lane.keys.join(", ")}.`);
+      continue;
+    }
+    const conflicted = text3(root, ["diff", "--name-only", "--diff-filter=U"]).split("\n").filter(Boolean);
+    const left = conflicted.filter((f) => !(f === ADDON_STAMP_FILE && mergeStamps(root)));
+    if (!conflicted.length) throw new CliError(`Could not merge lane ${lane.name}: ${(r.stderr || r.stdout).trim()}`, 1, "merge_failed");
+    if (!left.length && ok(root, [...who(root), "commit", "--no-edit"])) {
+      out(`Merged lane ${lane.name}: ${lane.keys.join(", ")}.`);
+      continue;
+    }
+    out(`Lane ${lane.name} (${lane.keys.join(", ")}) changed the same lines as a lane merged before it, in:`);
+    left.forEach((f) => out(`  ${f}`));
+    out("Resolve each file so it keeps what both playbooks meant: never take one side whole. A lock file (package-lock.json, pnpm-lock.yaml, yarn.lock, bun.lock) is never edited by hand: take either side, then run the site's install to rebuild it.");
+    out("Then: git add -A, then git commit --no-edit, then run npx deployai@latest playbooks merge again.");
+    throw new CliError(`Lane ${lane.name} needs its conflicts resolved.`, 1, "merge_conflict");
+  }
+  for (const lane of wave.lanes) removeLane(root, lane);
+  const parent = join32(dirname6(root), `${basename3(root)}-addons`);
+  try {
+    if (existsSync27(parent) && !readdirSync9(parent).length) rmdirSync(parent);
+  } catch {
+  }
+  writeRun(root, { mode: "parallel" });
+  const keys = wave.lanes.flatMap((l) => l.keys);
+  out(`Wave ${wave.number + 1} is merged: ${keys.join(", ")}.`);
+  out(`Now, in this folder: install the packages, build the site, run npx deployai@latest check, and run the "Verify with" commands of ${keys.join(", ")} again on the merged code. Fix what broke, then git add -A and git commit -m "Wave ${wave.number + 1} checked". Do not deploy. Then at once: npx deployai@latest playbooks run --parallel`);
+}
+
+// src/commands/addon.ts
+function linkedProjectId2(root) {
+  const id2 = readProject(root)?.projectId;
+  if (!id2) throw new CliError("This folder is not linked to a DeployAI site. Run: npx deployai@latest login, then npx deployai@latest link", 1, "not_linked");
+  return id2;
+}
+function requireSiteCode(root) {
+  if (filesIn(root).length) return;
+  throw new CliError("This folder has no site code yet, so a playbook has nothing to change. Run: npx deployai@latest pull, then run this command again. If pull says the site has no version yet, build the site and deploy it first, then run the playbooks.", 1, "empty_folder");
+}
+var STATUS_WORDS = { todo: "not started", served: "in progress", done: "done", failed: "failed", skipped: "skipped" };
+async function addonsCommand(root, ctx) {
+  requireToken(ctx);
+  const projectId = linkedProjectId2(root);
+  const r = await apiRequest(ctx, `/api/cli/addons?projectId=${encodeURIComponent(projectId)}`, AddonsResponse);
+  if (!r.open) {
+    out("This site has no playbooks to run right now.");
+    return;
+  }
+  const all = r.addons.filter((a) => a.owned);
+  const waiting = new Set(r.picked ?? all.filter((a) => a.status !== "done" && a.status !== "skipped").map((a) => a.key));
+  out("Playbooks for this site, free:");
+  all.forEach((a, i) => out(`  ${String(i + 1).padStart(2)}. ${a.key.padEnd(17)} ${waiting.has(a.key) && a.status !== "served" ? "waiting" : a.inSite && a.status === "todo" ? "already in the site" : STATUS_WORDS[a.status] ?? a.status}`));
+  out();
+  out(r.next ? `Next: ${r.next}. To run what is waiting: npx deployai@latest playbooks run (or one: npx deployai@latest playbook run <name>)` : "Nothing is waiting. To run one: npx deployai@latest playbook run <name>");
+}
+var FINAL_PUBLISH = 'Now the one publish. Run npx deployai@latest check, then ask the owner once, naming the site and its address: "See a preview first, put it live, or not yet?" Preview first is the recommended answer. If a check waits for a preview, offer only a preview or not yet. Then run once: npx deployai@latest deploy -m "<the playbooks, in a few words>", with --live only if they chose to put it live. Run the checks that waited on that preview and fix what they find, with the lines the deploy prints about the documents of the site: the playbooks after the Legal helper may have changed what the site loads; deploy again only if a fix was needed.';
+function finalPublish(end) {
+  if (end === "preview") return 'Now the one publish, as a preview: this run was started with --end preview, so do not ask the owner. Run npx deployai@latest check, then once: npx deployai@latest deploy -m "<the playbooks, in a few words>", without --live. Run the checks that waited on that preview and fix what they find, with the lines the deploy prints about the documents of the site: the playbooks after the Legal helper may have changed what the site loads; deploy again, still without --live, only if a fix was needed.';
+  if (end === "live") return 'Now the one publish, live: this run was started with --end live, so do not ask the owner. Run npx deployai@latest check. If a check waits for a preview, first run once: npx deployai@latest deploy -m "<the playbooks, in a few words>", run those checks on it and fix what they find, with the lines the deploy prints about the documents of the site. Then run once: npx deployai@latest deploy -m "<the playbooks, in a few words>" --live';
+  if (end === "none") return "Do not deploy: this run was started with --end none, so do not ask the owner either. Run npx deployai@latest check until it shows no blockers, and commit. The changes go up with the next deploy.";
+  return FINAL_PUBLISH;
+}
+function runEnd(given, saved, say2) {
+  if (given !== void 0) {
+    const end = given.trim().toLowerCase();
+    if (!ADDON_RUN_ENDS.includes(end)) throw new CliError(`Not an end: ${given}. Use --end preview, --end live or --end none, for example: npx deployai@latest playbooks run --end preview`, 1, "usage");
+    return end;
+  }
+  if (saved) return saved;
+  if (!isCi()) return void 0;
+  if (say2) out("CI is set and no --end was given, so this run ends with a preview and asks nobody. To choose: npx deployai@latest playbooks run --end preview, --end live or --end none");
+  return "preview";
+}
+async function addonsRunCommand(root, ctx, opts = {}) {
+  requireToken(ctx);
+  if (opts.end !== void 0) runEnd(opts.end, void 0, false);
+  if (laneOf(root)) throw new CliError("This is a lane folder of a playbook run. Here, run only the playbooks of this lane with npx deployai@latest playbook run <name>.", 1, "in_lane");
+  const projectId = linkedProjectId2(root);
+  const r = await apiRequest(ctx, `/api/cli/addons?projectId=${encodeURIComponent(projectId)}`, AddonsResponse);
+  if (!r.open) {
+    out("This site has no playbooks to run right now.");
+    return;
+  }
+  const running = readRun(root);
+  const end = runEnd(opts.end, running?.end, true);
+  if (running?.wave) {
+    out(`Wave ${running.wave.number + 1} is still running in ${running.wave.lanes.length} lanes:`);
+    running.wave.lanes.forEach((l) => out(`- Lane ${l.name} (${l.keys.join(", ")}): ${l.dir}`));
+    out("When every helper is done, run here: npx deployai@latest playbooks merge");
+    return;
+  }
+  const order = opts.order === void 0 ? null : [...new Set(opts.order.split(",").map((k) => k.trim().toLowerCase()).filter(Boolean))];
+  if (order) {
+    const wrong = order.filter((k) => !r.addons.some((a) => a.key === k && a.owned));
+    if (!order.length || wrong.length) throw new CliError(wrong.length ? `No playbook named: ${wrong.join(", ")}. See the list: npx deployai@latest playbooks` : "Name the playbooks, separated by commas: --order security,ux", 1, "usage");
+    await apiRequest(ctx, "/api/cli/addons/order", AddonOrderResponse, { method: "POST", body: { projectId, keys: order } });
+  }
+  const pickedKeys = order ?? r.picked;
+  const todo = pickedKeys ? pickedKeys.flatMap((k) => r.addons.filter((a) => a.key === k)) : r.addons.filter((a) => a.owned && a.status !== "done" && a.status !== "skipped");
+  if (!todo.length) {
+    writeRun(root, null);
+    if (running) {
+      out("The playbooks of this run are done or skipped.");
+      out(finalPublish(end));
+      return;
+    }
+    out("Nothing is waiting on this site. To choose: npx deployai@latest playbooks run --order <names, separated by commas>. The names: npx deployai@latest playbooks");
+    return;
+  }
+  requireSiteCode(root);
+  const checkWithMe = ownerMode(root) === "check-with-me";
+  if (!order && !running && r.picked && !r.agreed && todo.length > 1) {
+    const stamps = readStamps(root);
+    const items = todo.map((a) => ({ ...a, trace: addonTrace(a.key, (path) => existsSync28(join33(root, path)), stamps) }));
+    addonOrderBrief(items, Boolean(opts.parallel) && !checkWithMe).forEach((line) => out(line));
+    if (opts.end !== void 0 && end) out(`Add --end ${end} to that command, so the run still ends as chosen.`);
+    return;
+  }
+  const parallel = Boolean(opts.parallel || running?.mode === "parallel") && todo.length > 1;
+  if (parallel && checkWithMe) out("Check with me runs the playbooks one after another, so the owner can approve each plan.");
+  if (parallel && !checkWithMe) {
+    if (end && running?.end !== end) writeRun(root, { mode: "parallel", end });
+    const here = startWave(root, todo.map((a) => a.key));
+    if (here) {
+      out();
+      await addonRunCommand(root, ctx, here);
+    }
+    return;
+  }
+  writeRun(root, { mode: running?.mode === "parallel" && !checkWithMe ? "parallel" : "sequence", ...end ? { end } : {} });
+  if (todo.length > 1) {
+    out(`Running the playbooks of this site one after another: ${todo.map((a) => a.key).join(", ")}.`);
+    out(`Do each one fully, build the site, run npx deployai@latest check after it, commit, and report it with playbook done as it says; the next one starts right after, without asking. Do not deploy between playbooks: tell the owner once, "I will publish once, after all the playbooks are done."${checkWithMe ? " The owner approves each plan before you change any file." : ""} Tell the owner in one line which playbook you are on.`);
+    out();
+  }
+  await addonNextCommand(root, ctx);
+}
+function readStamps(root) {
+  try {
+    return readJson(join33(root, ADDON_STAMP_FILE));
+  } catch {
+    return {};
+  }
+}
+function writeStamps(root, stamps) {
+  const file2 = join33(root, ADDON_STAMP_FILE);
+  mkdirSync17(dirname7(file2), { recursive: true });
+  writeFileSync26(file2, JSON.stringify(stamps, null, 2));
+}
+function printAddon(root, a) {
+  const lane = laneOf(root);
+  const stamps = readStamps(root);
+  const trace = addonTrace(a.key, (path) => existsSync28(join33(root, path)), stamps);
+  writeStamps(root, { ...stamps, [a.key]: { ...stamps[a.key], runId: a.runId } });
+  out(`DeployAI playbook ${a.position} of ${a.total}: ${a.name} (${a.key}, run ${a.runId}).`);
+  if (lane) out(laneRules(lane));
+  const line = addonTraceLine(a.key, a.runId, trace);
+  if (line) out(line);
+  out("Follow these instructions step by step, with the site owner:");
+  out();
+  out(a.text);
+  iphoneScanHint(root);
+}
+async function addonNextCommand(root, ctx) {
+  requireToken(ctx);
+  const projectId = linkedProjectId2(root);
+  requireSiteCode(root);
+  try {
+    printAddon(root, await apiRequest(ctx, "/api/cli/addons/next", AddonServe, { method: "POST", body: { projectId } }));
+  } catch (e3) {
+    if (e3 instanceof CliError && /all_done/.test(e3.message)) {
+      out("Nothing is waiting on this site. To run one: npx deployai@latest playbook run <name>");
+      return;
+    }
+    throw e3;
+  }
+}
+async function addonRunCommand(root, ctx, key2) {
+  requireToken(ctx);
+  const projectId = linkedProjectId2(root);
+  requireSiteCode(root);
+  printAddon(root, await apiRequest(ctx, `/api/cli/addons/${encodeURIComponent(key2.trim().toLowerCase())}?projectId=${encodeURIComponent(projectId)}`, AddonServe));
+}
+function reportIssues(issues) {
+  const one = (i) => `${i.path.map((p, n2) => typeof p === "number" ? `[${p}]` : `${n2 ? "." : ""}${String(p)}`).join("") || "the file"}: ${i.message}`;
+  return issues.slice(0, 3).map(one).join("; ") + (issues.length > 3 ? ` and ${issues.length - 3} more` : "");
+}
+async function addonDoneCommand(root, ctx, runId, opts) {
+  requireToken(ctx);
+  let report2;
+  if (opts.report) {
+    try {
+      report2 = readJson(resolve9(root, opts.report));
+    } catch {
+      throw new CliError(`Cannot read the report file ${opts.report} as JSON.`, 1, "usage");
+    }
+    const parsed = AddonReport.safeParse(report2);
+    if (!parsed.success) throw new CliError(`The report file does not match the format: {"summary", "changed", "unresolved", "unsupported", "checks"}. Fix: ${reportIssues(parsed.error.issues)}.`, 1, "usage");
+  }
+  const body = AddonDoneRequest.safeParse({ status: opts.status ?? "done", report: report2 });
+  if (!body.success) throw new CliError("Status must be done, failed or skipped.", 1, "usage");
+  const r = await apiRequest(ctx, `/api/cli/addons/runs/${encodeURIComponent(runId.trim())}`, AddonDoneResponse, { method: "POST", body: body.data });
+  out(`Saved: playbook ${body.data.status}.`);
+  if (body.data.status === "done") {
+    const stamps = readStamps(root);
+    const key2 = Object.keys(stamps).find((k) => stamps[k]?.runId === runId.trim());
+    if (key2) writeStamps(root, { ...stamps, [key2]: { ...stamps[key2], doneAt: (/* @__PURE__ */ new Date()).toISOString() } });
+  }
+  const lane = laneOf(root);
+  if (lane) {
+    const stamps = readStamps(root);
+    const key2 = Object.keys(stamps).find((k) => stamps[k]?.runId === runId.trim());
+    const after = key2 ? lane.keys[lane.keys.indexOf(key2) + 1] : void 0;
+    out('Commit this playbook here now: git add -A, then git commit -m "<the playbook>".');
+    if (after) out(`Next in lane ${lane.name}, at once: npx deployai@latest playbook run ${after}`);
+    else out(`Lane ${lane.name} is done. Do not deploy and do not merge: tell the main agent this lane is done. It runs npx deployai@latest playbooks merge in ${lane.main} once every lane is done.`);
+    return;
+  }
+  const run2 = readRun(root);
+  if (run2?.mode === "parallel") out('Build the site, run npx deployai@latest check, and commit: git add -A, then git commit -m "<the playbook>". Do not deploy yet. Then at once: npx deployai@latest playbooks run --parallel');
+  else if (r.next && run2) out(`Next: ${r.next}. Do not deploy yet: everything goes up in one deploy after the last playbook. Run npx deployai@latest check, commit, then at once: npx deployai@latest playbook next`);
+  else if (r.next) out(`Next: ${r.next}. Tell the site owner what is next, and only with their OK run: npx deployai@latest playbook next`);
+  else {
+    writeRun(root, null);
+    out("The playbooks of this run are done or skipped.");
+    if (run2) out(finalPublish(run2.end ?? (isCi() ? "preview" : void 0)));
+  }
 }
 
 // src/commands/speed.ts
@@ -38430,7 +38460,7 @@ async function readStdin() {
 }
 async function envListCommand(root, ctx) {
   requireToken(ctx);
-  const projectId = linkedProjectId2(root);
+  const projectId = linkedProjectId(root);
   const { vars } = await apiRequest(ctx, `/api/cli/env?projectId=${encodeURIComponent(projectId)}`, EnvListResponse);
   const t = messages(root);
   if (!vars.length) {
@@ -38443,7 +38473,7 @@ async function envListCommand(root, ctx) {
 }
 async function envSetCommand(root, ctx, key2, value2, opts) {
   requireToken(ctx);
-  const projectId = linkedProjectId2(root);
+  const projectId = linkedProjectId(root);
   const t = messages(root);
   const v = value2 ?? (process.stdin.isTTY ? void 0 : await readStdin());
   if (v === void 0) throw new CliError(t("envNeedValue"), 1, "usage");
@@ -38452,7 +38482,7 @@ async function envSetCommand(root, ctx, key2, value2, opts) {
 }
 async function envRemoveCommand(root, ctx, key2) {
   requireToken(ctx);
-  const projectId = linkedProjectId2(root);
+  const projectId = linkedProjectId(root);
   await apiRequest(ctx, "/api/cli/env", null, { method: "DELETE", body: { projectId, key: key2 } });
   out(messages(root)("envRemoved", { key: key2 }));
 }
@@ -38553,24 +38583,28 @@ ${AGENT_FEEDBACK_RULES.join("\n\n")}
   brand.command("favicon").description("gives the site an icon if it has none: the old site's, else its logo, else a letter").option("--from <file>", "the logo or picture to use").option("--name <name>", "the site's name, for the letter").option("--color <#rrggbb>", "the background color").option("--force", "replace the icon the site has").option("--check", "only say whether the site has an icon").action((opts, cmd) => brandFaviconCommand(root(cmd), opts));
   brand.command("icons").description("makes every icon size and the 1200 by 630 share image from the site itself").option("--from <file>", "use this picture instead of the logo it finds").option("--name <name>", "correct the name it reads").option("--line <text>", "correct the line it reads").option("--color <#rrggbb>", "correct the color it reads").option("--check", "only list what is missing").option("--force", "redraw the site's own tab icon and share image too").action((opts, cmd) => brandIconsCommand(root(cmd), opts));
   brand.command("images").description("reports images too weak for where they show, by measuring them; never changes one").argument("[pages...]", "up to 10 page addresses to measure in a browser").option("--json", "print the result as JSON").action((pages, opts, cmd) => brandImagesCommand(root(cmd), pages, opts));
-  program.command("addons").description("the add-ons of this site: which it has, which are done and which is next; addons run prints what to agree with the owner before they run").argument("[action]", "run: the add-ons picked for this site, one after another with one publish at the end; merge: bring the lanes of a wave back in; decline: the owner said no thanks, so what was offered after a deploy is not offered again").option("--parallel", "run in waves, the lanes of each wave side by side in their own git worktrees (On my own only)").option("--order <keys>", "the add-ons to run, in the order the agent chose, separated by commas").option("--end <end>", "answer the one question at the end ahead, so nobody is asked: preview, live or none (with CI and no --end: preview)").action((action, opts, cmd) => {
+  const playbooksAs = (name, hidden) => program.command(name, { hidden }).description("the playbooks of this site: which are waiting, which are done and which is next; playbooks run starts what is waiting").argument("[action]", "run: what is waiting on this site, one after another with one publish at the end; merge: bring the lanes of a wave back in").option("--parallel", "run in waves, the lanes of each wave side by side in their own git worktrees (On my own only)").option("--order <names>", "the playbooks to run, in the order the agent chose, separated by commas").option("--end <end>", "answer the one question at the end ahead, so nobody is asked: preview, live or none (with CI and no --end: preview)").action((action, opts, cmd) => {
     if (!action) return addonsCommand(root(cmd), ctx(cmd));
     if (action === "run") return addonsRunCommand(root(cmd), ctx(cmd), opts);
     if (action === "merge") return addonsMergeCommand(root(cmd));
-    if (action === "decline") return addonsDeclineCommand(root(cmd), ctx(cmd));
-    throw new CliError(`Unknown: addons ${action}. Use npx deployai@latest addons, addons run, addons merge or addons decline`, 1, "usage");
+    throw new CliError(`Unknown: playbooks ${action}. Use npx deployai@latest playbooks, playbooks run or playbooks merge`, 1, "usage");
   });
-  const addon = program.command("addon").description("run the add-ons of this site, one at a time");
-  addon.command("next").description("print the next add-on for your agent").action((_opts, cmd) => addonNextCommand(root(cmd), ctx(cmd)));
-  addon.command("run").description("print one add-on by name").argument("<name>", "the add-on name, as npx deployai@latest addons lists it").action((name, _opts, cmd) => addonRunCommand(root(cmd), ctx(cmd), name));
-  addon.command("buy").description("print the link where the site owner buys an add-on").argument("<name>", "the add-on name, as npx deployai@latest addons lists it").action((name, _opts, cmd) => addonBuyCommand(root(cmd), ctx(cmd), name));
-  addon.command("done").description("save the report of a finished add-on and print the next one").argument("<runId>", "the run id printed at the top of the add-on").option("--status <status>", "done, failed or skipped", "done").option("--report <file>", "the JSON report, for example .deployai/addon-report.json").action((runId, opts, cmd) => addonDoneCommand(root(cmd), ctx(cmd), runId, opts));
+  const playbookAs = (name, hidden) => {
+    const one = program.command(name, { hidden }).description("run the playbooks of this site, one at a time");
+    one.command("next").description("print the next playbook for your agent").action((_opts, cmd) => addonNextCommand(root(cmd), ctx(cmd)));
+    one.command("run").description("print one playbook by name").argument("<name>", "the playbook name, as npx deployai@latest playbooks lists it").action((key2, _opts, cmd) => addonRunCommand(root(cmd), ctx(cmd), key2));
+    one.command("done").description("save the report of a finished playbook and print the next one").argument("<runId>", "the run id printed at the top of the playbook").option("--status <status>", "done, failed or skipped", "done").option("--report <file>", "the JSON report, for example .deployai/addon-report.json").action((runId, opts, cmd) => addonDoneCommand(root(cmd), ctx(cmd), runId, opts));
+  };
+  playbooksAs("playbooks", false);
+  playbookAs("playbook", false);
+  playbooksAs("addons", true);
+  playbookAs("addon", true);
   program.command("speed").description("Google PageSpeed test of a page, or Lighthouse on this computer when Google's is not available: lab results, real visitor data, biggest opportunities").argument("<url>", "the page address").option("--desktop", "test a desktop load instead of a phone").action((url2, opts, cmd) => speedCommand(ctx(cmd), url2, opts));
   program.command("agents").description("the AI search and agents check, out of 100, read from this computer, so a site open only to some countries is still checked").argument("<url>", "the page address").action((url2) => agentsCommand(url2));
   program.command("shot").description("phone (390) and desktop (1440) pictures of a page, full page, with the Chrome or Edge on this computer").argument("<url...>", "the page address, or several").option("--out <folder>", "where to save them (default .deployai/shots)").option("--webkit", "use Safari's engine instead (downloads it first)").option("--again", "also a second picture 4 seconds later, so migrate compare leaves out what moves by itself").action(async (urls, opts, cmd) => {
     await shotCommands(root(cmd), urls, opts);
   });
-  program.command("iphone").description("what breaks on an iPhone (D-1223): a scan of the code, then the page in Safari's engine with an iPhone 15 screen").argument("[url]", "the page address (the home page, then the pages with a form, a video or a dialog)").option("--scan", "only the code scan, no browser").option("--max <pages>", "how many pages to check (default 5; the Responsive add-on checks every page)").option("--out <folder>", "where to save the pictures (default .deployai/shots)").option("--json", "the result as JSON").action(async (url2, opts, cmd) => {
+  program.command("iphone").description("what breaks on an iPhone (D-1223): a scan of the code, then the page in Safari's engine with an iPhone 15 screen").argument("[url]", "the page address (the home page, then the pages with a form, a video or a dialog)").option("--scan", "only the code scan, no browser").option("--max <pages>", "how many pages to check (default 5; the Responsive playbook checks every page)").option("--out <folder>", "where to save the pictures (default .deployai/shots)").option("--json", "the result as JSON").action(async (url2, opts, cmd) => {
     await iphoneCommand(root(cmd), url2, opts);
   });
   program.command("optimize").description("AVIF and WebP next to every JPG and PNG under public/ (or the folder given), plus a phone width; originals stay").argument("[folder]", "the folder (default public)").action(async (folder, _opts, cmd) => {
