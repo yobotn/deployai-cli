@@ -70,7 +70,6 @@ It stays up to date by itself. `npx deployai@latest` always runs the newest vers
 | `deployai brand favicon\|icons\|images` | The site's icons and share image, made by code from the site's own name, colors and logo: `favicon` gives a site with none its old icon, its logo or a letter in its color; `icons` makes every size; `images` measures every image against where it shows and changes nothing. |
 | `deployai blocks [inbox\|blog]` | Adds one of DeployAI's building blocks to an existing site, never over a file, with a guide in `.deployai/blocks/<key>.md`. With no key it lists them. |
 | `deployai claim` | Prints this folder's temporary site keep link again. `--email <address>` mails it, with a reminder before the delete. |
-| `deployai samples [name] [folder]` | Lists the six sample sites, or downloads one. More below. |
 | `deployai start <id>` | The one line copied on the DeployAI site. Prepares this folder, then prints the steps for your agent. A site's line logs in first; a temporary site needs no login. More below. |
 | `deployai speed <url>` | Google PageSpeed test of a page: lab results, real visitor data when Google has it and the biggest opportunities. `--desktop` tests a desktop load. |
 | `deployai shot <url>` | Phone (390) and desktop (1440) pictures of a page, full page, with the Chrome or Edge already on the computer. `--webkit` uses Safari's engine. `--again` takes each picture twice, 4 seconds apart, for `migrate compare`. Several addresses in one command work, and `https://` is added when left out. |
@@ -103,12 +102,6 @@ Global options:
 - A temporary site may have a small database, but no file storage or environment variables.
 - A folder linked to a site in an account refuses: run `login`, then `deploy`.
 - For a database sample it prints the site's owner keys once ("shown once, save them now"). They are never stored, so save them right away.
-
-**`deployai samples [name] [folder]`**
-- Lists the six sample sites, or downloads one.
-- Without a folder it uses this folder when empty. Otherwise it asks in a terminal (a new folder, this folder or cancel), and an agent gets a new folder named after the sample.
-- A named folder must be new or empty (`--force` writes into one that has files).
-- The next steps end with `deployai deploy --guest` when you are logged out, or `deployai deploy -m "first version"` when logged in.
 
 **`deployai start <id>`**
 - The one line copied on the DeployAI site.

@@ -21645,7 +21645,9 @@ var StatusResponse = external_exports.object({
   /** How the live version went live and when (D-817). `via` is cli, chat, dashboard or deploy; null for one from before it was recorded. */
   liveVia: external_exports.object({ via: external_exports.string().nullable(), at: external_exports.string() }).nullable().optional(),
   /** The newest version that waits in an open pull request on GitHub (D-997), with the line to print in each language. */
-  githubPull: external_exports.object({ version: external_exports.number(), number: external_exports.number(), url: external_exports.string(), he: external_exports.string(), en: external_exports.string() }).nullable().optional()
+  githubPull: external_exports.object({ version: external_exports.number(), number: external_exports.number(), url: external_exports.string(), he: external_exports.string(), en: external_exports.string() }).nullable().optional(),
+  /** Secret keys the newest version reads and nobody added, and a setup key we made (D-1648): names only, with the lines to print in each language. */
+  keys: external_exports.object({ missing: external_exports.array(external_exports.string()), setupKey: external_exports.boolean(), he: external_exports.string(), en: external_exports.string() }).nullable().optional()
 });
 var ApiError = external_exports.object({
   error: external_exports.string(),
@@ -21876,12 +21878,11 @@ var ARCH_NODES = [
   { id: "email-sending", kind: "external", zone: "services", label: "CF Email Sending", summary: "\u05E9\u05DC\u05D9\u05D7\u05EA \u05DE\u05D9\u05D9\u05DC\u05D9\u05DD \u05D3\u05E8\u05DA Cloudflare Email Sending. \u05D1\u05DC\u05D9 \u05D8\u05D5\u05E7\u05DF \u05D4\u05DE\u05D9\u05D9\u05DC \u05DE\u05D5\u05D3\u05E4\u05E1 \u05D1\u05DC\u05D5\u05D2.", summaryEn: "Sends email through Cloudflare Email Sending. Without a token, the email is printed to the log.", code: ["apps/web/src/server/email.ts"], portability: "Emails" },
   { id: "oauth", kind: "external", zone: "services", label: "Google / GitHub OAuth", summary: "\u05D4\u05EA\u05D7\u05D1\u05E8\u05D5\u05EA \u05E2\u05DD Google \u05D0\u05D5 GitHub \u05D3\u05E8\u05DA Better Auth.", summaryEn: "Log in with Google or GitHub through Better Auth.", code: ["apps/web/src/server/auth.ts"], env: ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"], decisions: ["D-020"] },
   { id: "github-app", kind: "external", zone: "services", label: "GitHub App", summary: "\u05D0\u05E4\u05E9\u05E8\u05D5\u05EA \u05DC\u05DB\u05DC \u05D0\u05EA\u05E8: \u05E9\u05DE\u05D9\u05E8\u05D4 \u05D1\u05BEGitHub \u05D0\u05D5 GitHub \u05DB\u05DE\u05E7\u05D5\u05E8. \u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D4 \u05DB\u05D5\u05EA\u05D1\u05EA \u05D1\u05E9\u05DD \u05D4\u05D0\u05D3\u05DD; \u05D4\u05EA\u05E4\u05E7\u05D9\u05D3 \u05D1\u05BEDeployAI \u05DE\u05D7\u05DC\u05D9\u05D8.", summaryEn: "Optional per site: Save to GitHub or GitHub as the source. The App writes for the person; the DeployAI role decides.", code: ["apps/web/src/server/github/"], env: ["GITHUB_APP_ID", "GITHUB_APP_SLUG", "GITHUB_APP_PRIVATE_KEY", "GITHUB_WEBHOOK_SECRET", "GITHUB_APP_CLIENT_ID", "GITHUB_APP_CLIENT_SECRET"], decisions: ["D-908"] },
-  { id: "sendpulse", kind: "external", zone: "services", label: "WhatsApp (SendPulse)", summary: "\u05D4\u05D5\u05D5\u05D0\u05D8\u05E1\u05D0\u05E4 \u05E9\u05DC \u05D4\u05EA\u05DE\u05D9\u05DB\u05D4 (072-3237033) \u05D3\u05E8\u05DA SendPulse: \u05D4\u05D5\u05D3\u05E2\u05D5\u05EA \u05E0\u05DB\u05E0\u05E1\u05D5\u05EA \u05D1\u05BEwebhook \u05E2\u05DD \u05E1\u05D5\u05D3 \u05D1\u05DB\u05EA\u05D5\u05D1\u05EA, \u05EA\u05E9\u05D5\u05D1\u05D5\u05EA \u05D1\u05EA\u05D5\u05DA 24 \u05E9\u05E2\u05D5\u05EA \u05D5\u05EA\u05D1\u05E0\u05D9\u05D5\u05EA \u05DE\u05D0\u05D5\u05E9\u05E8\u05D5\u05EA \u05D0\u05D7\u05E8\u05D9\u05D4\u05DF, \u05D5\u05DE\u05E6\u05D1 \u05DE\u05E1\u05D9\u05E8\u05D4 \u05E9\u05E0\u05E7\u05E8\u05D0 \u05DB\u05DC 3 \u05D3\u05E7\u05D5\u05EA.", summaryEn: "The support WhatsApp (072-3237033) through SendPulse: incoming messages by a webhook with a secret in its address, answers inside 24 hours and approved templates after, and delivery states read every 3 minutes.", code: ["apps/web/src/server/sendpulse.ts", "apps/web/src/server/whatsapp.ts", "apps/web/src/app/api/whatsapp", "apps/web/src/server/crm-live.ts"], env: ["SENDPULSE_CLIENT_ID", "SENDPULSE_CLIENT_SECRET", "SENDPULSE_WHATSAPP_BOT_ID", "SENDPULSE_WEBHOOK_SECRET"], portability: "WhatsApp", decisions: ["D-1414"] },
+  { id: "sendpulse", kind: "external", zone: "services", label: "WhatsApp (SendPulse)", summary: "\u05D4\u05D5\u05D5\u05D0\u05D8\u05E1\u05D0\u05E4 \u05E9\u05DC \u05D4\u05EA\u05DE\u05D9\u05DB\u05D4 (072-3237033) \u05D3\u05E8\u05DA SendPulse: \u05D4\u05D5\u05D3\u05E2\u05D5\u05EA \u05E0\u05DB\u05E0\u05E1\u05D5\u05EA \u05D1\u05BEwebhook \u05E2\u05DD \u05E1\u05D5\u05D3 \u05D1\u05DB\u05EA\u05D5\u05D1\u05EA, \u05EA\u05E9\u05D5\u05D1\u05D5\u05EA \u05D1\u05EA\u05D5\u05DA 24 \u05E9\u05E2\u05D5\u05EA \u05D5\u05EA\u05D1\u05E0\u05D9\u05D5\u05EA \u05DE\u05D0\u05D5\u05E9\u05E8\u05D5\u05EA \u05D0\u05D7\u05E8\u05D9\u05D4\u05DF, \u05D5\u05DE\u05E6\u05D1 \u05DE\u05E1\u05D9\u05E8\u05D4 \u05E9\u05E0\u05E7\u05E8\u05D0 \u05DB\u05DC 3 \u05D3\u05E7\u05D5\u05EA. \u05EA\u05DE\u05D5\u05E0\u05D5\u05EA, \u05D4\u05E7\u05DC\u05D8\u05D5\u05EA \u05D5\u05E7\u05D1\u05E6\u05D9\u05DD \u05E0\u05E9\u05DE\u05E8\u05D9\u05DD \u05D0\u05E6\u05DC\u05E0\u05D5, \u05D1\u05D3\u05DC\u05D9 \u05D4\u05D3\u05D5\u05D0\u05E8.", summaryEn: "The support WhatsApp (072-3237033) through SendPulse: incoming messages by a webhook with a secret in its address, answers inside 24 hours and approved templates after, and delivery states read every 3 minutes. Photos, recordings and files are kept with us, in the mail bucket.", code: ["apps/web/src/server/sendpulse.ts", "apps/web/src/server/whatsapp.ts", "apps/web/src/server/whatsapp-files.ts", "apps/web/src/app/api/whatsapp", "apps/web/src/server/crm-live.ts"], env: ["SENDPULSE_CLIENT_ID", "SENDPULSE_CLIENT_SECRET", "SENDPULSE_WHATSAPP_BOT_ID", "SENDPULSE_WEBHOOK_SECRET"], portability: "WhatsApp", decisions: ["D-1414", "D-1647"] },
   { id: "payments", kind: "external", zone: "services", label: "Payment provider (Cardcom)", summary: "\u05E7\u05D0\u05E8\u05D3\u05E7\u05D5\u05DD \u05DB\u05D1\u05E8\u05D9\u05E8\u05EA \u05DE\u05D7\u05D3\u05DC, \u05D5\u05E0\u05D1\u05D7\u05E8 \u05D1\u05D4\u05D2\u05D3\u05E8\u05D5\u05EA \u05D4\u05D0\u05D3\u05DE\u05D9\u05DF (\u05D0\u05D5 \u05DE\u05D3\u05D5\u05DE\u05D4 \u05DC\u05D1\u05D3\u05D9\u05E7\u05D5\u05EA). \u05D4\u05DB\u05E8\u05D8\u05D9\u05E1 \u05DE\u05D5\u05E7\u05DC\u05D3 \u05D1\u05D3\u05E3 \u05D4\u05DE\u05D0\u05D5\u05D1\u05D8\u05D7 \u05E9\u05DC \u05E7\u05D0\u05E8\u05D3\u05E7\u05D5\u05DD \u05D5\u05E0\u05E9\u05DE\u05E8 \u05DB\u05D8\u05D5\u05E7\u05DF \u05DE\u05D5\u05E6\u05E4\u05DF, \u05DB\u05DC \u05D7\u05D9\u05D5\u05D1 \u05E2\u05DD \u05DE\u05E4\u05EA\u05D7 \u05D0\u05D9\u05D3\u05DE\u05E4\u05D5\u05D8\u05E0\u05D8\u05D9\u05D5\u05EA, \u05D5\u05E7\u05D0\u05E8\u05D3\u05E7\u05D5\u05DD \u05DE\u05E4\u05D9\u05E7\u05D4 \u05D7\u05E9\u05D1\u05D5\u05E0\u05D9\u05EA \u05DE\u05E1 \u05DC\u05DB\u05DC \u05D7\u05D9\u05D5\u05D1 \u05D5\u05D7\u05E9\u05D1\u05D5\u05E0\u05D9\u05EA \u05D6\u05D9\u05DB\u05D5\u05D9 \u05DC\u05DB\u05DC \u05D4\u05D7\u05D6\u05E8.", summaryEn: "Cardcom by default, chosen in admin settings (or simulated for tests). The card is typed on the secure Cardcom page and saved as a sealed token, every charge carries an idempotency key, and Cardcom issues a tax invoice per charge and a credit invoice per refund.", code: ["apps/web/src/server/billing/provider.ts", "apps/web/src/server/billing/cardcom.ts", "apps/web/src/server/billing/card-pages.ts", "apps/web/src/app/api/billing/card"], env: ["BILLING_PROVIDER", "BILLING_MOCK_FAIL", "CARDCOM_TERMINAL", "CARDCOM_API_NAME", "CARDCOM_API_PASSWORD", "CARDCOM_INVOICES", "CARDCOM_CSS_URL", "CARDCOM_TOKEN_KEY", "CARDCOM_DEPARTMENT_ID"], portability: "Payments", decisions: ["D-175", "D-292"] },
   { id: "registrar", kind: "external", zone: "services", label: "Domain registrars (Cloudflare, LiveDNS)", summary: "\u05E7\u05E0\u05D9\u05D9\u05EA \u05D3\u05D5\u05DE\u05D9\u05D9\u05E0\u05D9\u05DD \u05DC\u05D0\u05EA\u05E8: \u05DB\u05DC \u05E9\u05DD \u05D4\u05D5\u05DC\u05DA \u05DC\u05E8\u05E9\u05DD \u05D4\u05D6\u05D5\u05DC \u05D1\u05D9\u05D5\u05EA\u05E8 \u05E9\u05E4\u05D5\u05E2\u05DC, \u05DB\u05DC \u05E8\u05E9\u05DD \u05D1\u05E2\u05DC\u05D5\u05EA \u05D5\u05D1\u05E2\u05DE\u05DC\u05D4 \u05DE\u05E9\u05DC\u05D5 (Cloudflare \u05D1\u05D3\u05D5\u05DC\u05E8\u05D9\u05DD \u05DC\u05DB\u05DC \u05E9\u05DD, LiveDNS \u05DE\u05E0\u05E7\u05D5\u05D3\u05D5\u05EA \u05E7\u05E8\u05D3\u05D9\u05D8 \u05DC\u05E4\u05D9 \u05D4\u05DE\u05D7\u05D9\u05E8\u05D5\u05DF \u05E9\u05E0\u05E7\u05E8\u05D0 \u05DB\u05DC \u05D9\u05D5\u05DD, \u05D0\u05D5 \u05D9\u05D3\u05E0\u05D9 \u05DE\u05EA\u05D5\u05E8 \u05D4\u05E6\u05D5\u05D5\u05EA), \u05DE\u05D7\u05D9\u05E8 \u05DB\u05DC \u05E1\u05D9\u05D5\u05DE\u05EA \u05E0\u05D1\u05D3\u05E7 \u05DB\u05DC \u05D9\u05D5\u05DD (\u05D5\u05D0\u05E4\u05E9\u05E8 \u05DC\u05DB\u05D1\u05D5\u05EA \u05E1\u05D9\u05D5\u05DE\u05D5\u05EA), \u05E8\u05D9\u05E9\u05D5\u05DD \u05D0\u05D7\u05D3 \u05DC\u05DB\u05DC \u05D4\u05D6\u05DE\u05E0\u05D4, \u05D9\u05D5\u05DE\u05DF \u05E7\u05E8\u05D9\u05D0\u05D5\u05EA \u05DC\u05DB\u05DC \u05D4\u05D6\u05DE\u05E0\u05D4, \u05D5\u05D7\u05D9\u05D3\u05D5\u05E9 \u05E9\u05E0\u05EA\u05D9 \u05D0\u05E6\u05DC \u05D0\u05D5\u05EA\u05D5 \u05E8\u05E9\u05DD. \u05DC\u05D3\u05D5\u05DE\u05D9\u05D9\u05DF \u05E9\u05E0\u05E7\u05E0\u05D4: \u05D3\u05D5\u05D0\u05E8 \u05D3\u05E8\u05DA Cloudflare Email Routing.", summaryEn: "Buying domains for a site: each name goes to the cheapest registrar that is on, each with its own cost and fee (Cloudflare in dollars per name, LiveDNS from credit points priced by its list, read daily, or by hand from the team queue), the price of every extension checked daily (some can be turned off), one registration per order, a call log per order, yearly renewal at the same registrar. For a bought domain: email through Cloudflare Email Routing.", code: ["apps/web/src/server/registrar.ts", "apps/web/src/server/registrar-livedns.ts", "apps/web/src/server/registrar-log.ts", "apps/web/src/server/domain-sales.ts", "apps/web/src/server/domain-extensions.ts", "apps/web/src/server/domain-email.ts", "apps/web/src/server/billing/services.ts"], env: ["CF_REGISTRAR_TOKEN", "LIVEDNS_USER", "LIVEDNS_PASSWORD"], decisions: ["D-299", "D-300", "D-301", "D-458", "D-486", "D-489", "D-491"] },
   { id: "mailbox-providers", kind: "external", zone: "services", label: "Mailbox providers (Google Workspace, Zoho Mail)", summary: "\u05EA\u05D9\u05D1\u05D5\u05EA \u05D3\u05D5\u05D0\u05E8 \u05E9\u05E0\u05DE\u05DB\u05D5\u05E8 \u05E2\u05DC \u05D3\u05D5\u05DE\u05D9\u05D9\u05DF \u05E9\u05DC \u05D4\u05DC\u05E7\u05D5\u05D7: Google Workspace \u05D3\u05E8\u05DA \u05EA\u05D5\u05DB\u05E0\u05D9\u05EA \u05D4\u05DE\u05E9\u05D5\u05D5\u05E7\u05D9\u05DD \u05D5\u05BEZoho Mail \u05D3\u05E8\u05DA \u05EA\u05D5\u05DB\u05E0\u05D9\u05EA \u05D4\u05E9\u05D5\u05EA\u05E4\u05D9\u05DD, \u05D1\u05D7\u05D9\u05D5\u05D1 \u05D7\u05D5\u05D3\u05E9\u05D9 \u05DC\u05DB\u05DC \u05EA\u05D9\u05D1\u05D4. Google \u05DE\u05D7\u05D5\u05D1\u05E8 \u05D3\u05E8\u05DA Cloud Channel: \u05D4\u05E6\u05D5\u05D5\u05EA \u05DE\u05D6\u05DE\u05D9\u05DF \u05DC\u05DC\u05E7\u05D5\u05D7 \u05D1\u05D3\u05D5\u05DE\u05D9\u05D9\u05E0\u05D9\u05DD, \u05EA\u05D9\u05D1\u05D5\u05EA \u05D3\u05D5\u05D0\u05E8, \u05D5\u05D1\u05DE\u05D7\u05E9\u05D1 \u05D4\u05E4\u05D9\u05EA\u05D5\u05D7 \u05E2\u05D5\u05E0\u05D4 Google \u05DE\u05D3\u05D5\u05DE\u05D4. Zoho \u05E2\u05D5\u05D3 \u05DC\u05D0 \u05E0\u05D1\u05E0\u05D4.", summaryEn: "Mailboxes we sell on the customer domain: Google Workspace through the reseller program and Zoho Mail through the partner program, billed per mailbox per month. Google is connected through Cloud Channel: the team orders for a customer on Domains, Mailboxes, and the laptop gets a simulated Google. Zoho is not built.", code: ["apps/web/src/server/mailbox.ts", "apps/web/src/server/google-channel.ts", "apps/web/src/server/mailbox-orders.ts"], env: ["GOOGLE_RESELLER_KEY", "GOOGLE_RESELLER_ADMIN", "GOOGLE_RESELLER_ACCOUNT", "ZOHO_PARTNER_CLIENT_ID", "ZOHO_PARTNER_CLIENT_SECRET", "ZOHO_PARTNER_REFRESH_TOKEN"], decisions: ["D-547", "D-897"] },
-  { id: "mcp", kind: "external", zone: "services", label: "MCP for AI tools (/mcp)", summary: "ChatGPT \u05D5\u05BEClaude \u05DE\u05EA\u05D7\u05D1\u05E8\u05D9\u05DD \u05D1\u05DC\u05D9 \u05D8\u05E8\u05DE\u05D9\u05E0\u05DC: OAuth \u05E2\u05DD \u05D0\u05D9\u05E9\u05D5\u05E8 \u05D1\u05D3\u05E4\u05D3\u05E4\u05DF, \u05D5\u05D0\u05D6 \u05DB\u05DC\u05D9\u05DD \u05DC\u05E8\u05E9\u05D9\u05DE\u05EA \u05D4\u05D0\u05EA\u05E8\u05D9\u05DD, \u05D1\u05D3\u05D9\u05E7\u05D4, \u05D0\u05D1\u05D7\u05D5\u05DF \u05D1\u05E8\u05D9\u05D0\u05D5\u05EA \u05D4\u05D0\u05EA\u05E8 (diagnose_site, \u05E7\u05E8\u05D9\u05D0\u05D4 \u05D1\u05DC\u05D1\u05D3), \u05D4\u05E2\u05DC\u05D0\u05EA \u05D2\u05E8\u05E1\u05D4 \u05DC\u05EA\u05E6\u05D5\u05D2\u05D4 \u05DE\u05E7\u05D3\u05D9\u05DE\u05D4, \u05D4\u05D4\u05E0\u05D7\u05D9\u05D5\u05EA \u05D4\u05D7\u05D9\u05E0\u05DE\u05D9\u05D5\u05EA \u05DC\u05EA\u05D9\u05E7\u05D5\u05DF \u05DE\u05D4 \u05E9\u05D4\u05D1\u05D3\u05D9\u05E7\u05D4 \u05DE\u05E6\u05D0\u05D4, \u05D5\u05D4\u05E2\u05DC\u05D0\u05D4 \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8 \u05E8\u05E7 \u05E2\u05DD \u05D4\u05E8\u05E9\u05D0\u05D4 \u05D5\u05D0\u05D9\u05E9\u05D5\u05E8. \u05E2\u05DD \u05D4\u05E8\u05E9\u05D0\u05D5\u05EA \u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA, \u05DB\u05DC\u05D9 \u05DC\u05DB\u05DC \u05E4\u05E2\u05D5\u05DC\u05D4 \u05E9\u05DC \u05D4\u05BEAPI \u05DC\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA.", summaryEn: "ChatGPT and Claude connect without a terminal: OAuth with a browser consent, then tools to list sites, check, diagnose the site health (diagnose_site, read only), upload a version to a preview, the free instructions for what our check found, and go live only with the permission and a yes. With the app permissions, a tool for each Apps API operation.", code: ["apps/web/src/app/api/mcp/route.ts", "apps/web/src/server/mcp-tools.ts", "apps/web/src/server/mcp-apps.ts", "apps/web/src/server/auth.ts"], decisions: ["D-302", "D-1160"] },
-  { id: "apps-api", kind: "external", zone: "services", label: "Apps API (/api/v1/apps)", summary: "\u05E1\u05E7\u05E8\u05D9\u05E4\u05D8\u05D9\u05DD \u05D5\u05E1\u05D5\u05DB\u05E0\u05D9 AI \u05DE\u05E0\u05D4\u05DC\u05D9\u05DD \u05D0\u05EA \u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA \u05E9\u05DC \u05D1\u05E2\u05DC \u05D4\u05D0\u05EA\u05E8 \u05E2\u05DD \u05DE\u05E4\u05EA\u05D7 API \u05E9\u05DC \u05D4\u05D7\u05E9\u05D1\u05D5\u05DF (dak_): \u05E8\u05E7 \u05D4\u05E4\u05E2\u05D5\u05DC\u05D5\u05EA \u05E9\u05DB\u05DC \u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D4 \u05DE\u05EA\u05D9\u05E8\u05D4, \u05DC\u05E4\u05D9 \u05D4\u05D4\u05E8\u05E9\u05D0\u05D4 \u05D5\u05DC\u05E4\u05D9 \u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA \u05E9\u05E0\u05D1\u05D7\u05E8\u05D5, 60 \u05D1\u05E7\u05E9\u05D5\u05EA \u05D1\u05D3\u05E7\u05D4 \u05DC\u05DE\u05E4\u05EA\u05D7. \u05D4\u05DE\u05E4\u05EA\u05D7 \u05DE\u05D5\u05E6\u05D2 \u05E4\u05E2\u05DD \u05D0\u05D7\u05EA \u05D5\u05E0\u05E9\u05DE\u05E8 \u05E8\u05E7 \u05DB\u05D8\u05D1\u05D9\u05E2\u05D4.", summaryEn: "Scripts and AI agents manage the apps of an owner with an account API key (dak_): only the operations each app lists, by the scope and apps of the key, 60 requests a minute per key. The key shows once and only its hash is kept.", code: ["apps/web/src/server/app-api.ts", "apps/web/src/server/api-keys.ts", "packages/shared/src/app-api.ts"], decisions: ["D-1118", "D-1160"] },
+  { id: "mcp", kind: "external", zone: "services", label: "MCP for AI tools (/mcp)", summary: "ChatGPT \u05D5\u05BEClaude \u05DE\u05EA\u05D7\u05D1\u05E8\u05D9\u05DD \u05D1\u05DC\u05D9 \u05D8\u05E8\u05DE\u05D9\u05E0\u05DC: OAuth \u05E2\u05DD \u05D0\u05D9\u05E9\u05D5\u05E8 \u05D1\u05D3\u05E4\u05D3\u05E4\u05DF, \u05D5\u05D0\u05D6 \u05DB\u05DC\u05D9\u05DD \u05DC\u05E8\u05E9\u05D9\u05DE\u05EA \u05D4\u05D0\u05EA\u05E8\u05D9\u05DD, \u05D1\u05D3\u05D9\u05E7\u05D4, \u05D0\u05D1\u05D7\u05D5\u05DF \u05D1\u05E8\u05D9\u05D0\u05D5\u05EA \u05D4\u05D0\u05EA\u05E8 (diagnose_site, \u05E7\u05E8\u05D9\u05D0\u05D4 \u05D1\u05DC\u05D1\u05D3), \u05D4\u05E2\u05DC\u05D0\u05EA \u05D2\u05E8\u05E1\u05D4 \u05DC\u05EA\u05E6\u05D5\u05D2\u05D4 \u05DE\u05E7\u05D3\u05D9\u05DE\u05D4, \u05D4\u05D4\u05E0\u05D7\u05D9\u05D5\u05EA \u05D4\u05D7\u05D9\u05E0\u05DE\u05D9\u05D5\u05EA \u05DC\u05EA\u05D9\u05E7\u05D5\u05DF \u05DE\u05D4 \u05E9\u05D4\u05D1\u05D3\u05D9\u05E7\u05D4 \u05DE\u05E6\u05D0\u05D4, \u05D5\u05D4\u05E2\u05DC\u05D0\u05D4 \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8 \u05E8\u05E7 \u05E2\u05DD \u05D4\u05E8\u05E9\u05D0\u05D4 \u05D5\u05D0\u05D9\u05E9\u05D5\u05E8. \u05E2\u05DD \u05D4\u05E8\u05E9\u05D0\u05D5\u05EA \u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA, \u05DB\u05DC\u05D9 \u05DC\u05DB\u05DC \u05E4\u05E2\u05D5\u05DC\u05D4 \u05E9\u05DC \u05D4\u05BEAPI \u05DC\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D5\u05EA.", summaryEn: "ChatGPT and Claude connect without a terminal: OAuth with a browser consent, then tools to list sites, check, diagnose the site health (diagnose_site, read only), upload a version to a preview, the free instructions for what our check found, and go live only with the permission and a yes. With the app permissions, a tool for each app operation.", code: ["apps/web/src/app/api/mcp/route.ts", "apps/web/src/server/mcp-tools.ts", "apps/web/src/server/mcp-apps.ts", "apps/web/src/server/auth.ts"], decisions: ["D-302", "D-1160"] },
   { id: "npm", kind: "external", zone: "services", label: "npm registry", summary: "\u05DE\u05E4\u05D9\u05E5 \u05D0\u05EA \u05D4\u05BECLI, \u05D5\u05DE\u05DE\u05E0\u05D5 \u05D4\u05D1\u05E0\u05D9\u05D9\u05D4 \u05DE\u05EA\u05E7\u05D9\u05E0\u05D4 \u05EA\u05DC\u05D5\u05D9\u05D5\u05EA.", summaryEn: "Distributes the CLI, and the build installs dependencies from it." },
   { id: "google-sheets", kind: "external", zone: "services", label: "Google Sheets (leads)", summary: "\u05D4\u05D2\u05D9\u05DC\u05D9\u05D5\u05DF \u05E9\u05D8\u05E4\u05E1\u05D9 \u05D4\u05DE\u05D5\u05D3\u05E2\u05D5\u05EA \u05D1\u05E4\u05D9\u05D9\u05E1\u05D1\u05D5\u05E7 \u05DE\u05DE\u05DC\u05D0\u05D9\u05DD: \u05E1\u05E7\u05E8\u05D9\u05E4\u05D8 Apps Script \u05D1\u05EA\u05D5\u05DB\u05D5 \u05E9\u05D5\u05DC\u05D7 \u05DC\u05E0\u05D5 \u05D0\u05EA \u05D4\u05E9\u05D5\u05E8\u05D5\u05EA \u05DB\u05DC 5 \u05D3\u05E7\u05D5\u05EA, \u05D5\u05DB\u05DC \u05E9\u05D5\u05E8\u05D4 \u05D7\u05D3\u05E9\u05D4 \u05D4\u05D5\u05E4\u05DB\u05EA \u05DC\u05DC\u05D9\u05D3. \u05E9\u05D5\u05DD \u05D3\u05D1\u05E8 \u05DC\u05D0 \u05DE\u05E9\u05D5\u05EA\u05E3 \u05D0\u05D9\u05EA\u05E0\u05D5.", summaryEn: "The sheet the Facebook ad forms fill: an Apps Script inside it sends us its rows every 5 minutes, and each new row becomes a lead. Nothing is shared with us.", decisions: ["D-1262", "D-1290", "D-1297"] },
   { id: "pagespeed", kind: "external", zone: "services", label: "Google PageSpeed Insights", summary: "\u05D1\u05D3\u05D9\u05E7\u05D5\u05EA \u05D4\u05DE\u05D4\u05D9\u05E8\u05D5\u05EA, \u05D4\u05E0\u05D2\u05D9\u05E9\u05D5\u05EA \u05D5\u05D4\u05BESEO \u05D4\u05D7\u05D9\u05E0\u05DE\u05D9\u05D5\u05EA: Lighthouse \u05D1\u05DE\u05E2\u05D1\u05D3\u05D4 \u05E9\u05DC \u05D2\u05D5\u05D2\u05DC (\u05DB\u05D5\u05DC\u05DC \u05E1\u05D5\u05DB\u05E0\u05D9 AI) \u05D5\u05E0\u05EA\u05D5\u05E0\u05D9 \u05DE\u05D1\u05E7\u05E8\u05D9\u05DD \u05D0\u05DE\u05D9\u05EA\u05D9\u05D9\u05DD.", summaryEn: "The free speed, accessibility and SEO tests: Lighthouse run at Google (AI agents included) plus real visitor data.", env: ["PAGESPEED_API_KEY"], decisions: ["D-199", "D-222"] },
@@ -21932,7 +21933,6 @@ var ARCH_EDGES = [
   { id: "web-requests", from: "web", to: "requests-worker", kind: "http", label: "signed reads" },
   { id: "web-mail", from: "web", to: "mail-worker", kind: "http", label: "signed mail calls" },
   { id: "web-dispatch-tail", from: "web", to: "dispatch", kind: "http", label: "live tail for deployai logs (D-991)" },
-  { id: "apps-api-web", from: "apps-api", to: "web", kind: "http", label: "Bearer dak_ key, one app operation" },
   { id: "web-app-uptime", from: "web", to: "app-uptime", kind: "http", label: "signed /__app/ calls" },
   { id: "web-app-cron", from: "web", to: "app-cron", kind: "http", label: "signed /__app/ calls" },
   { id: "app-cron-web", from: "app-cron", to: "web", kind: "http", label: "failure and slow-run email" },
@@ -22669,8 +22669,7 @@ async function readCapped(res, limit, failOver, deadline) {
   return out2;
 }
 function decodeBody(body, contentType) {
-  const text4 = decodeBytes(body, contentType);
-  return /javascript|json/.test(contentType) ? text4 : boundedHtml(text4);
+  return boundedHtml(decodeBytes(body, contentType));
 }
 function decodeBytes(body, contentType) {
   const charset = /charset=([\w-]+)/i.exec(contentType)?.[1]?.toLowerCase() ?? "utf-8";
@@ -22773,6 +22772,8 @@ var SITE_MACHINE = defineMachine({
     owner_off: { from: ANY, to: "off" },
     team_pause: { from: ANY, to: "paused" },
     team_resume_online: { from: ["paused"], to: "online" },
+    // It was off by its owner's choice before the team took it down: it goes back to off, never on the web by itself.
+    team_resume_off: { from: ["paused"], to: "off" },
     team_resume_new: { from: ["paused"], to: "new" },
     go_live: { from: ["new", "online"], to: "online" },
     // Start over (D-1254): the site is empty again until the next upload. A team hold stays: a paused site cannot start over.
@@ -22844,7 +22845,9 @@ var MIGRATION_MACHINE = defineMachine({
     auto_queue: { from: ["none", "failed"], to: "queued" },
     start: { from: ["none", "queued", "failed", "running"], to: "running" },
     done: { from: ["running"], to: "done" },
-    fail: { from: ["queued", "running"], to: "failed" }
+    fail: { from: ["queued", "running"], to: "failed" },
+    // The go live it was approved for was overtaken by a newer choice (audit run 7): it waits for a new yes.
+    unqueue: { from: ["queued"], to: "none" }
   }
 });
 
@@ -23669,29 +23672,38 @@ function parseRobots(text4) {
 }
 function patternMatches(pattern, path) {
   const anchored = pattern.endsWith("$");
-  const body = anchored ? pattern.slice(0, -1) : pattern;
-  const re = new RegExp("^" + body.split("*").map((s) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*") + (anchored ? "$" : ""));
-  return re.test(path);
+  const parts2 = (anchored ? pattern.slice(0, -1) : pattern).split("*");
+  if (!path.startsWith(parts2[0])) return false;
+  let at = parts2[0].length;
+  if (parts2.length === 1) return !anchored || at === path.length;
+  const last = anchored ? parts2.pop() : "";
+  for (const part of parts2.slice(1)) {
+    const found = path.indexOf(part, at);
+    if (found < 0) return false;
+    at = found + part.length;
+  }
+  return !anchored || path.length - last.length >= at && path.endsWith(last);
 }
+var ROBOTS_MAX = { rules: 5e3, path: 1e3 };
 function robotsAllows(robots, bot, path) {
   const name = bot.toLowerCase();
-  let best = [];
+  let best = /* @__PURE__ */ new Set();
   let bestLen = -1;
   for (const g of robots.groups) {
     for (const a of g.agents) {
       const len2 = a === "*" ? 0 : name.includes(a) ? a.length : -1;
       if (len2 > bestLen) {
         bestLen = len2;
-        best = [g];
-      } else if (len2 === bestLen && len2 >= 0 && !best.includes(g)) best.push(g);
+        best = /* @__PURE__ */ new Set([g]);
+      } else if (len2 === bestLen && len2 >= 0) best.add(g);
     }
   }
-  const rules = best.flatMap((g) => g.rules);
+  const rules = [...best].flatMap((g) => g.rules).slice(0, ROBOTS_MAX.rules);
   let verdict = true;
   let len = -1;
   for (const r of rules) {
     if (r.path === "") continue;
-    if (!patternMatches(r.path, path)) continue;
+    if (r.path.length > ROBOTS_MAX.path || !patternMatches(r.path, path)) continue;
     const l = r.path.replace(/\*/g, "").length;
     if (l > len || l === len && r.allow) {
       len = l;
@@ -23732,7 +23744,7 @@ function readLlms(file2, full) {
     title: lines[0]?.startsWith("# ") ? lines[0].slice(2).trim() : null,
     summary: lines.some((l) => l.startsWith("> ")),
     sections: lines.filter((l) => l.startsWith("## ")).length,
-    links: (text4.match(/\[[^\]]+\]\([^)]+\)/g) ?? []).length,
+    links: (text4.match(/\[[^\]\n]{1,300}\]\([^)\n]{1,2000}\)/g) ?? []).length,
     bytes: new TextEncoder().encode(text4).length,
     fullFound: ok2(full)
   };
@@ -23752,12 +23764,13 @@ function stylesheetLinks(html, pageUrl, max = 4) {
   const own2 = [];
   const other = [];
   for (const t of tags(html, "link")) {
+    if (own2.length >= max) break;
     if (!/(^|\s)stylesheet(\s|$)/i.test(t.attrs.rel ?? "") || !t.attrs.href) continue;
     try {
       const u = new URL(decode3(t.attrs.href), pageUrl);
       if (!/^https?:$/.test(u.protocol) || /(^|\.)fonts\.googleapis\.com$/i.test(u.hostname)) continue;
       const list2 = u.host.replace(/^www\./, "") === host ? own2 : other;
-      if (!list2.includes(u.toString())) list2.push(u.toString());
+      if (list2.length < max && !list2.includes(u.toString())) list2.push(u.toString());
     } catch {
     }
   }
@@ -24177,7 +24190,7 @@ var n = (id2, lane, label, summaryHe, summaryEn) => ({ id: id2, lane, label, sum
 var CLI_MAP_NODES = [
   // The site: every place that hands the owner one line with a start id.
   n("page-go-live", "site", "/go-live", "\u05D4\u05E2\u05DC\u05D5 \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8 \u05E2\u05DB\u05E9\u05D9\u05D5, \u05D1\u05DC\u05D9 \u05D7\u05E9\u05D1\u05D5\u05DF: \u05E9\u05D5\u05E8\u05D4 \u05D0\u05D7\u05EA \u05E2\u05DD start id \u05E9\u05DC \u05D0\u05EA\u05E8 \u05D6\u05DE\u05E0\u05D9.", "Go live now, no account: one line with a guest start id."),
-  n("page-samples", "site", "/samples", "\u05DE\u05EA\u05D7\u05D9\u05DC\u05D9\u05DD \u05DE\u05D3\u05D5\u05D2\u05DE\u05D4: \u05E9\u05D5\u05DC\u05D7 \u05DC /go-live \u05E2\u05DD \u05D4\u05D3\u05D5\u05D2\u05DE\u05D4, \u05D5\u05D4 id \u05E0\u05D5\u05E9\u05D0 \u05D0\u05D5\u05EA\u05D4.", "Start from a sample: sends to /go-live with the sample, and the id carries it."),
+  n("page-samples", "site", "/samples", "\u05DE\u05EA\u05D7\u05D9\u05DC\u05D9\u05DD \u05DE\u05D3\u05D5\u05D2\u05DE\u05D4: \u05E9\u05D5\u05DC\u05D7 \u05DC /go-live \u05E2\u05DD \u05D4\u05D3\u05D5\u05D2\u05DE\u05D4, \u05D5\u05D4 id \u05E0\u05D5\u05E9\u05D0 \u05D0\u05D5\u05EA\u05D4. \u05E1\u05D2\u05D5\u05E8 \u05DB\u05DC \u05E2\u05D5\u05D3 \u05DE\u05EA\u05D2 \u05D0\u05EA\u05E8\u05D9 \u05D4\u05D3\u05D5\u05D2\u05DE\u05D4 \u05E1\u05D2\u05D5\u05E8.", "Start from a sample: sends to /go-live with the sample, and the id carries it. Closed while the Sample sites switch is."),
   n("page-new", "site", "/dashboard/new", "\u05D0\u05EA\u05E8 \u05D7\u05D3\u05E9: \u05D4\u05D3\u05D5\u05D2\u05DE\u05D4, \u05D4\u05E9\u05DD \u05D5\u05D4\u05E4\u05E8\u05D8\u05D9\u05DD \u05E0\u05E9\u05DE\u05E8\u05D9\u05DD \u05D1\u05D0\u05EA\u05E8, \u05D5\u05D4 id \u05E0\u05D5\u05E9\u05D0 \u05D0\u05EA \u05DB\u05D5\u05DC\u05DD.", "New site: the sample, name and details are saved on the site, and the id carries them all."),
   n("page-site", "site", "/project/<id>", "\u05E2\u05DE\u05D5\u05D3 \u05D4\u05D0\u05EA\u05E8: \u05E9\u05D5\u05E8\u05EA \u05D4\u05EA\u05D7\u05DC\u05D4 \u05E2\u05D3 \u05D4\u05D2\u05E8\u05E1\u05D4 \u05D4\u05E8\u05D0\u05E9\u05D5\u05E0\u05D4, \u05D5\u05D0\u05D7\u05E8\u05D9\u05D4 \u05E9\u05D5\u05E8\u05EA \u05E2\u05D3\u05DB\u05D5\u05DF.", "The site page: a new site line until the first version, then an update line."),
   n("page-move-url", "site", "/move", "\u05D4\u05E2\u05D1\u05D9\u05E8\u05D5 \u05D0\u05EA \u05D4\u05D0\u05EA\u05E8 \u05E9\u05DC\u05D9: \u05DB\u05EA\u05D5\u05D1\u05EA \u05D4\u05D0\u05EA\u05E8 \u05D4\u05D9\u05E9\u05DF, \u05D4\u05E4\u05DC\u05D8\u05E4\u05D5\u05E8\u05DE\u05D4, \u05E1\u05D5\u05D2 \u05D4\u05D0\u05EA\u05E8 \u05D5\u05D4\u05E2\u05D9\u05E6\u05D5\u05D1. \u05D4 id \u05E0\u05D5\u05E9\u05D0 \u05D0\u05EA \u05DB\u05D5\u05DC\u05DD.", "Move my site: the old site address, the platform, the kind of site and the design. The id carries them all."),
@@ -24189,7 +24202,7 @@ var CLI_MAP_NODES = [
   n("cmd-migrate", "cli", "migrate scan / media / pages / posts / products / legal / redirects / audit / path / verify / compare / tags / report / status", "\u05D4\u05D0\u05EA\u05E8 \u05D4\u05D9\u05E9\u05DF: \u05E1\u05E8\u05D9\u05E7\u05EA \u05D4\u05DB\u05EA\u05D5\u05D1\u05D5\u05EA \u05D5\u05D4\u05EA\u05D5\u05DB\u05DF, \u05E1\u05D5\u05D2 \u05D4\u05D0\u05EA\u05E8 (\u05EA\u05D5\u05DB\u05DF, \u05D7\u05E0\u05D5\u05EA, \u05D4\u05D6\u05DE\u05E0\u05EA \u05EA\u05D5\u05E8\u05D9\u05DD, \u05D0\u05D6\u05D5\u05E8 \u05D7\u05D1\u05E8\u05D9\u05DD) \u05D5\u05D4\u05D9\u05DB\u05D5\u05DC\u05D5\u05EA \u05E9\u05DC\u05D5, \u05D4\u05D5\u05E8\u05D3\u05EA \u05D4\u05E7\u05D1\u05E6\u05D9\u05DD, \u05D4\u05E4\u05E0\u05D9\u05D5\u05EA 301 \u05DC\u05DB\u05EA\u05D5\u05D1\u05D5\u05EA \u05E9\u05DC\u05D0 \u05E0\u05E9\u05D0\u05E8\u05D5, \u05D1\u05D3\u05D9\u05E7\u05D4 \u05E9\u05DB\u05DC \u05DB\u05EA\u05D5\u05D1\u05EA \u05D9\u05E9\u05E0\u05D4 \u05D5\u05DB\u05DC \u05D9\u05DB\u05D5\u05DC\u05EA \u05E2\u05D5\u05D1\u05D3\u05D5\u05EA \u05D1\u05EA\u05E6\u05D5\u05D2\u05D4 \u05D4\u05DE\u05E7\u05D3\u05D9\u05DE\u05D4, \u05D5\u05D1\u05D4\u05E2\u05D1\u05E8\u05D4 \u05E9\u05E0\u05E9\u05D0\u05E8\u05EA \u05DB\u05DE\u05D5 \u05E9\u05D4\u05D9\u05D0 \u05DE\u05D3\u05D9\u05D3\u05D4 \u05E9\u05DC \u05DB\u05DC \u05E2\u05DE\u05D5\u05D3 \u05DE\u05D5\u05DC \u05E6\u05D9\u05DC\u05D5\u05DD \u05D4\u05DE\u05E1\u05DA \u05D4\u05D9\u05E9\u05DF \u05E9\u05DC\u05D5.", "The old site: scan its addresses and content, its kind (content, store, bookings, members) and features, download its files, 301s for addresses that could not stay, a check that every old address and every feature works on the preview, and in a move kept as it is, each page measured against its old picture."),
   n("cmd-blocks", "cli", "blocks [name]", "\u05D0\u05D1\u05E0\u05D9 \u05D1\u05E0\u05D9\u05D9\u05DF \u05E9\u05DC\u05E0\u05D5 \u05DC\u05D0\u05EA\u05E8 \u05E7\u05D9\u05D9\u05DD: dashboard (\u05DE\u05E2\u05E8\u05DB\u05EA \u05E0\u05D9\u05D4\u05D5\u05DC \u05E2\u05DD AI), inbox (\u05D8\u05D5\u05E4\u05E1 \u05D5\u05E2\u05DE\u05D5\u05D3 \u05D4\u05D5\u05D3\u05E2\u05D5\u05EA \u05DC\u05D1\u05E2\u05DC\u05D9\u05DD), blog, late-tags (\u05EA\u05D2\u05D9 \u05DE\u05E2\u05E7\u05D1 \u05E9\u05E0\u05D8\u05E2\u05E0\u05D9\u05DD \u05E8\u05D2\u05E2 \u05D0\u05D7\u05E8\u05D9 \u05E9\u05D4\u05E2\u05DE\u05D5\u05D3 \u05DE\u05D5\u05E4\u05D9\u05E2). \u05DC\u05D0 \u05D3\u05D5\u05E8\u05E1 \u05E7\u05D1\u05E6\u05D9\u05DD \u05E9\u05E9\u05D9\u05E0\u05D9\u05EA\u05DD.", "Our building blocks for an existing site: dashboard (the site's own back office), inbox (form and owner messages page), blog, late-tags (tracking tags that load a moment after the page shows). Never writes over files you changed."),
   n("cmd-brand", "cli", "brand favicon / icons / images", "\u05D4\u05D0\u05D9\u05D9\u05E7\u05D5\u05E0\u05D9\u05DD \u05D5\u05EA\u05DE\u05D5\u05E0\u05EA \u05D4\u05E9\u05D9\u05EA\u05D5\u05E3 \u05E0\u05D5\u05E6\u05E8\u05D9\u05DD \u05D1\u05E7\u05D5\u05D3 \u05DE\u05D4\u05D0\u05EA\u05E8 \u05E2\u05E6\u05DE\u05D5: \u05D4\u05E9\u05DD, \u05D4\u05E6\u05D1\u05E2\u05D9\u05DD \u05D5\u05D4\u05DC\u05D5\u05D2\u05D5. favicon \u05D7\u05D9\u05E0\u05DD \u05DC\u05DB\u05DC \u05D0\u05EA\u05E8, \u05E1\u05D8 \u05DE\u05DC\u05D0, \u05D5\u05D3\u05D5\u05D7 \u05EA\u05DE\u05D5\u05E0\u05D5\u05EA \u05D7\u05DC\u05E9\u05D5\u05EA \u05DC\u05E4\u05D9 \u05DE\u05D3\u05D9\u05D3\u05D4. \u05DC\u05D0 \u05DE\u05D7\u05DC\u05D9\u05E3 \u05EA\u05DE\u05D5\u05E0\u05D4 \u05DC\u05D1\u05D3.", "The site's icons and share image, made by code from the site itself: its name, colors and logo. A free favicon for every site, the full set, and a measured report of weak images. Never replaces an image by itself."),
-  n("cmd-samples", "cli", "samples [key]", "\u05E8\u05E9\u05D9\u05DE\u05EA \u05D4\u05D3\u05D5\u05D2\u05DE\u05D0\u05D5\u05EA, \u05D0\u05D5 \u05D4\u05D5\u05E8\u05D3\u05D4 \u05E9\u05DC \u05D0\u05D7\u05EA.", "Lists the samples, or downloads one."),
+  n("cmd-samples", "cli", "samples [key]", "\u05E8\u05E9\u05D9\u05DE\u05EA \u05D4\u05D3\u05D5\u05D2\u05DE\u05D0\u05D5\u05EA, \u05D0\u05D5 \u05D4\u05D5\u05E8\u05D3\u05D4 \u05E9\u05DC \u05D0\u05D7\u05EA. \u05DE\u05D5\u05E1\u05EA\u05E8 \u05DE\u05D4\u05E2\u05D6\u05E8\u05D4, \u05DC\u05E1\u05D5\u05DB\u05E0\u05D9\u05DD \u05E9\u05DC\u05E0\u05D5.", "Lists the samples, or downloads one. Hidden from the help, for our agents."),
   n("cmd-check", "cli", "check", "\u05D4\u05D0\u05DD \u05D4\u05E4\u05E8\u05D5\u05D9\u05E7\u05D8 \u05D9\u05DB\u05D5\u05DC \u05DC\u05E8\u05D5\u05E5 \u05D0\u05E6\u05DC\u05E0\u05D5: \u05D7\u05D5\u05E1\u05DE\u05D9\u05DD \u05D5\u05D0\u05D6\u05D4\u05E8\u05D5\u05EA, \u05E2\u05DD \u05E4\u05E8\u05D5\u05DE\u05E4\u05D8 \u05EA\u05D9\u05E7\u05D5\u05DF.", "Can the project run on our hosting: blockers and warnings, with a fix prompt."),
   n("cmd-init", "cli", "init", "\u05D9\u05D5\u05E6\u05E8 DEPLOYAI.md \u05E2\u05DD \u05D4\u05DB\u05DC\u05DC\u05D9\u05DD \u05DC\u05E1\u05D5\u05DB\u05DF, \u05E9\u05D5\u05E8\u05D4 \u05D0\u05DC\u05D9\u05D5 \u05D1 AGENTS.md \u05D5 CLAUDE.md, \u05D5 .deployai/project.json. \u05E8\u05D0\u05E9\u05D5\u05DF \u05D1\u05E4\u05E8\u05D5\u05D9\u05E7\u05D8 \u05D7\u05D3\u05E9.", "Creates DEPLOYAI.md with the agent rules, a line to it in AGENTS.md and CLAUDE.md, and .deployai/project.json. First in a new project."),
   n("cmd-inspect", "cli", "inspect", "\u05DE\u05D4 \u05D6\u05D5\u05D4\u05D4 \u05D1\u05E4\u05E8\u05D5\u05D9\u05E7\u05D8: \u05DE\u05E1\u05D2\u05E8\u05EA, \u05E9\u05E4\u05D4, \u05DE\u05E1\u05D3 \u05E0\u05EA\u05D5\u05E0\u05D9\u05DD.", "What the project is: framework, language, database."),
@@ -24534,7 +24547,7 @@ function scanPageTags(html, pageUrl) {
   for (const m of html.matchAll(/https?:\/\/([a-z0-9.-]+)\/(?:gtm\.js|gtag\/js)\b/gi)) if (!/googletagmanager\.com$/i.test(m[1])) serverContainers.add(m[1].toLowerCase());
   for (const m of html.matchAll(/(?:server_container_url|transport_url)['"]?\s*[:,]\s*['"]https?:\/\/([a-z0-9.-]+)/gi)) serverContainers.add(m[1].toLowerCase());
   const events2 = /* @__PURE__ */ new Set();
-  for (const m of html.matchAll(/dataLayer\.push\(\s*\{[^}]*?['"]?event['"]?\s*:\s*['"]([^'"]{1,60})['"]/g)) events2.add(`dataLayer ${m[1]}`);
+  for (const m of html.matchAll(/dataLayer\.push\(\s*\{[^}]{0,1000}?['"]?event['"]?\s*:\s*['"]([^'"]{1,60})['"]/g)) events2.add(`dataLayer ${m[1]}`);
   for (const m of html.matchAll(/\bfbq\(\s*['"](?:track|trackCustom)['"]\s*,\s*['"]([^'"]{1,60})['"]/g)) events2.add(`fbq ${m[1]}`);
   for (const m of html.matchAll(/\bgtag\(\s*['"]event['"]\s*,\s*['"]([^'"]{1,60})['"]/g)) events2.add(`gtag ${m[1]}`);
   const verification = [];
@@ -27732,6 +27745,7 @@ var M = {
     siteLimit: "Your plan allows {max} site(s), and they are all in use. Update one of them instead (npx deployai@latest link), or upgrade the plan: {url}. A temporary site (deploy --guest) holds up to 10 MB of files.",
     siteLimitNoMax: "Your plan has no room for another site. Update one of your sites instead (npx deployai@latest link), or upgrade the plan: {url}. A temporary site (deploy --guest) holds up to 10 MB of files.",
     versionNotFound: "That version does not exist. See the versions: npx deployai@latest versions",
+    siteHeld: "The DeployAI team took this site down, so it takes no new version. Write to us: https://deployai.co.il/contact",
     versionNotReady: "That version cannot go live: it is still building or its build failed. See why: npx deployai@latest status",
     startNotFound: "These instructions do not exist. Copy them again from the DeployAI site.",
     startExpired: "These instructions expired (they last 7 days). Copy them again from the DeployAI site.",
@@ -28120,6 +28134,7 @@ var M = {
     siteLimit: "\u05D4\u05DE\u05E1\u05DC\u05D5\u05DC \u05E9\u05DC\u05DB\u05DD \u05DE\u05D0\u05E4\u05E9\u05E8 {max} \u05D0\u05EA\u05E8\u05D9\u05DD, \u05D5\u05DB\u05D5\u05DC\u05DD \u05D1\u05E9\u05D9\u05DE\u05D5\u05E9. \u05E2\u05D3\u05DB\u05E0\u05D5 \u05D0\u05D7\u05D3 \u05DE\u05D4\u05DD \u05D1\u05DE\u05E7\u05D5\u05DD (npx deployai@latest link), \u05D0\u05D5 \u05E9\u05D3\u05E8\u05D2\u05D5 \u05D0\u05EA \u05D4\u05DE\u05E1\u05DC\u05D5\u05DC: {url}. \u05D0\u05EA\u05E8 \u05D6\u05DE\u05E0\u05D9 (deploy --guest) \u05DE\u05E7\u05D1\u05DC \u05E2\u05D3 10 MB \u05E9\u05DC \u05E7\u05D1\u05E6\u05D9\u05DD.",
     siteLimitNoMax: "\u05D1\u05DE\u05E1\u05DC\u05D5\u05DC \u05E9\u05DC\u05DB\u05DD \u05D0\u05D9\u05DF \u05DE\u05E7\u05D5\u05DD \u05DC\u05D0\u05EA\u05E8 \u05E0\u05D5\u05E1\u05E3. \u05E2\u05D3\u05DB\u05E0\u05D5 \u05D0\u05D7\u05D3 \u05DE\u05D4\u05D0\u05EA\u05E8\u05D9\u05DD \u05E9\u05DC\u05DB\u05DD \u05D1\u05DE\u05E7\u05D5\u05DD (npx deployai@latest link), \u05D0\u05D5 \u05E9\u05D3\u05E8\u05D2\u05D5 \u05D0\u05EA \u05D4\u05DE\u05E1\u05DC\u05D5\u05DC: {url}. \u05D0\u05EA\u05E8 \u05D6\u05DE\u05E0\u05D9 (deploy --guest) \u05DE\u05E7\u05D1\u05DC \u05E2\u05D3 10 MB \u05E9\u05DC \u05E7\u05D1\u05E6\u05D9\u05DD.",
     versionNotFound: "\u05D4\u05D2\u05E8\u05E1\u05D4 \u05D4\u05D6\u05D5 \u05DC\u05D0 \u05E7\u05D9\u05D9\u05DE\u05EA. \u05DC\u05E8\u05E9\u05D9\u05DE\u05EA \u05D4\u05D2\u05E8\u05E1\u05D0\u05D5\u05EA: npx deployai@latest versions",
+    siteHeld: "\u05D4\u05E6\u05D5\u05D5\u05EA \u05E9\u05DC DeployAI \u05D4\u05D5\u05E8\u05D9\u05D3 \u05D0\u05EA \u05D4\u05D0\u05EA\u05E8 \u05DE\u05D4\u05D0\u05D5\u05D5\u05D9\u05E8, \u05D5\u05DC\u05DB\u05DF \u05D0\u05D9 \u05D0\u05E4\u05E9\u05E8 \u05DC\u05D4\u05E2\u05DC\u05D5\u05EA \u05D0\u05DC\u05D9\u05D5 \u05D2\u05E8\u05E1\u05D4. \u05DB\u05EA\u05D1\u05D5 \u05DC\u05E0\u05D5: https://deployai.co.il/contact",
     versionNotReady: "\u05D4\u05D2\u05E8\u05E1\u05D4 \u05D4\u05D6\u05D5 \u05DC\u05D0 \u05D9\u05DB\u05D5\u05DC\u05D4 \u05DC\u05E2\u05DC\u05D5\u05EA \u05DC\u05D0\u05D5\u05D5\u05D9\u05E8: \u05D4\u05D9\u05D0 \u05E2\u05D3\u05D9\u05D9\u05DF \u05D1\u05D1\u05E0\u05D9\u05D9\u05D4 \u05D0\u05D5 \u05E9\u05D4\u05D1\u05E0\u05D9\u05D9\u05D4 \u05E9\u05DC\u05D4 \u05E0\u05DB\u05E9\u05DC\u05D4. \u05DC\u05E1\u05D9\u05D1\u05D4: npx deployai@latest status",
     startNotFound: "\u05D4\u05D4\u05D5\u05E8\u05D0\u05D5\u05EA \u05D4\u05D0\u05DC\u05D4 \u05DC\u05D0 \u05E7\u05D9\u05D9\u05DE\u05D5\u05EA. \u05D4\u05E2\u05EA\u05D9\u05E7\u05D5 \u05D0\u05D5\u05EA\u05DF \u05E9\u05D5\u05D1 \u05DE\u05D4\u05D0\u05EA\u05E8 \u05E9\u05DC DeployAI.",
     startExpired: "\u05E4\u05D2 \u05D4\u05EA\u05D5\u05E7\u05E3 \u05E9\u05DC \u05D4\u05D4\u05D5\u05E8\u05D0\u05D5\u05EA \u05D4\u05D0\u05DC\u05D4 (\u05D4\u05DF \u05EA\u05E7\u05E4\u05D5\u05EA 7 \u05D9\u05DE\u05D9\u05DD). \u05D4\u05E2\u05EA\u05D9\u05E7\u05D5 \u05D0\u05D5\u05EA\u05DF \u05E9\u05D5\u05D1 \u05DE\u05D4\u05D0\u05EA\u05E8 \u05E9\u05DC DeployAI.",
@@ -28226,7 +28241,7 @@ function formatBytes(n2) {
 }
 
 // src/version.ts
-var CLI_VERSION = "0.1.0-beta.97";
+var CLI_VERSION = "0.1.0-beta.98";
 
 // src/api.ts
 function apiContext(apiFlag, root) {
@@ -28396,6 +28411,9 @@ function knownError(code, max, t, extra) {
       return t("versionNotReady");
     case "guest_one_site":
       return t("guestOneSite");
+    // The team took the site down (security audit run 7).
+    case "site_held":
+      return t("siteHeld");
     case "versions_limit":
       return t("versionsLimit", { used: String(extra?.used ?? "?"), max: String(max ?? "?") });
     case "deploy_limit":
@@ -28820,19 +28838,19 @@ function brokenRegexLine(code) {
     try {
       new RegExp(m[1], m[2]);
     } catch {
-      return lineAt3(code, m.index + m[0].indexOf("/"));
+      return lineAt2(code, m.index + m[0].indexOf("/"));
     }
   }
   return null;
 }
-function lineAt3(text4, index) {
+function lineAt2(text4, index) {
   let line = 1;
   for (let i = 0; i < index && i < text4.length; i++) if (text4.charCodeAt(i) === 10) line++;
   return line;
 }
 function firstMatchLine(text4, re) {
   const m = re.exec(text4);
-  return m ? lineAt3(text4, m.index) : null;
+  return m ? lineAt2(text4, m.index) : null;
 }
 function escapeRe(s) {
   return s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
@@ -29003,7 +29021,7 @@ function analyzeProject(root) {
     if (brokenRegex) add2({ code: "broken_regex", severity: "warning", file: s.rel, line: brokenRegex });
     const multer = /\bdiskStorage\s*\(|\bmulter\s*\(\s*\{[^}]*\bdest\s*:/.exec(code);
     if (multer && importRe("multer").test(code)) {
-      add2({ code: "fs_write", severity: "blocker", file: s.rel, line: lineAt3(code, multer.index), detail: " (multer uploads)" });
+      add2({ code: "fs_write", severity: "blocker", file: s.rel, line: lineAt2(code, multer.index), detail: " (multer uploads)" });
     }
     if (CHILD_IMPORT.test(code)) {
       add2({ code: "child_process", severity: "blocker", file: s.rel, line: firstMatchLine(code, CHILD_IMPORT) });
@@ -29024,7 +29042,7 @@ function analyzeProject(root) {
     const createServer2 = /\b(?:http|https|net|http2)\.createServer\s*\(|\bcreateServer\s*\([^)]*\)\s*\.listen\s*\(/.exec(code);
     if (createServer2 && /['"`](?:node:)?(?:http|https|net|http2)['"`]/.test(code)) {
       isServer = true;
-      add2({ code: "long_running_process", severity: "blocker", file: s.rel, line: lineAt3(code, createServer2.index), detail: " (Node http server)" });
+      add2({ code: "long_running_process", severity: "blocker", file: s.rel, line: lineAt2(code, createServer2.index), detail: " (Node http server)" });
     }
     for (const mod of JOB_LIBS) {
       const re = importRe(mod);
@@ -29056,7 +29074,7 @@ function analyzeProject(root) {
     const block = /datasource\s+\w+\s*\{[^}]*?provider\s*=\s*"(\w+)"/.exec(text4);
     if (!block) continue;
     const provider = block[1];
-    const line = lineAt3(text4, block.index + block[0].lastIndexOf("provider"));
+    const line = lineAt2(text4, block.index + block[0].lastIndexOf("provider"));
     const kind = provider === "postgresql" || provider === "cockroachdb" ? "postgres" : provider === "mysql" ? "mysql" : provider === "mongodb" ? "mongodb" : provider === "sqlite" ? deps["@prisma/adapter-d1"] ? "d1" : "sqlite" : null;
     if (kind) databases.push({ kind, via: "Prisma", file: f.rel, line });
   }
@@ -29245,7 +29263,7 @@ function analyzeProject(root) {
   for (const s of sources) {
     if (isBuildTimeFile(s.rel)) continue;
     const m = WWW_HOST.exec(s.code);
-    if (m && REDIRECTS.test(s.code)) add2({ code: "www_redirect", severity: "warning", file: s.rel, line: lineAt3(s.code, m.index) });
+    if (m && REDIRECTS.test(s.code)) add2({ code: "www_redirect", severity: "warning", file: s.rel, line: lineAt2(s.code, m.index) });
   }
   for (const f of files) {
     const base = f.rel.split("/").pop() ?? "";
@@ -29508,8 +29526,7 @@ async function initCommand(root, opts, apiUrl) {
   if (res.hasCode) {
     out("  Run: npx deployai@latest check");
   } else {
-    out("  Start from a sample: npx deployai@latest samples");
-    out("  Or tell your agent what to build, or to review your plan. It follows DEPLOYAI.md.");
+    out("  Tell your agent what to build, or to review your plan. It follows DEPLOYAI.md.");
   }
   if (!project?.projectId) out("  Then: npx deployai@latest login, npx deployai@latest link");
 }
@@ -30100,13 +30117,12 @@ var SAMPLES = [
 ];
 var MAX_BYTES = 20 * 1024 * 1024;
 var IGNORED = /* @__PURE__ */ new Set([".git", ".DS_Store", "Thumbs.db", ".deployai", "DEPLOYAI.md", "AGENTS.md", "CLAUDE.md"]);
-function listSamples(apiUrl) {
+function listSamples() {
   out("DeployAI samples");
   out("");
   out(rows(SAMPLES.map((s) => [s.key, `${s.title} (${s.stack})`])));
   out("");
-  out("Get one:                    npx deployai@latest samples <name>");
-  out(`See them live:              ${apiUrl}/samples`);
+  out("Get one: npx deployai@latest samples <name>");
 }
 function filesIn(dir) {
   return existsSync10(dir) ? readdirSync3(dir).filter((f) => !IGNORED.has(f)) : [];
@@ -30208,7 +30224,7 @@ function extractInto(gz, root, damaged, kept, maxUnpacked = MAX_BYTES * 4) {
   return written;
 }
 async function samplesCommand(cwd, ctx, key2, opts = {}) {
-  if (!key2) return listSamples(ctx.apiUrl);
+  if (!key2) return listSamples();
   const sample = SAMPLES.find((s) => s.key === key2.toLowerCase());
   if (!sample) throw new CliError(messages()("noSampleNamed", { key: key2 }), 1, "not_found");
   let root;
@@ -30764,6 +30780,11 @@ function printClosedHere(root, s) {
   out(settingsUrl ? t("closedHereOpen", { country: name(country), url: settingsUrl }) : t("closedHereAsk", { country: name(country) }));
   out(t("closedHereVpn"));
 }
+function printKeys(root, s) {
+  if (!s.keys) return;
+  out();
+  out(cliLang(root) === "he" ? s.keys.he : s.keys.en);
+}
 var VIA_WORDS = { cli: "viaCli", chat: "viaChat", dashboard: "viaDashboard", deploy: "viaDeploy", auto: "viaAuto" };
 function printStatus(root, ctx, projectId, s) {
   const p = s.project;
@@ -30785,6 +30806,7 @@ function printStatus(root, ctx, projectId, s) {
     ])
   );
   printClosedHere(root, s);
+  printKeys(root, s);
   if (s.githubPull) {
     out();
     out(cliLang(root) === "he" ? s.githubPull.he : s.githubPull.en);
@@ -31260,10 +31282,10 @@ var RULE = Object.fromEntries(IPHONE_RULES.map((r) => [r.id, r]));
 var CODE = /\.(css|scss|sass|less|html?|jsx?|tsx?|mjs|cjs|vue|svelte|astro)$/i;
 var SKIP = /(^|\/)(node_modules|dist|build|out|\.next|\.open-next|\.astro|\.svelte-kit|\.wrangler|\.vercel|\.output|\.deployai|coverage)\//;
 var MAX_FILE = 4e5;
-var lineAt4 = (text4, index) => text4.slice(0, index).split("\n").length;
+var lineAt3 = (text4, index) => text4.slice(0, index).split("\n").length;
 function scanText(file2, text4, opts = {}) {
   const found = [];
-  const add2 = (rule2, index) => found.push({ rule: rule2, file: file2, line: lineAt4(text4, index) });
+  const add2 = (rule2, index) => found.push({ rule: rule2, file: file2, line: lineAt3(text4, index) });
   const lines = text4.split("\n");
   const css = /\.(css|scss|sass|less)$/i.test(file2);
   const markup = !css;
@@ -31907,6 +31929,7 @@ async function afterBuild(root, ctx, projectId, n2, o) {
     if (ready) playSound("needs-you", ctx.config);
     if (ready && !live && isInteractive()) {
       out(t("promoteLater", { n: n2 }));
+      printKeys(root, built);
       return;
     }
     printStatus(root, ctx, projectId, built);
@@ -31925,6 +31948,7 @@ async function afterBuild(root, ctx, projectId, n2, o) {
     out(t("liveNow", { n: n2, url: after.project.url ?? "" }));
     if (after.project.url) updateProject(root, { url: after.project.url });
     printClosedHere(root, after);
+    printKeys(root, after);
     playSound("live", ctx.config, { key: "live", lang: cliLang(root) });
     return;
   }
@@ -38515,7 +38539,7 @@ function buildProgram() {
     if (!opts.json) await saveCommand(root(cmd), ctx(cmd), { auto: true });
   });
   program.command("start").description("start from the line copied on the DeployAI site: prepares this folder with every choice made there, then prints the steps").argument("<id>", "the code from the copied line").option("--here", "put a new site in this folder even when it has files").option("--no-install", "do not run npm install for the sample").action((id2, opts, cmd) => startCommand(root(cmd), ctx(cmd), id2, opts));
-  program.command("samples").description("list the official sample sites, or download one (into this folder when empty, else a new one)").argument("[name]", "landing, business, form, crud, shop, admin or blog").argument("[folder]", "put the sample in this folder (default: this one when empty, else asks or makes a new one)").option("--force", "write into this folder even when it has files").action((name, folder, opts, cmd) => samplesCommand(root(cmd), ctx(cmd), name, { ...opts, folder }));
+  program.command("samples", { hidden: true }).description("list the official sample sites, or download one (into this folder when empty, else a new one)").argument("[name]", "landing, business, form, crud, shop, admin or blog").argument("[folder]", "put the sample in this folder (default: this one when empty, else asks or makes a new one)").option("--force", "write into this folder even when it has files").action((name, folder, opts, cmd) => samplesCommand(root(cmd), ctx(cmd), name, { ...opts, folder }));
   program.command("login").description("log in through the browser").option("--force", "log in again or with another account; the accounts already here stay (D-905)").action((opts, cmd) => loginCommand(ctx(cmd), { root: root(cmd), force: opts.force }));
   program.command("logout").description("cancel an account's login token and remove it from this computer; other accounts stay").argument("[email]", "the account to log out (default: the one this folder uses)").option("--all", "log out of every account on this computer").action((email3, opts, cmd) => logoutCommand(ctx(cmd), { email: email3, all: opts.all }));
   program.command("whoami").description("show the logged in user, and the other accounts on this computer").action((_opts, cmd) => whoamiCommand(ctx(cmd)));
